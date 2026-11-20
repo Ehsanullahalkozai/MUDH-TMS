@@ -25,3 +25,6 @@ export default function App() {
   return session ? (
     <Dashboard user={session.user} onLogout={() => setSession(null)} />
   ) : (
+    <LoginPage onLoginSuccess={() => {}} />
+  );
+}
