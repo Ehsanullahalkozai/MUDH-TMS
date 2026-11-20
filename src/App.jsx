@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
-import LoginPage from './components /LoginPage.jsx';
-import Dashboard from './components /Dashboard.jsx';
+import LoginPage from './components/LoginPage.jsx';
+import Dashboard from './components/Dashboard.jsx';
 
 export default function App() {
   const [session, setSession] = useState(null);
