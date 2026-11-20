@@ -1,7 +1,8 @@
+
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
-import LoginPage from "./components/LoginPage.jsx";
-import Dashboard from './components /Dashboard.jsx';
+import LoginPage from './components/LoginPage.jsx';
+import Dashboard from './components/Dashboard.jsx';
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -13,7 +14,9 @@ export default function App() {
       setLoading(false);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
     });
 
@@ -23,7 +26,10 @@ export default function App() {
   if (loading) return null;
 
   return session ? (
-    <Dashboard user={session.user} onLogout={() => setSession(null)} />
+    <Dashboard
+      user={session.user}
+      onLogout={() => setSession(null)}
+    />
   ) : (
     <LoginPage onLoginSuccess={() => {}} />
   );
