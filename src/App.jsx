@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from './supabaseClient';
-import { Eye, EyeOff, Mail, Clock, Search, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { supabase } from './supabaseClient.js';
+import { Eye, EyeOff, Mail, Clock, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import Dashboard from './components/Dashboard.jsx';
+
 const style = document.createElement('style');
 style.innerHTML = `
-  @import url('https://googleapis.com');  
+  @import url('https://googleapis.com');
   * { box-sizing: border-box; }
   body { background-color: #FAF8F2 !important; color: #111827 !important; font-family: 'Plus Jakarta Sans', Tahoma, sans-serif; margin: 0; padding: 0; }
   .nastaliq { font-family: 'Noto Nastaliq Urdu', 'IranNastaliq', Tahoma, serif !important; line-height: 2.1 !important; }
