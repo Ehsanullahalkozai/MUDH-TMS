@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { QRCodeSVG } from 'qrcode.react';
 import {
-  Send, PlusCircle, BookOpen, LogOut, Download, LayoutDashboard,
-  ArrowLeftRight, Printer, Search, Eye, X, Plus, Trash2,
+  PlusCircle, BookOpen, LogOut, LayoutDashboard,
+  ArrowLeftRight, Printer, Search, X, Plus, Trash2,
   FileSignature, BarChart3, ShieldCheck
 } from 'lucide-react';
 
@@ -28,21 +28,95 @@ const DECREE_SOURCES = [
   'د چارو ادارې لوی رياست',
   'نور وزارتونه او خپلواکې ادارې'
 ];
-
 const MUDH_ENTITIES = [
-  'د وزارت مقام دفتر',
-  'ارشیف مدیریت',
-  'د مسکن او ودانیزو چارو معینیت',
-  'د ښاري چارو معینیت',
-  'د مالي او اداري چارو معینیت',
-  'د طرح او ډیزاین عمومي ریاست',
-  'د برآورد ریاست',
-  'د ښاري پلان جوړونې ریاست',
-  'د کور جوړونې ریاست',
-  'د تدارکاتو ریاست',
-  'د بشري سرچینو ریاست',
-  'د پلان او پالیسۍ ریاست'
+  'مقام محترم وزارت شهرسازی و مسکن',
+  'ریاست دفتر',
+  'ریاست تفتیش داخلی',
+  'ریاست پالیسی و پلان',
+  'ریاست هماهنگی و ارتباط با ولایات',
+  'آمریت آرشیف تخنیکی',
+  'ریاست امور حقوقی',
+  'ریاست انستیتوت شهرسازی و مسکن',
+  'ریاست دارالانشاء اسکان دایمی امور مهاجرین',
+  'مشاوریت تخنیکی',
+  'بورد ویزه نقشه‌ها',
+  'معینیت امور شهری',
+  'ریاست حفاظت از شهرهای قدیم',
+  'ریاست سروی و GIS',
+  'ریاست عمومی شهرسازی',
+  'ریاست مطالعات شهری و پلان‌های جامع ملی',
+  'ریاست پلان‌های تفصیلی',
+  'ریاست طراحی زیربنای شهری',
+  'ریاست بهسازی ساحات غیرپلانی',
+  'معینیت مسکن و امور ساختمانی',
+  'ریاست تنظیم امور سرمایه‌گذاری',
+  'واحد عملیاتی انکشاف مسکن و شهرسازی',
+  'ریاست عمومی طرح دیزاین ساختمان و تأسیسات ساختمانی',
+  'ریاست طرح مهندسی و لندسکیپ',
+  'ریاست دیزاین ساختمان و تأسیسات ساختمانی',
+  'ریاست دیزاین زیربناهای تخنیکی',
+  'ریاست سنجش و برآورد',
+  'ریاست عمومی انسجام املاک و پروژه‌ها',
+  'ریاست انسجام املاک و اسکان',
+  'ریاست مدیریت تطبیق و تنظیم پروژه‌ها',
+  'آمریت مقروضیت‌ها و صندوق وجهی مسکن',
+  'ریاست عمومی انکشاف شهر کابل جدید',
+  'معاونیت تخنیکی انکشاف شهر کابل جدید',
+  'معینیت مالی و اداری',
+  'ریاست عمومی کنترول کیفیت و رسیدگی به تخلفات شهری',
+  'ریاست رسیدگی به تخلفات شهری',
+  'ریاست نظارت از تطبیق پروژه‌های ساختمانی و زیربنایی',
+  'ریاست لابراتوار',
+  'ریاست امور کارکنان',
+  'ریاست مالی',
+  'ریاست اداری',
+  'ریاست تدارکات',
+  'ریاست ارتباطات عامه',
+  'ریاست تکنالوژی معلوماتی',
+  'ریاست دعوت و ارشاد',
+  'ریاست شهرسازی و مسکن ولایت کاپیسا',
+  'ریاست شهرسازی و مسکن ولایت پروان',
+  'ریاست شهرسازی و مسکن ولایت میدان وردک',
+  'ریاست شهرسازی و مسکن ولایت لوگر',
+  'ریاست شهرسازی و مسکن ولایت ننگرهار',
+  'ریاست شهرسازی و مسکن ولایت لغمان',
+  'ریاست شهرسازی و مسکن ولایت پنجشیر',
+  'ریاست شهرسازی و مسکن ولایت بغلان',
+  'ریاست شهرسازی و مسکن ولایت بامیان',
+  'ریاست شهرسازی و مسکن ولایت غزنی',
+  'ریاست شهرسازی و مسکن ولایت پکتیکا',
+  'ریاست شهرسازی و مسکن ولایت پکتیا',
+  'ریاست شهرسازی و مسکن ولایت خوست',
+  'ریاست شهرسازی و مسکن ولایت کنر',
+  'ریاست شهرسازی و مسکن ولایت نورستان',
+  'ریاست شهرسازی و مسکن ولایت بدخشان',
+  'ریاست شهرسازی و مسکن ولایت تخار',
+  'ریاست شهرسازی و مسکن ولایت کندز',
+  'ریاست شهرسازی و مسکن ولایت سمنگان',
+  'ریاست شهرسازی و مسکن ولایت بلخ',
+  'ریاست شهرسازی و مسکن ولایت سرپل',
+  'ریاست شهرسازی و مسکن ولایت غور',
+  'ریاست شهرسازی و مسکن ولایت دایکندی',
+  'ریاست شهرسازی و مسکن ولایت ارزگان',
+  'ریاست شهرسازی و مسکن ولایت زابل',
+  'ریاست شهرسازی و مسکن ولایت کندهار',
+  'ریاست شهرسازی و مسکن ولایت جوزجان',
+  'ریاست شهرسازی و مسکن ولایت فاریاب',
+  'ریاست شهرسازی و مسکن ولایت هلمند',
+  'ریاست شهرسازی و مسکن ولایت بادغیس',
+  'ریاست شهرسازی و مسکن ولایت هرات',
+  'ریاست شهرسازی و مسکن ولایت فراه',
+  'ریاست شهرسازی و مسکن ولایت نیمروز'
 ];
+function StatCard({ title, count, border, onClick }) {
+  return (
+    <div onClick={onClick} className={`bg-white p-3 rounded-xl shadow border-r-4 ${border} cursor-pointer hover:shadow-md transition`}>
+      <p className="text-xs text-gray-500">{title}</p>
+      <p className="text-xl font-bold text-[#0A192F] mt-1">{count}</p>
+    </div>
+  );
+}
+
 export default function Dashboard({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [profile, setProfile] = useState(null);
@@ -58,24 +132,23 @@ export default function Dashboard({ user, onLogout }) {
   const [decreeDate, setDecreeDate] = useState(new Date().toISOString().split('T')[0]);
   const [subject, setSubject] = useState('');
   const [decreeSource, setDecreeSource] = useState(DECREE_SOURCES[0]);
-  const [issuerAuthority, setIssuerAuthority] = useState('د چارو ادارې لوی ریاست');
+  const [issuerAuthority, setIssuerAuthority] = useState('د چارو ادارې لوی رياست');
   const [arrivalDate, setArrivalDate] = useState(new Date().toISOString().split('T')[0]);
   const [ministerInstruction, setMinisterInstruction] = useState('');
   const [priority, setPriority] = useState('عادي');
   const [deadlineYears, setDeadlineYears] = useState(0);
   const [deadlineMonths, setDeadlineMonths] = useState(0);
   const [deadlineDays, setDeadlineDays] = useState(15);
-  const [targetEntity, setTargetEntity] = useState(MUDH_ENTITIES[0]);
+  const [targetEntity, setTargetEntity] = useState(MUDH_ENTITIES[1]);
   const [scanFile, setScanFile] = useState(null);
   const [customColumns, setCustomColumns] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
-
   const [selectedDoc, setSelectedDoc] = useState(null);
   const [routingHistory, setRoutingHistory] = useState([]);
   const [showReportModal, setShowReportModal] = useState(false);
   const [letterDraft, setLetterDraft] = useState({
-    toEntity: '',
+    toEntity: MUDH_ENTITIES[11],
     letterNo: '',
     letterDate: new Date().toISOString().split('T')[0],
     subject: '',
@@ -84,8 +157,8 @@ export default function Dashboard({ user, onLogout }) {
   });
 
   const [routeForm, setRouteForm] = useState({
-    from_entity: MUDH_ENTITIES[0],
-    to_entity: MUDH_ENTITIES[2],
+    from_entity: MUDH_ENTITIES[1],
+    to_entity: MUDH_ENTITIES[19],
     routing_type: 'اصلي اجراات',
     instruction_note: '',
     estimated_days: 5,
@@ -100,14 +173,17 @@ export default function Dashboard({ user, onLogout }) {
 
   const fetchUserData = async () => {
     setLoading(true);
-    const { data: profileData } = await supabase.from('profiles').select('*, departments(name)').eq('id', user.id).single();
-    if (profileData) setProfile(profileData);
+    if (user?.id) {
+      const { data: profileData } = await supabase.from('profiles').select('*, departments(name)').eq('id', user.id).single();
+      if (profileData) setProfile(profileData);
+    }
     const { data: docsData } = await supabase.from('documents').select('*').order('created_at', { ascending: false });
     if (docsData) setDocuments(docsData);
     const { data: refData } = await supabase.from('reference_library').select('*').order('created_at', { ascending: false });
     if (refData) setReferences(refData);
     setLoading(false);
   };
+
   const handleAddColumn = () => setCustomColumns([...customColumns, { name: '', value: '' }]);
   const handleRemoveColumn = (index) => setCustomColumns(customColumns.filter((_, i) => i !== index));
   const handleColumnChange = (index, field, val) => {
@@ -133,7 +209,6 @@ export default function Dashboard({ user, onLogout }) {
     const { data } = supabase.storage.from('documents_scans').getPublicUrl(fileName);
     return data.publicUrl;
   };
-
   const handleCreateDocument = async (e) => {
     e.preventDefault();
     setSubmitting(true);
@@ -150,52 +225,48 @@ export default function Dashboard({ user, onLogout }) {
 
     const { data, error } = await supabase
       .from('documents')
-      .insert([
-        {
-          type: docCategory,
-          doc_category: docCategory,
-          letter_number: letterNumber,
-          subject: subject,
-          sender_receiver: targetEntity,
-          decree_source: decreeSource,
-          issuer_authority: issuerAuthority,
-          decree_date: decreeDate,
-          arrival_date: arrivalDate,
-          minister_instruction: ministerInstruction,
-          urgency: priority,
-          priority: priority,
-          deadline_years: deadlineYears,
-          deadline_months: deadlineMonths,
-          deadline_days: deadlineDays,
-          due_date: calculatedDueDate,
-          status: 'جریان',
-          execution_status: 'جریان',
-          scan_url: scanUrl,
-          qr_code_hash: qrHash,
-          custom_fields: customFieldsObj,
-          department_id: profile?.department_id || null,
-          created_by: user.id
-        }
-      ])
+      .insert([{
+        type: docCategory,
+        doc_category: docCategory,
+        letter_number: letterNumber,
+        subject: subject,
+        sender_receiver: targetEntity,
+        decree_source: decreeSource,
+        issuer_authority: issuerAuthority,
+        decree_date: decreeDate,
+        arrival_date: arrivalDate,
+        minister_instruction: ministerInstruction,
+        urgency: priority,
+        priority: priority,
+        deadline_years: Number(deadlineYears),
+        deadline_months: Number(deadlineMonths),
+        deadline_days: Number(deadlineDays),
+        due_date: calculatedDueDate,
+        status: 'جریان',
+        execution_status: 'جریان',
+        scan_url: scanUrl,
+        qr_code_hash: qrHash,
+        custom_fields: customFieldsObj,
+        department_id: profile?.department_id || null,
+        created_by: user?.id || null
+      }])
       .select();
 
     if (error) {
       setMessage('تېروتنه: ' + error.message);
-    } else if (data) {
-      await supabase.from('document_routing').insert([
-        {
-          document_id: data[0].id,
-          step_order: 1,
-          from_entity: decreeSource,
-          to_entity: targetEntity,
-          routing_type: 'مواصلت او لومړنی حکم',
-          instruction_note: ministerInstruction || 'ثبت او راجستر شو',
-          estimated_days: deadlineDays,
-          action_scan_url: scanUrl,
-          digital_signature: `${profile?.full_name || user.email}`,
-          created_by: user.id
-        }
-      ]);
+    } else if (data && data.length > 0) {
+      await supabase.from('document_routing').insert([{
+        document_id: data[0].id,
+        step_order: 1,
+        from_entity: decreeSource,
+        to_entity: targetEntity,
+        routing_type: 'مواصلت او لومړنی حکم',
+        instruction_note: ministerInstruction || 'ثبت او راجستر شو',
+        estimated_days: Number(deadlineDays),
+        action_scan_url: scanUrl,
+        digital_signature: `${profile?.full_name || user?.email || 'کارمند ثبت'}`,
+        created_by: user?.id || null
+      }]);
 
       setMessage('حکم / سند په بریالیتوب سره ثبت شو!');
       setLetterNumber('');
@@ -203,17 +274,16 @@ export default function Dashboard({ user, onLogout }) {
       setMinisterInstruction('');
       setCustomColumns([]);
       setScanFile(null);
-      fetchUserData();
+      await fetchUserData();
       setActiveTab('dashboard');
     }
     setSubmitting(false);
   };
-
   const openDocumentDetails = async (doc) => {
     setSelectedDoc(doc);
     setRouteForm({
-      from_entity: doc.sender_receiver || MUDH_ENTITIES[0],
-      to_entity: MUDH_ENTITIES[2],
+      from_entity: doc.sender_receiver || MUDH_ENTITIES[1],
+      to_entity: MUDH_ENTITIES[19],
       routing_type: 'اصلي اجراات',
       instruction_note: '',
       estimated_days: 5,
@@ -238,30 +308,25 @@ export default function Dashboard({ user, onLogout }) {
     const actionScanUrl = await handleFileUpload(routeFile);
     const nextStep = routingHistory.length + 1;
 
-    await supabase.from('document_routing').insert([
-      {
-        document_id: selectedDoc.id,
-        step_order: nextStep,
-        from_entity: routeForm.from_entity,
-        to_entity: routeForm.to_entity,
-        routing_type: routeForm.routing_type,
-        instruction_note: routeForm.instruction_note,
-        estimated_days: routeForm.estimated_days,
-        delay_reason: routeForm.delay_reason,
-        action_scan_url: actionScanUrl,
-        digital_signature: `${profile?.full_name || user.email} | ${new Date().toLocaleString('en-GB')}`,
-        created_by: user.id
-      }
-    ]);
+    await supabase.from('document_routing').insert([{
+      document_id: selectedDoc.id,
+      step_order: nextStep,
+      from_entity: routeForm.from_entity,
+      to_entity: routeForm.to_entity,
+      routing_type: routeForm.routing_type,
+      instruction_note: routeForm.instruction_note,
+      estimated_days: Number(routeForm.estimated_days),
+      delay_reason: routeForm.delay_reason,
+      action_scan_url: actionScanUrl,
+      digital_signature: `${profile?.full_name || user?.email || 'کارمند'} | ${new Date().toLocaleString('en-GB')}`,
+      created_by: user?.id || null
+    }]);
 
-    await supabase
-      .from('documents')
-      .update({
-        sender_receiver: routeForm.to_entity,
-        execution_status: routeForm.new_status,
-        status: routeForm.new_status
-      })
-      .eq('id', selectedDoc.id);
+    await supabase.from('documents').update({
+      sender_receiver: routeForm.to_entity,
+      execution_status: routeForm.new_status,
+      status: routeForm.new_status
+    }).eq('id', selectedDoc.id);
 
     setRouteFile(null);
     await openDocumentDetails({
@@ -278,12 +343,27 @@ export default function Dashboard({ user, onLogout }) {
     if (onLogout) onLogout();
   };
 
-  const today = new Date().toISOString().split('T')[0];
+  const todayObj = new Date();
+  const today = todayObj.toISOString().split('T')[0];
+
   const enrichedDocs = documents.map((d) => {
     const baseStatus = d.execution_status || d.status || 'جریان';
-    const isOverdue = d.due_date && d.due_date < today && !baseStatus.includes('تحقق');
+    const startObj = d.arrival_date ? new Date(d.arrival_date) : new Date(d.created_at);
+    const dueObj = d.due_date ? new Date(d.due_date) : null;
+
+    const elapsedDays = Math.max(0, Math.floor((todayObj - startObj) / (1000 * 60 * 60 * 24)));
+    const remainingDays = dueObj ? Math.ceil((dueObj - todayObj) / (1000 * 60 * 60 * 24)) : null;
+
+    const isOverdue = dueObj && d.due_date < today && !baseStatus.includes('تحقق');
     const computedStatus = isOverdue && baseStatus === 'جریان' ? 'جریان د ځنډ سره' : baseStatus;
-    return { ...d, computedStatus, isOverdue };
+
+    let timeHealth = 'په وخت روان دی';
+    if (computedStatus === 'تحقق') timeHealth = 'پر وخت بشپړ شوی';
+    else if (computedStatus === 'تحقق د ځنډ سره') timeHealth = 'له ځنډ سره بشپړ شوی';
+    else if (isOverdue) timeHealth = `بحراني ځنډ (${Math.abs(remainingDays)} ورځې تېرې)`;
+    else if (remainingDays !== null && remainingDays <= 3) timeHealth = `ضرب‌الاجل نږدې (${remainingDays} ورځې پاتې)`;
+
+    return { ...d, computedStatus, isOverdue, elapsedDays, remainingDays, timeHealth };
   });
 
   const stats = {
@@ -319,16 +399,16 @@ export default function Dashboard({ user, onLogout }) {
         <div>
           <div className="border-b border-[#D4AF37]/30 pb-4 mb-4 text-center">
             <h2 className="text-lg font-bold text-[#D4AF37]">د کور او ښار جوړولو وزارت</h2>
-            <p className="text-xs text-gray-300 mt-1">{profile?.departments?.name || 'د احکامو د تعقیب سیستم'}</p>
+            <p className="text-xs text-gray-300 mt-1">{profile?.departments?.name || 'د احکامو او مکاتیبو د تعقیب سیستم'}</p>
             <span className="inline-block mt-2 px-2 py-0.5 text-[11px] bg-[#D4AF37]/20 text-[#D4AF37] rounded">
-              {profile?.full_name || user?.email}
+              {profile?.full_name || user?.email || 'مدیر سیستم'}
             </span>
           </div>
 
           <nav className="space-y-1.5">
             <button onClick={() => setActiveTab('dashboard')} className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition ${activeTab === 'dashboard' ? 'bg-[#D4AF37] text-[#0A192F] font-bold' : 'hover:bg-[#112240]'}`}>
               <LayoutDashboard className="w-4 h-4" />
-              <span>عمومي ډشبورډ او تعقیب</span>
+              <span>عمومي ډشبورډ او مدیریت زمان</span>
             </button>
             <button onClick={() => setActiveTab('create')} className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition ${activeTab === 'create' ? 'bg-[#D4AF37] text-[#0A192F] font-bold' : 'hover:bg-[#112240]'}`}>
               <PlusCircle className="w-4 h-4" />
@@ -340,7 +420,7 @@ export default function Dashboard({ user, onLogout }) {
             </button>
             <button onClick={() => setActiveTab('analytics')} className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition ${activeTab === 'analytics' ? 'bg-[#D4AF37] text-[#0A192F] font-bold' : 'hover:bg-[#112240]'}`}>
               <BarChart3 className="w-4 h-4" />
-              <span>د ریاستونو ارزونه او ګراف</span>
+              <span>د ریاستونو ارزونه او انحراف</span>
             </button>
             <button onClick={() => setShowReportModal(true)} className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm hover:bg-[#112240] text-[#D4AF37] transition">
               <Printer className="w-4 h-4" />
@@ -348,7 +428,7 @@ export default function Dashboard({ user, onLogout }) {
             </button>
             <button onClick={() => setActiveTab('library')} className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition ${activeTab === 'library' ? 'bg-[#D4AF37] text-[#0A192F] font-bold' : 'hover:bg-[#112240]'}`}>
               <BookOpen className="w-4 h-4" />
-              <span>لایحې، وضایف او چارت</span>
+              <span>تشکیل (۷۸ ریاستونه) او چارت</span>
             </button>
           </nav>
         </div>
@@ -363,7 +443,7 @@ export default function Dashboard({ user, onLogout }) {
         {activeTab === 'dashboard' && (
           <div className="space-y-6">
             <div className="flex flex-wrap justify-between items-center gap-4">
-              <h1 className="text-2xl font-bold text-[#0A192F]">د احکامو او اسنادو تعقیب او وضعیت</h1>
+              <h1 className="text-2xl font-bold text-[#0A192F]">د احکامو تعقیب او د وخت مدیریت</h1>
               <div className="flex gap-2">
                 {profile?.departments?.name && (
                   <button onClick={() => setOnlyMyDept(!onlyMyDept)} className={`px-3 py-2 rounded-lg text-xs font-bold border ${onlyMyDept ? 'bg-[#D4AF37] text-[#0A192F]' : 'bg-white text-gray-700'}`}>
@@ -390,35 +470,40 @@ export default function Dashboard({ user, onLogout }) {
               <Search className="text-gray-400 w-5 h-5" />
               <input type="text" placeholder="د ګڼې، موضوع یا اړونده ریاست له مخې لټون..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full text-sm outline-none" />
             </div>
-
             <div className="bg-white rounded-xl shadow overflow-x-auto">
               <table className="w-full text-right text-sm">
                 <thead className="bg-[#0A192F] text-[#D4AF37]">
                   <tr>
                     <th className="p-3">ګڼه</th>
-                    <th className="p-3">نوعه</th>
                     <th className="p-3">موضوع</th>
-                    <th className="p-3">مرجع</th>
-                    <th className="p-3">اوسنی ځای</th>
-                    <th className="p-3">ضرب‌الاجل</th>
+                    <th className="p-3">مسئول ریاست</th>
+                    <th className="p-3">مواصلت / سررسید</th>
+                    <th className="p-3">مدیریت زمان</th>
                     <th className="p-3">حالت</th>
                     <th className="p-3">اجراات</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {filteredDocs.length === 0 ? (
-                    <tr><td colSpan="8" className="p-6 text-center text-gray-500">هیڅ سند ونه موندل شو.</td></tr>
+                    <tr><td colSpan="7" className="p-6 text-center text-gray-500">هیڅ سند ونه موندل شو.</td></tr>
                   ) : (
                     filteredDocs.map((doc) => (
                       <tr key={doc.id} className="hover:bg-gray-50">
                         <td className="p-3 font-mono font-bold text-[#0A192F]">{doc.letter_number}</td>
-                        <td className="p-3 text-xs">{doc.doc_category || doc.type}</td>
-                        <td className="p-3 font-medium">{doc.subject}</td>
-                        <td className="p-3 text-xs text-gray-600">{doc.decree_source || '-'}</td>
+                        <td className="p-3">
+                          <span className="font-medium block">{doc.subject}</span>
+                          <span className="text-[11px] text-gray-500">{doc.doc_category || doc.type}</span>
+                        </td>
                         <td className="p-3 text-xs text-blue-700 font-medium">{doc.sender_receiver}</td>
                         <td className="p-3 text-xs font-mono">
-                          {doc.due_date || '-'}
-                          {doc.isOverdue && <span className="block text-red-600 font-bold">مهلت تېر!</span>}
+                          <div>شروع: {doc.arrival_date || '-'}</div>
+                          <div className="font-bold text-[#0A192F]">پای: {doc.due_date || '-'}</div>
+                        </td>
+                        <td className="p-3 text-xs">
+                          <div className="text-gray-600">سپری شوي: {doc.elapsedDays} ورځې</div>
+                          <span className={`inline-block mt-1 px-2 py-0.5 rounded font-bold ${doc.isOverdue ? 'bg-red-100 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>
+                            {doc.timeHealth}
+                          </span>
                         </td>
                         <td className="p-3"><span className="px-2 py-1 rounded-full text-xs bg-gray-100 font-bold">{doc.computedStatus}</span></td>
                         <td className="p-3">
@@ -434,10 +519,11 @@ export default function Dashboard({ user, onLogout }) {
             </div>
           </div>
         )}
+
         {activeTab === 'create' && (
           <div className="max-w-4xl bg-white p-6 rounded-xl shadow space-y-5">
             <h2 className="text-xl font-bold text-[#0A192F] border-b pb-3">د نوي حکم یا رسمي سند ثبتول</h2>
-            {message && <div className="p-3 rounded bg-blue-50 text-blue-800 text-sm">{message}</div>}
+            {message && <div className="p-3 rounded bg-blue-50 text-blue-800 text-sm font-bold">{message}</div>}
 
             <form onSubmit={handleCreateDocument} className="space-y-4 text-sm">
               <div className="grid md:grid-cols-3 gap-4">
@@ -461,7 +547,6 @@ export default function Dashboard({ user, onLogout }) {
                 <label className="block font-medium mb-1">موضوع *</label>
                 <input type="text" required value={subject} onChange={(e) => setSubject(e.target.value)} className="w-full border rounded-lg p-2.5" />
               </div>
-
               <div className="grid md:grid-cols-3 gap-4">
                 <div>
                   <label className="block font-medium mb-1">د حکم مرجع</label>
@@ -489,6 +574,7 @@ export default function Dashboard({ user, onLogout }) {
                   <select value={priority} onChange={(e) => setPriority(e.target.value)} className="w-full border rounded-lg p-2.5 bg-gray-50">
                     <option value="عادي">عادي</option>
                     <option value="عاجل">عاجل</option>
+                    <option value="اشد عاجل">اشد عاجل</option>
                     <option value="ګزارش طلب">ګزارش طلب</option>
                     <option value="محرم">محرم</option>
                   </select>
@@ -505,7 +591,7 @@ export default function Dashboard({ user, onLogout }) {
                   </div>
                 </div>
                 <div>
-                  <label className="block font-bold text-[#0A192F] mb-1">لومړنۍ ارجاع (معینیت/ریاست):</label>
+                  <label className="block font-bold text-[#0A192F] mb-1">لومړنۍ ارجاع (۷۸ معینیتونه او ریاستونه):</label>
                   <select value={targetEntity} onChange={(e) => setTargetEntity(e.target.value)} className="w-full border rounded p-2 bg-white">
                     {MUDH_ENTITIES.map((ent) => <option key={ent} value={ent}>{ent}</option>)}
                   </select>
@@ -514,126 +600,134 @@ export default function Dashboard({ user, onLogout }) {
 
               <div className="border-t border-b py-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#0A192F]">اضافي کالمونه:</span>
-                  <button type="button" onClick={handleAddColumn} className="flex items-center gap-1 bg-amber-100 hover:bg-amber-200 text-amber-900 px-3 py-1.5 rounded-lg text-xs font-bold">
-                    <Plus className="w-4 h-4" /> نوی کالم زیاتول (هدایت متن، حکم سند...)
+                  <span className="font-bold text-[#0A192F]">اضافي ستونونه / فیلډونه (اختیاري)</span>
+                  <button type="button" onClick={handleAddColumn} className="text-xs bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg flex items-center gap-1 font-bold">
+                    <Plus className="w-3.5 h-3.5" /> نوی فیلډ اضافه کول
                   </button>
                 </div>
                 {customColumns.map((col, idx) => (
-                  <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-gray-50 p-2.5 rounded-lg border">
-                    <input type="text" placeholder="د کالم نوم" value={col.name} onChange={(e) => handleColumnChange(idx, 'name', e.target.value)} className="md:col-span-4 border rounded p-2 bg-white font-bold" />
-                    <input type="text" placeholder="معلومات..." value={col.value} onChange={(e) => handleColumnChange(idx, 'value', e.target.value)} className="md:col-span-7 border rounded p-2 bg-white" />
-                    <button type="button" onClick={() => handleRemoveColumn(idx)} className="md:col-span-1 text-red-600 p-2 flex justify-center"><Trash2 className="w-4 h-4" /></button>
+                  <div key={idx} className="grid grid-cols-5 gap-2 items-center">
+                    <input type="text" placeholder="د فیلډ نوم" value={col.name} onChange={(e) => handleColumnChange(idx, 'name', e.target.value)} className="col-span-2 border rounded p-2" />
+                    <input type="text" placeholder="معلومات" value={col.value} onChange={(e) => handleColumnChange(idx, 'value', e.target.value)} className="col-span-2 border rounded p-2" />
+                    <button type="button" onClick={() => handleRemoveColumn(idx)} className="text-red-600 p-2"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 ))}
               </div>
 
               <div>
-                <label className="block font-medium mb-1">د اصلي حکم هارډ سکن (PDF / انځور)</label>
-                <input type="file" accept="image/*,.pdf" onChange={(e) => setScanFile(e.target.files[0])} className="w-full border rounded-lg p-2" />
+                <label className="block font-medium mb-1">د اصلي سند سکن یا فایل (PDF / انځور)</label>
+                <input type="file" onChange={(e) => setScanFile(e.target.files[0])} className="w-full border rounded-lg p-2 text-xs" />
               </div>
 
-              <button type="submit" disabled={submitting} className="bg-[#0A192F] text-[#D4AF37] font-bold px-6 py-2.5 rounded-lg">
-                {submitting ? 'ثبتېږي...' : 'ثبت او QR Code جوړول'}
+              <button type="submit" disabled={submitting} className="w-full bg-[#0A192F] text-[#D4AF37] py-3 rounded-xl font-bold text-base hover:bg-[#112240] transition">
+                {submitting ? 'په حال د ثبتولو...' : 'ثبتول او راجستر کول'}
               </button>
             </form>
           </div>
         )}
+
         {activeTab === 'letter' && (
-          <div className="max-w-4xl mx-auto space-y-6">
-            <div className="bg-white p-5 rounded-xl shadow space-y-3 print:hidden">
-              <h2 className="text-lg font-bold text-[#0A192F]">د امارت اسلامي افغانستان په رسمي سرپاڼه د مکتوب / حکم لیکل</h2>
-              <div className="grid md:grid-cols-3 gap-3 text-sm">
-                <input type="text" placeholder="مخاطب اداره" value={letterDraft.toEntity} onChange={(e) => setLetterDraft({ ...letterDraft, toEntity: e.target.value })} className="border rounded p-2" />
-                <input type="text" placeholder="د مکتوب ګڼه" value={letterDraft.letterNo} onChange={(e) => setLetterDraft({ ...letterDraft, letterNo: e.target.value })} className="border rounded p-2" />
-                <input type="date" value={letterDraft.letterDate} onChange={(e) => setLetterDraft({ ...letterDraft, letterDate: e.target.value })} className="border rounded p-2" />
-                <input type="text" placeholder="موضوع" value={letterDraft.subject} onChange={(e) => setLetterDraft({ ...letterDraft, subject: e.target.value })} className="md:col-span-2 border rounded p-2" />
-                <input type="text" placeholder="د لاسلیک کوونکي مقام" value={letterDraft.signerTitle} onChange={(e) => setLetterDraft({ ...letterDraft, signerTitle: e.target.value })} className="border rounded p-2" />
-                <textarea rows="5" placeholder="د مکتوب یا ځوابي ګزارش متن..." value={letterDraft.body} onChange={(e) => setLetterDraft({ ...letterDraft, body: e.target.value })} className="md:col-span-3 border rounded p-2" />
-              </div>
-              <button onClick={() => window.print()} className="bg-[#0A192F] text-[#D4AF37] px-5 py-2 rounded-lg text-sm font-bold flex items-center gap-2">
-                <Printer className="w-4 h-4" /> رسمي مکتوب چاپ / PDF خوندي کول
+          <div className="max-w-4xl bg-white p-6 rounded-xl shadow space-y-4">
+            <div className="flex justify-between items-center border-b pb-3">
+              <h2 className="text-xl font-bold text-[#0A192F]">رسمي مکتوب جوړوونکی (له QR کوډ سره)</h2>
+              <button onClick={() => window.print()} className="bg-[#0A192F] text-[#D4AF37] px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2">
+                <Printer className="w-4 h-4" /> چاپ / PDF
               </button>
             </div>
+            <div className="grid md:grid-cols-3 gap-4 text-sm print:hidden">
+              <div>
+                <label className="block mb-1 font-medium">مخاطب ریاست / اداره:</label>
+                <select value={letterDraft.toEntity} onChange={(e) => setLetterDraft({ ...letterDraft, toEntity: e.target.value })} className="w-full border rounded p-2">
+                  {MUDH_ENTITIES.map((ent) => <option key={ent} value={ent}>{ent}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block mb-1 font-medium">د مکتوب ګڼه:</label>
+                <input type="text" value={letterDraft.letterNo} onChange={(e) => setLetterDraft({ ...letterDraft, letterNo: e.target.value })} className="w-full border rounded p-2" />
+              </div>
+              <div>
+                <label className="block mb-1 font-medium">نېټه:</label>
+                <input type="date" value={letterDraft.letterDate} onChange={(e) => setLetterDraft({ ...letterDraft, letterDate: e.target.value })} className="w-full border rounded p-2" />
+              </div>
+              <div className="md:col-span-3">
+                <label className="block mb-1 font-medium">موضوع:</label>
+                <input type="text" value={letterDraft.subject} onChange={(e) => setLetterDraft({ ...letterDraft, subject: e.target.value })} className="w-full border rounded p-2" />
+              </div>
+              <div className="md:col-span-3">
+                <label className="block mb-1 font-medium">د مکتوب متن:</label>
+                <textarea rows="5" value={letterDraft.body} onChange={(e) => setLetterDraft({ ...letterDraft, body: e.target.value })} className="w-full border rounded p-2" />
+              </div>
+            </div>
 
-            <div className="bg-white p-10 rounded-xl shadow border-2 border-gray-300 space-y-6 text-black">
-              <div className="flex justify-between items-center border-b-2 border-black pb-4 text-center">
-                <div className="text-xs font-bold space-y-1">
-                  <p>د افغانستان اسلامي امارت</p>
-                  <p>د کور او ښار جوړولو وزارت</p>
-                  <p>د مقام دفتر / تعقیب آمریت</p>
+            <div className="border-2 border-gray-800 p-8 rounded-lg bg-white space-y-6 mt-4">
+              <div className="flex justify-between items-center border-b-2 border-black pb-4">
+                <div className="text-right text-xs space-y-1">
+                  <p className="font-bold">د افغانستان اسلامي امارت</p>
+                  <p className="font-bold">د کور او ښار جوړولو وزارت</p>
+                  <p>د مقام دفتر ریاست</p>
                 </div>
                 <div className="text-center">
-                  <p className="font-bold text-base">بسم الله الرحمن الرحیم</p>
-                  <QRCodeSVG value={`MUDH-LETTER-${letterDraft.letterNo || '001'}`} size={54} className="mx-auto mt-1" />
+                  <ShieldCheck className="w-10 h-10 mx-auto text-[#0A192F]" />
+                  <p className="text-xs font-bold mt-1">بسم الله الرحمن الرحیم</p>
                 </div>
-                <div className="text-xs text-left space-y-1">
-                  <p><strong>ګڼه:</strong> {letterDraft.letterNo || '...........'}</p>
-                  <p><strong>نېټه:</strong> {letterDraft.letterDate}</p>
+                <div className="text-left text-xs space-y-1">
+                  <p>ګڼه: {letterDraft.letterNo || '---'}</p>
+                  <p>نېټه: {letterDraft.letterDate}</p>
+                  <QRCodeSVG value={`MUDH-LETTER-${letterDraft.letterNo || 'DRAFT'}`} size={48} />
                 </div>
               </div>
-
-              <div className="space-y-4 text-sm leading-8">
-                <p className="font-bold">محترم {letterDraft.toEntity || '................................................'} ته!</p>
-                <p className="font-bold">موضوع: {letterDraft.subject || '................................................'}</p>
-                <p className="font-bold">السلام علیکم ورحمة الله وبرکاته؛</p>
-                <p className="whitespace-pre-line min-h-[140px]">{letterDraft.body || 'د مکتوب متن دلته راځي...'}</p>
+              <div className="space-y-4 text-sm leading-7">
+                <p className="font-bold">محترم {letterDraft.toEntity} ته!</p>
+                <p className="font-bold">موضوع: {letterDraft.subject || '---'}</p>
+                <p className="whitespace-pre-line">{letterDraft.body || 'د مکتوب متن دلته راځي...'}</p>
               </div>
-
-              <div className="pt-10 flex justify-end">
-                <div className="text-center space-y-1">
-                  <p className="font-bold text-sm">والسلام</p>
-                  <p className="font-bold text-sm">{letterDraft.signerTitle}</p>
-                  <p className="text-[11px] text-emerald-700 flex items-center gap-1 justify-center">
-                    <ShieldCheck className="w-3.5 h-3.5" /> برېښنايي تاییدي: {profile?.full_name || user?.email}
-                  </p>
-                </div>
+              <div className="pt-8 text-left text-sm font-bold">
+                <p>والسلام</p>
+                <p className="mt-2">{letterDraft.signerTitle}</p>
               </div>
             </div>
           </div>
         )}
-
         {activeTab === 'analytics' && (
-          <div className="space-y-6">
-            <h2 className="text-xl font-bold text-[#0A192F]">د معینیتونو او ریاستونو د اجرااتو او ځنډ ارزونه</h2>
-            <div className="bg-white p-6 rounded-xl shadow space-y-4">
-              {MUDH_ENTITIES.map((entity) => {
-                const entityDocs = enrichedDocs.filter((d) => d.sender_receiver === entity);
-                const entityDelayed = entityDocs.filter((d) => d.computedStatus.includes('ځنډ')).length;
-                if (entityDocs.length === 0) return null;
-                return (
-                  
-                    <div className="flex justify-between text-sm font-bold">
-                      <span>{entity}</span>
-                      <span>ټول: {entityDocs.length} | ځنډېدلي: <span className="text-red-600">{entityDelayed}</span></span>
-                    </div>
-                    <div className="w-full bg-gray-200 h-3 rounded-full overflow-hidden flex">
-                      
-                      
-                    </div>
-                  </div>
-                );
-              })}
+          <div className="bg-white p-6 rounded-xl shadow space-y-4">
+            <h2 className="text-xl font-bold text-[#0A192F] border-b pb-3">د ریاستونو د اجرااتو او مدیریت زمان لنډیز</h2>
+            <div className="grid md:grid-cols-3 gap-4">
+              <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200">
+                <p className="text-sm text-emerald-800">د تحقق فیصدي</p>
+                <p className="text-3xl font-bold text-emerald-700 mt-1">
+                  {stats.total > 0 ? Math.round(((stats.completedOnTime + stats.completedDelayed) / stats.total) * 100) : 0}%
+                </p>
+              </div>
+              <div className="p-4 bg-blue-50 rounded-xl border border-blue-200">
+                <p className="text-sm text-blue-800">په جریان کې اسناد</p>
+                <p className="text-3xl font-bold text-blue-700 mt-1">{stats.inProgress}</p>
+              </div>
+              <div className="p-4 bg-red-50 rounded-xl border border-red-200">
+                <p className="text-sm text-red-800">د ځنډ سره مخ اسناد</p>
+                <p className="text-3xl font-bold text-red-700 mt-1">{stats.delayed}</p>
+              </div>
             </div>
           </div>
         )}
 
         {activeTab === 'library' && (
-          <div className="space-y-4">
-            <h2 className="text-xl font-bold text-[#0A192F]">د لایحو، لایحه وظایف او تشکل چارت کتابتون</h2>
-            {references.length === 0 ? (
-              <div className="bg-white p-6 rounded-xl shadow text-sm text-gray-500">تر اوسه کومه لایحه یا تشکل چارت نه دی اپلوډ شوی.</div>
-            ) : (
-              <div className="grid md:grid-cols-3 gap-4">
-                {references.map((item) => (
-                  <div key={item.id} className="bg-white p-5 rounded-xl shadow border flex flex-col justify-between">
-                    <div>
-                      <span className="text-xs px-2 py-1 rounded bg-[#0A192F] text-[#D4AF37]">{item.category}</span>
-                      <h3 className="font-bold text-gray-800 mt-3">{item.title}</h3>
-                    </div>
-                    <a href={item.file_url} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-[#D4AF37] py-2 rounded-lg text-sm font-medium">
-                      <Download className="w-4 h-4" /> <span>کتل / ډاونلوډ</span>
-                    </a>
+          <div className="bg-white p-6 rounded-xl shadow space-y-4">
+            <h2 className="text-xl font-bold text-[#0A192F] border-b pb-3">د وزارت تشکیل (۷۸ مرکزي او ولایتي ریاستونه - ۱۴۰۵)</h2>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
+              {MUDH_ENTITIES.map((ent, idx) => (
+                <div key={idx} className="p-2.5 bg-gray-50 rounded border flex items-center gap-2">
+                  <span className="font-bold text-[#0A192F]">{idx + 1}.</span>
+                  <span>{ent}</span>
+                </div>
+              ))}
+            </div>
+            {references.length > 0 && (
+              <div className="pt-4 border-t space-y-2">
+                <h3 className="font-bold text-[#0A192F]">ثبت شوې لایحې او اسناد:</h3>
+                {references.map((ref) => (
+                  <div key={ref.id} className="p-3 bg-gray-50 rounded border text-sm">
+                    <p className="font-bold">{ref.title}</p>
+                    <p className="text-xs text-gray-600">{ref.description}</p>
                   </div>
                 ))}
               </div>
@@ -641,81 +735,60 @@ export default function Dashboard({ user, onLogout }) {
           </div>
         )}
       </main>
+
       {selectedDoc && (
-        <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-4xl w-full p-6 max-h-[92vh] overflow-y-auto space-y-5">
-            <div className="flex justify-between items-start border-b pb-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center border-b pb-3">
               <div>
-                <span className="text-xs font-mono text-gray-500">QR کوډ: {selectedDoc.qr_code_hash || selectedDoc.letter_number}</span>
-                <h2 className="text-xl font-bold text-[#0A192F]">{selectedDoc.subject}</h2>
-                <p className="text-xs text-gray-600 mt-1">مرجع: {selectedDoc.decree_source} | ضرب‌الاجل: {selectedDoc.due_date}</p>
+                <h3 className="text-lg font-bold text-[#0A192F]">تعقیب او ارجاع: {selectedDoc.subject}</h3>
+                <p className="text-xs text-gray-500">ګڼه: {selectedDoc.letter_number} | اوسنی ځای: {selectedDoc.sender_receiver}</p>
               </div>
-              <div className="flex items-center gap-3">
-                <QRCodeSVG value={`https://pages.dev{selectedDoc.qr_code_hash || selectedDoc.id}`} size={64} />
-                <button onClick={() => setSelectedDoc(null)} className="text-gray-500 hover:text-black"><X size={24} /></button>
-              </div>
+              <button onClick={() => setSelectedDoc(null)} className="p-1 text-gray-500 hover:text-black"><X className="w-5 h-5" /></button>
             </div>
 
-            {selectedDoc.custom_fields && Object.keys(selectedDoc.custom_fields).length > 0 && (
-              <div className="bg-amber-50/70 border border-amber-200 p-3 rounded-xl grid md:grid-cols-2 gap-2 text-xs">
-                {Object.entries(selectedDoc.custom_fields).map(([key, val]) => (
-                  <div key={key}><strong className="text-[#0A192F]">{key}: </strong><span>{val}</span></div>
-                ))}
-              </div>
-            )}
-
-            {selectedDoc.scan_url && (
-              <a href={selectedDoc.scan_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-xs bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg font-bold">
-                <Eye size={14} /> د اصلي حکم سکن شوی فایل کتل
-              </a>
-            )}
-
-            <div className="space-y-2">
-              <h3 className="font-bold text-sm text-[#0A192F]">د حکم سلسله‌وار حرکت او اجراات:</h3>
-              {routingHistory.map((step, idx) => (
-                <div key={step.id} className="bg-gray-50 p-3 rounded-lg border text-xs space-y-1">
-                  <div className="font-bold text-[#0A192F]">پړاو {idx + 1}: له ({step.from_entity}) ⬅️ ته ({step.to_entity}) [{step.routing_type}]</div>
-                  <p>{step.instruction_note}</p>
-                  <div className="flex flex-wrap gap-3 text-gray-500">
-                    <span>تخمیني وخت: {step.estimated_days || 0} ورځې</span>
-                    {step.delay_reason && <span className="text-red-600 font-bold">د ځنډ لامل: {step.delay_reason}</span>}
-                    {step.digital_signature && <span className="text-emerald-700">تاییدي: {step.digital_signature}</span>}
-                    {step.action_scan_url && <a href={step.action_scan_url} target="_blank" rel="noreferrer" className="text-blue-600 underline">سکن کتل</a>}
-                  </div>
+            <div className="space-y-2 max-h-48 overflow-y-auto bg-gray-50 p-3 rounded-lg text-xs">
+              <p className="font-bold text-[#0A192F]">د ارجاعاتو تاریخچه:</p>
+              {routingHistory.map((step, i) => (
+                <div key={i} className="p-2 bg-white rounded border">
+                  <span className="font-bold">{step.step_order}. له {step.from_entity} → {step.to_entity}</span>
+                  <p className="text-gray-600 mt-1">{step.instruction_note}</p>
+                  {step.delay_reason && <p className="text-red-600 mt-0.5">د ځنډ علت: {step.delay_reason}</p>}
                 </div>
               ))}
             </div>
 
-            <form onSubmit={handleForwardDocument} className="bg-gray-100 p-4 rounded-xl space-y-3 text-xs">
-              <h4 className="font-bold text-sm text-[#0A192F]">بلې مرجع ته ارجاع یا د حالت تازه کول:</h4>
-              <div className="grid md:grid-cols-3 gap-3">
-                 setRouteForm({ ...routeForm, from_entity: e.target.value })} className="border rounded p-2 bg-white">
-                  {MUDH_ENTITIES.map((e) => <option key={e} value={e}>له: {e}</option>)}
-                </select>
-                 setRouteForm({ ...routeForm, to_entity: e.target.value })} className="border rounded p-2 bg-white">
-                  {MUDH_ENTITIES.map((e) => <option key={e} value={e}>ته: {e}</option>)}
-                </select>
-                <select value={routeForm.routing_type} onChange={(e) => setRouteForm({ ...routeForm, routing_type: e.target.value })} className="border rounded p-2 bg-white">
-                  <option value="اصلي اجراات">اصلي اجراات</option>
-                  <option value="د ارتباط له حیثه">د ارتباط له حیثه بلې ادارې ته</option>
-                  <option value="هماهنګي">د څو ادارو ترمنځ همغږي</option>
-                  <option value="بېرته مقام ته">بېرته د وزیر صاحب امضا ته</option>
-                </select>
-                <input required type="text" placeholder="حکم یا د اجرااتو لنډیز..." value={routeForm.instruction_note} onChange={(e) => setRouteForm({ ...routeForm, instruction_note: e.target.value })} className="md:col-span-2 border rounded p-2 bg-white" />
-                <input type="number" min="0" placeholder="تخمیني ورځې" value={routeForm.estimated_days} onChange={(e) => setRouteForm({ ...routeForm, estimated_days: e.target.value })} className="border rounded p-2 bg-white" />
-                <select value={routeForm.new_status} onChange={(e) => setRouteForm({ ...routeForm, new_status: e.target.value })} className="border rounded p-2 bg-white">
-                  <option value="جریان">جریان</option>
-                  <option value="جریان د ځنډ سره">جریان د ځنډ سره</option>
-                  <option value="تحقق">تحقق (په وخت بشپړ شو)</option>
-                  <option value="تحقق د ځنډ سره">تحقق د ځنډ سره</option>
-                  <option value="تعلیق حالت">تعلیق حالت</option>
-                  <option value="د حکم خلاف">د حکم خلاف اجراات</option>
-                </select>
-                <input type="text" placeholder="د ځنډ لامل (که وي)" value={routeForm.delay_reason} onChange={(e) => setRouteForm({ ...routeForm, delay_reason: e.target.value })} className="border rounded p-2 bg-white" />
-                <input type="file" onChange={(e) => setRouteFile(e.target.files[0])} className="border rounded p-1.5 bg-white" />
+            <form onSubmit={handleForwardDocument} className="space-y-3 text-sm border-t pt-3">
+              <div className="grid md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold mb-1">بل ریاست ته ارجاع:</label>
+                   setRouteForm({ ...routeForm, to_entity: e.target.value })} className="w-full border rounded p-2">
+                    {MUDH_ENTITIES.map((ent) => <option key={ent} value={ent}>{ent}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold mb-1">نوی حالت:</label>
+                  <select value={routeForm.new_status} onChange={(e) => setRouteForm({ ...routeForm, new_status: e.target.value })} className="w-full border rounded p-2">
+                    <option value="جریان">جریان</option>
+                    <option value="تحقق">تحقق</option>
+                    <option value="تحقق د ځنډ سره">تحقق د ځنډ سره</option>
+                    <option value="تعلیق حالت">تعلیق حالت</option>
+                    <option value="د حکم خلاف">د حکم خلاف</option>
+                  </select>
+                </div>
               </div>
-              <button type="submit" disabled={submitting} className="bg-[#0A192F] text-[#D4AF37] font-bold px-4 py-2 rounded-lg">
-                {submitting ? 'ثبتېږي...' : 'برېښنايي تاییدي او لېږل'}
+              <div className="grid md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold mb-1">د اجرااتو شرحه / هدایت:</label>
+                  <input type="text" required value={routeForm.instruction_note} onChange={(e) => setRouteForm({ ...routeForm, instruction_note: e.target.value })} className="w-full border rounded p-2" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold mb-1">د ځنډ علت (که ځنډ شوی وي):</label>
+                  <input type="text" placeholder="اختیاري" value={routeForm.delay_reason} onChange={(e) => setRouteForm({ ...routeForm, delay_reason: e.target.value })} className="w-full border rounded p-2" />
+                </div>
+              </div>
+              <button type="submit" disabled={submitting} className="w-full bg-[#0A192F] text-[#D4AF37] py-2.5 rounded-lg font-bold">
+                {submitting ? 'ثبتېږي...' : 'ارجاع او حالت ثبتول'}
               </button>
             </form>
           </div>
@@ -723,64 +796,23 @@ export default function Dashboard({ user, onLogout }) {
       )}
 
       {showReportModal && (
-        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-xl max-w-4xl w-full p-8 space-y-5">
-            <div className="flex justify-between items-center border-b-2 border-black pb-3">
-              <div>
-                <h2 className="text-lg font-bold">د افغانستان اسلامي امارت - د کور او ښار جوړولو وزارت</h2>
-                <p className="text-xs text-gray-600">د عالي مقاماتو د احکامو د تعقیب او تحقق عمومي ګزارش</p>
-              </div>
-              <div className="flex gap-2 print:hidden">
-                <button onClick={() => window.print()} className="bg-[#0A192F] text-white px-4 py-2 rounded text-xs">چاپ / PDF خوندي کول</button>
-                <button onClick={() => setShowReportModal(false)} className="bg-gray-200 px-3 py-2 rounded text-xs">بندول</button>
-              </div>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4">
+            <div className="flex justify-between items-center border-b pb-3">
+              <h3 className="text-lg font-bold text-[#0A192F]">د وزیر صاحب لپاره تحلیلي او مدیریت زمان راپور</h3>
+              <button onClick={() => setShowReportModal(false)}><X className="w-5 h-5" /></button>
             </div>
-
-            <div className="grid grid-cols-3 gap-3 text-xs text-center">
-              <div className="border p-2 rounded"><strong>ټول احکام:</strong> {stats.total}</div>
-              <div className="border p-2 rounded text-emerald-700"><strong>تحقق (په وخت):</strong> {stats.completedOnTime}</div>
-              <div className="border p-2 rounded text-teal-700"><strong>تحقق د ځنډ سره:</strong> {stats.completedDelayed}</div>
-              <div className="border p-2 rounded text-blue-700"><strong>په جریان کې:</strong> {stats.inProgress}</div>
-              <div className="border p-2 rounded text-red-700"><strong>جریان د ځنډ سره:</strong> {stats.delayed}</div>
-              <div className="border p-2 rounded text-amber-700"><strong>تعلیق / د حکم خلاف:</strong> {stats.suspended + stats.violated}</div>
+            <div className="text-sm space-y-2">
+              <p>ټول ثبت شوي احکام او اسناد: <strong>{stats.total}</strong></p>
+              <p>تحقق موندلي (په وخت): <strong className="text-emerald-700">{stats.completedOnTime}</strong></p>
+              <p>تحقق د ځنډ سره: <strong className="text-teal-700">{stats.completedDelayed}</strong></p>
+              <p>په جریان کې: <strong className="text-blue-700">{stats.inProgress}</strong></p>
+              <p>د ځنډ سره مخ اسناد: <strong className="text-red-600">{stats.delayed}</strong></p>
             </div>
-
-            <table className="w-full border-collapse border border-gray-400 text-xs text-right">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="border border-gray-400 p-2">ګڼه</th>
-                  <th className="border border-gray-400 p-2">مرجع</th>
-                  <th className="border border-gray-400 p-2">موضوع</th>
-                  <th className="border border-gray-400 p-2">اوسنی ځای</th>
-                  <th className="border border-gray-400 p-2">ضرب‌الاجل</th>
-                  <th className="border border-gray-400 p-2">وضعیت</th>
-                </tr>
-              </thead>
-              <tbody>
-                {enrichedDocs.map((d) => (
-                  <tr key={d.id}>
-                    <td className="border border-gray-400 p-2">{d.letter_number}</td>
-                    <td className="border border-gray-400 p-2">{d.decree_source}</td>
-                    <td className="border border-gray-400 p-2">{d.subject}</td>
-                    <td className="border border-gray-400 p-2">{d.sender_receiver}</td>
-                    <td className="border border-gray-400 p-2">{d.due_date}</td>
-                    <td className="border border-gray-400 p-2 font-bold">{d.computedStatus}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <button onClick={() => window.print()} className="w-full bg-[#0A192F] text-[#D4AF37] py-2.5 rounded-lg font-bold">چاپ / PDF</button>
           </div>
         </div>
       )}
     </div>
-  );
-}
-
-function StatCard({ title, count, border, onClick }) {
-  return (
-    <button onClick={onClick} className={`bg-white p-3 rounded-xl shadow text-right border-b-4 ${border} hover:bg-gray-50 transition`}>
-      <p className="text-[11px] text-gray-500">{title}</p>
-      <p className="text-xl font-bold text-[#0A192F] mt-1">{count}</p>
-    </button>
   );
 }
