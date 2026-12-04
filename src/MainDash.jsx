@@ -758,7 +758,7 @@ export default function Dashboard({ user, onLogout }) {
               <div className="grid md:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold mb-1">بل ریاست ته ارجاع:</label>
-                   setRouteForm({ ...routeForm, to_entity: e.target.value })} className="w-full border rounded p-2">
+                   setRouteForm({ ...routeForm, to_entity: e.target.value })} className="w-full border rounded p-2"> 
                     {MUDH_ENTITIES.map((ent) => <option key={ent} value={ent}>{ent}</option>)}
                   </select>
                 </div>
