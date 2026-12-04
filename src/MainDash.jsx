@@ -172,15 +172,11 @@ export default function Dashboard({ user, profile, onLogout }) {
   const [routeFile, setRouteFile] = useState(null);
 
   useEffect(() => {
-    fetchUserData();
-  }, [user]);
+    fetchDocuments();
+  }, []);
 
-  const fetchUserData = async () => {
+  const fetchDocuments = async () => {
     setLoading(true);
-    if (user?.id) {
-      const { data: profileData } = await supabase.from('profiles').select('*, departments(name)').eq('id', user.id).single();
-      if (profileData) setProfile(profileData);
-    }
     const { data: docsData } = await supabase.from('documents').select('*').order('created_at', { ascending: false });
     if (docsData) setDocuments(docsData);
     setLoading(false);
