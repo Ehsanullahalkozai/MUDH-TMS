@@ -118,11 +118,14 @@ function StatCard({ title, count, border, onClick }) {
   );
 }
 
-export default function Dashboard({ user, onLogout }) {
+export default function Dashboard({ user, profile, onLogout }) {
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [profile, setProfile] = useState(null);
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // Admin role checks
+  const isAdmin = profile?.role === 'admin' || profile?.role === 'super_admin';
+  const isSuperAdmin = profile?.role === 'super_admin';
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [onlyMyDept, setOnlyMyDept] = useState(false);
