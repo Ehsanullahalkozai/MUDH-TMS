@@ -3,6 +3,7 @@ import { supabase } from './supabaseClient.js';
 import { Eye, EyeOff, Mail, Clock, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import Dashboard from './MainDash.jsx';
+
 const LANG_DATA = {
   ps: { dir: 'rtl', isRtl: true, bismillah: 'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ', emirate: 'د افغانستان اسلامي امارت', ministry: 'د کور او ښار جوړولو وزارت', system: 'د کور او ښار جوړولو وزارت د احکامو او هدایاتو د تعقیب او څارنې مدیریت سیستم', motto: 'مستند راپور د حساب ورکونې بنسټ', loginHeading: 'سیستم ته ننوتل', emailLabel: 'برېښنالیک', passLabel: 'پټنوم', passPlaceholder: 'Enter your password', showBtn: 'ښکاره', hideBtn: 'پټ', remember: 'ثبت', forgot: 'پټنوم مو هېر شوی؟', forgotAlert: 'د پټنوم د بیا تنظیم لپاره له تخنیکي مدیریت (mudh@gov.af) سره اړیکه ونیسئ.', submitBtn: 'ننوتل', submitting: 'د ننوتلو په حال کې...', err: 'برېښنالیک یا پټنوم ناسم دی.', trackTitle: 'د حکم / مکتوب چټک تعقیب (استعلام)', trackPlaceholder: 'د حکم یا مکتوب ګڼه ولیکئ...', trackBtn: 'تعقیب', trackNotFound: 'په دې ګڼه کوم سند ونه موندل شو.', author: 'ترتیبونکی: انجنیر احسان الله الکوزی د مهندسي، مسکن او ساختماني چارو سلاکار', address: 'ادرس: د کور او ښار جوړولو وزارت، درېم مکروریان، کابل، افغانستان', serverOnline: 'مرکزي سرور فعال دی' },
   dr: { dir: 'rtl', isRtl: true, bismillah: 'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ', emirate: 'امارت اسلامی افغانستان', ministry: 'وزارت شهرسازی و مسکن', system: 'سیستم مدیریت پیگیری و نظارت بر احکام و هدایات وزارت امور شهرسازی و مسکن', motto: 'گزارش مستند، بنیاد پاسخگویی', loginHeading: 'ورود به سیستم', emailLabel: 'ایمیل', passLabel: 'رمز عبور', passPlaceholder: 'Enter your password', showBtn: 'نمایش', hideBtn: 'پنهان', remember: 'ثبت', forgot: 'رمز عبور را فراموش کرده اید؟', forgotAlert: 'برای بازیابی رمز عبور با مدیریت تخنیکی وزارت (mudh@gov.af) تماس بگیرید.', submitBtn: 'ورود', submitting: 'در حال ورود...', err: 'ایمیل یا رمز عبور اشتباه است.', trackTitle: 'پیگیری سریع حکم / مکتوب (استعلام)', trackPlaceholder: 'شماره حکم یا مکتوب را وارد کنید...', trackBtn: 'استعلام', trackNotFound: 'سندی با این شماره یافت نشد.', author: 'تهیه کننده: انجنیر احسان الله الکوزی، مشاور مهندسی، مسکن و امور ساختمانی', address: 'ادرس: وزارت شهرسازی و مسکن، مکروریان سوم، کابل، افغانستان', serverOnline: 'سرور مرکزی فعال است' },
@@ -77,87 +78,168 @@ export default function App() {
 
   return (
     <div dir={t.dir} className="desktop-wrapper">
-      <div style={{ width: '100%', textAlign: 'center' }}>
-        <div className="pill-gold" style={{ display: 'inline-flex', alignItems: 'center', padding: '5px 8px', gap: '6px' }}>
+      <div className="w-full text-center">
+        <div className="pill-gold inline-flex items-center px-3 py-1 gap-2">
           {[['en', 'EN'], ['dr', 'دري'], ['ps', 'پښتو']].map(([code, label], idx) => (
             <React.Fragment key={code}>
-              {idx > 0 && <span style={{ color: '#C8A24A' }}>|</span>}
-              <button type="button" onClick={() => setLang(code)} style={{ padding: '6px 20px', borderRadius: '999px', border: 'none', cursor: 'pointer', fontWeight: 'bold', backgroundColor: lang === code ? '#0F172A' : 'transparent', color: lang === code ? '#FFFFFF' : '#1F2937' }}>{label}</button>
+              {idx > 0 && <span className="text-[#C8A24A]">|</span>}
+              <button
+                type="button"
+                onClick={() => setLang(code)}
+                className={`px-5 py-1.5 rounded-full font-bold transition-colors ${
+                  lang === code ? 'bg-[#0F172A] text-white' : 'text-[#1F2937] bg-transparent hover:bg-[#F1F5F9]'
+                }`}
+              >
+                {label}
+              </button>
             </React.Fragment>
           ))}
         </div>
-        <div className="nastaliq" style={{ fontSize: '30px', color: '#C8A24A', fontWeight: 'bold', margin: '10px 0 4px 0' }}>{t.bismillah}</div>
+        <div className="nastaliq text-4xl font-bold text-[#C8A24A] my-3">{t.bismillah}</div>
       </div>
 
       <div className="desktop-grid">
-        <div style={{ textAlign: 'center' }}>
-          <h1 className={t.isRtl ? 'nastaliq' : ''} style={{ fontSize: '22px', fontWeight: 'bold', margin: '0 0 10px 0' }}>{t.emirate}</h1>
-          <div className="pill-gold" style={{ maxWidth: '500px', margin: '0 auto 14px auto', padding: '10px 20px' }}>
-            <h2 className={t.isRtl ? 'nastaliq' : ''} style={{ fontSize: '20px', fontWeight: 'bold', margin: 0 }}>{t.ministry}</h2>
+        <div className="text-center">
+          <h1 className={`${t.isRtl ? 'nastaliq' : ''} text-2xl font-bold mb-2`}>{t.emirate}</h1>
+          <div className="pill-gold max-w-[500px] mx-auto mb-4 px-5 py-2">
+            <h2 className={`${t.isRtl ? 'nastaliq' : ''} text-xl font-bold m-0`}>{t.ministry}</h2>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '24px', marginBottom: '12px' }}>
-            <div style={{ width: '96px', height: '96px', borderRadius: '50%', border: '2px solid #C8A24A', backgroundColor: '#FFF', padding: '6px', overflow: 'hidden' }}>
-              <img src="https://githubusercontent.com" alt="MUDH" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+          <div className="flex justify-center gap-6 mb-3">
+            <div className="w-24 h-24 rounded-full border-2 border-[#C8A24A] bg-white p-1.5 overflow-hidden">
+              <img src="https://githubusercontent.com" alt="MUDH" className="w-full h-full object-contain" />
             </div>
-            <div style={{ width: '96px', height: '96px', borderRadius: '50%', border: '2px solid #C8A24A', backgroundColor: '#FFF', padding: '6px', overflow: 'hidden' }}>
-              <img src="https://githubusercontent.com" alt="IEA" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+            <div className="w-24 h-24 rounded-full border-2 border-[#C8A24A] bg-white p-1.5 overflow-hidden">
+              <img src="https://githubusercontent.com" alt="IEA" className="w-full h-full object-contain" />
             </div>
           </div>
-          <p className={t.isRtl ? 'nastaliq' : ''} style={{ fontSize: '18px', fontWeight: 'bold', margin: '6px auto 10px auto', maxWidth: '520px' }}>{t.system}</p>
+          <p className={`${t.isRtl ? 'nastaliq' : ''} text-lg font-bold mx-auto mb-2 max-w-[520px]`}>{t.system}</p>
           <div className="grid-dates" dir="ltr">
             <div className="date-badge">{shamsiDate}</div>
             <div className="date-badge">{hijriDate}</div>
-            <div className="time-badge"><Clock size={16} color="#C8A24A" /><span>{timeString}</span></div>
+            <div className="time-badge"><Clock size={16} className="text-[#C8A24A]" /><span>{timeString}</span></div>
             <div className="date-badge">{gregorianDate}</div>
           </div>
-          <div className="pill-gold" style={{ maxWidth: '460px', margin: '8px auto 14px auto', padding: '8px 18px' }}>
-            <span className={t.isRtl ? 'nastaliq' : ''} style={{ fontSize: '16px', fontWeight: 'bold' }}>{t.motto}</span>
+          <div className="pill-gold max-w-[460px] mx-auto my-2 px-5 py-2">
+            <span className={`${t.isRtl ? 'nastaliq' : ''} text-base font-bold`}>{t.motto}</span>
           </div>
-          <div className="card-gold" style={{ maxWidth: '300px', margin: '0 auto', padding: '14px' }}>
+          <div className="card-gold max-w-[300px] mx-auto p-4">
             <QRCodeSVG value="https://pages.dev" size={140} level="H" />
-            <div style={{ marginTop: '6px', fontSize: '12px', color: '#64748B', fontWeight: '600' }}>mudhtms.pages.dev</div>
+            <div className="mt-2 text-xs text-[#64748B] font-semibold">mudhtms.pages.dev</div>
           </div>
         </div>
 
-        <div style={{ width: '100%', maxWidth: '460px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <main className="card-gold" style={{ padding: '26px 24px' }}>
-            <h2 className={t.isRtl ? 'nastaliq' : ''} style={{ fontSize: '24px', fontWeight: 'bold', textAlign: 'center', margin: '0 0 16px 0' }}>{t.loginHeading}</h2>
-            {error && <div style={{ marginBottom: '14px', padding: '10px', borderRadius: '12px', backgroundColor: '#FEE2E2', color: '#991B1B', fontWeight: 'bold', textAlign: 'center' }}>{error}</div>}
-            <form onSubmit={handleLogin}>
-              <label className={t.isRtl ? 'nastaliq' : ''} style={{ display: 'block', fontWeight: 'bold', marginBottom: '6px' }}>{t.emailLabel}</label>
-              <div style={{ position: 'relative', marginBottom: '14px' }}>
-                <input type="email" required dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="alkozai.ahsan@gmail.com" className="input-box" style={{ paddingLeft: '36px', textAlign: 'left' }} />
-                <Mail size={18} color="#94A3B8" style={{ position: 'absolute', top: '13px', left: '12px' }} />
+        <div className="w-full max-w-[460px] mx-auto flex flex-col gap-4">
+          <main className="card-gold p-6">
+            <h2 className={`${t.isRtl ? 'nastaliq' : ''} text-2xl font-bold text-center mb-4`}>{t.loginHeading}</h2>
+            {error && (
+              <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-800 font-bold text-center">
+                {error}
               </div>
-              <label className={t.isRtl ? 'nastaliq' : ''} style={{ display: 'block', fontWeight: 'bold', marginBottom: '6px' }}>{t.passLabel}</label>
-              <div style={{ position: 'relative', marginBottom: '14px' }}>
-                <input type={showPassword ? 'text' : 'password'} required dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t.passPlaceholder} className="input-box" style={{ paddingRight: '80px', textAlign: 'left' }} />
-                <button type="button" onClick={() => setShowPassword(!showPassword)} className="pill-gold" style={{ position: 'absolute', top: '7px', right: '8px', padding: '4px 10px', fontSize: '12px', cursor: 'pointer', fontWeight: 'bold' }}>{showPassword ? t.hideBtn : t.showBtn}</button>
+            )}
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label className={`${t.isRtl ? 'nastaliq' : ''} block font-bold mb-1`}>{t.emailLabel}</label>
+                <div className="relative">
+                  <input
+                    type="email"
+                    required
+                    dir="ltr"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="alkozai.ahsan@gmail.com"
+                    className="input-box pl-10 text-left"
+                  />
+                  <Mail size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+                </div>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '18px', fontSize: '13px' }}>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 'bold' }}><input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} /><span>{t.remember}</span></label>
-                <button type="button" onClick={() => alert(t.forgotAlert)} style={{ background: 'none', border: 'none', textDecoration: 'underline', cursor: 'pointer' }}>{t.forgot}</button>
+              <div>
+                <label className={`${t.isRtl ? 'nastaliq' : ''} block font-bold mb-1`}>{t.passLabel}</label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    dir="ltr"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t.passPlaceholder}
+                    className="input-box pr-20 text-left"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="pill-gold absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 text-xs font-bold cursor-pointer"
+                  >
+                    {showPassword ? t.hideBtn : t.showBtn}
+                  </button>
+                </div>
               </div>
-              <button type="submit" disabled={authLoading} className="btn-navy">{authLoading ? t.submitting : t.submitBtn}</button>
+              <div className="flex justify-between text-sm">
+                <label className="inline-flex items-center gap-2 font-bold">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="w-4 h-4 text-[#C8A24A] border-[#CBD5E1] rounded focus:ring-[#C8A24A]"
+                  />
+                  <span>{t.remember}</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => alert(t.forgotAlert)}
+                  className="underline hover:text-[#C8A24A] text-[#0F172A]"
+                >
+                  {t.forgot}
+                </button>
+              </div>
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="btn-navy w-full"
+              >
+                {authLoading ? t.submitting : t.submitBtn}
+              </button>
             </form>
           </main>
 
-          <section className="card-gold" style={{ padding: '16px 20px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', fontWeight: 'bold', fontSize: '14px' }}><ShieldCheck size={18} color="#C8A24A" /><span>{t.trackTitle}</span></div>
-            <form onSubmit={handleQuickTrack} style={{ display: 'flex', gap: '8px' }}>
-              <input type="text" value={trackNo} onChange={(e) => setTrackNo(e.target.value)} placeholder={t.trackPlaceholder} className="input-box" style={{ padding: '9px 12px' }} />
-              <button type="submit" disabled={tracking} className="btn-navy" style={{ width: 'auto', padding: '9px 16px' }}>{t.trackBtn}</button>
+          <section className="card-gold p-4">
+            <div className="flex items-center gap-2 mb-2 font-bold text-sm">
+              <ShieldCheck size={18} className="text-[#C8A24A]" /><span>{t.trackTitle}</span>
+            </div>
+            <form onSubmit={handleQuickTrack} className="flex gap-2">
+              <input
+                type="text"
+                value={trackNo}
+                onChange={(e) => setTrackNo(e.target.value)}
+                placeholder={t.trackPlaceholder}
+                className="input-box flex-1 py-2"
+              />
+              <button
+                type="submit"
+                disabled={tracking}
+                className="btn-navy w-auto px-4"
+              >
+                {t.trackBtn}
+              </button>
             </form>
-            {trackMsg && <p style={{ fontSize: '12px', color: '#B91C1C', margin: '8px 0 0 0', fontWeight: 'bold' }}>{trackMsg}</p>}
-            {trackResult && <div style={{ marginTop: '10px', padding: '10px', backgroundColor: '#F8FAFC', borderRadius: '12px', border: '1px solid #C8A24A', fontSize: '12px' }}><strong>{trackResult.letter_number}</strong> — {trackResult.subject}<br />{trackResult.sender_receiver} ({trackResult.execution_status || trackResult.status})</div>}
+            {trackMsg && (
+              <p className="mt-2 text-xs text-red-700 font-bold">{trackMsg}</p>
+            )}
+            {trackResult && (
+              <div className="mt-3 p-3 rounded-lg border border-[#C8A24A] bg-[#F8FAFC] text-xs">
+                <strong>{trackResult.letter_number}</strong> — {trackResult.subject}<br />
+                {trackResult.sender_receiver} ({trackResult.execution_status || trackResult.status})
+              </div>
+            )}
           </section>
         </div>
       </div>
 
-      <footer style={{ width: '100%', textAlign: 'center', paddingTop: '18px', borderTop: '1px solid rgba(200,162,74,0.3)', marginTop: '18px' }}>
-        <p className={t.isRtl ? 'nastaliq' : ''} style={{ fontSize: '15px', fontWeight: 'bold', margin: '4px 0' }}>{t.author}</p>
-        <p className={t.isRtl ? 'nastaliq' : ''} style={{ fontSize: '14px', margin: '4px 0' }}>{t.address} | <a href="mailto:mudh@gov.af" style={{ fontWeight: 'bold', textDecoration: 'none' }}>mudh@gov.af</a></p>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: '#047857', fontWeight: 'bold' }}><CheckCircle2 size={13} /><span>{t.serverOnline}</span></div>
+      <footer className="w-full text-center pt-5 mt-5 border-t border-[#C8A24A]/30">
+        <p className={`${t.isRtl ? 'nastaliq' : ''} text-base font-bold mb-1`}>{t.author}</p>
+        <p className={`${t.isRtl ? 'nastaliq' : ''} text-sm mb-1`}>{t.address} | <a href="mailto:mudh@gov.af" className="font-bold underline hover:text-[#C8A24A]">mudh@gov.af</a></p>
+        <div className="inline-flex items-center gap-1.5 text-xs text-emerald-700 font-bold">
+          <CheckCircle2 size={13} /><span>{t.serverOnline}</span>
+        </div>
       </footer>
     </div>
   );
