@@ -3,24 +3,6 @@ import { supabase } from './supabaseClient.js';
 import { Eye, EyeOff, Mail, Clock, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import Dashboard from './MainDash.jsx';
-const style = document.createElement('style');
-style.innerHTML = `
-  @import url('https://googleapis.com');
-  * { box-sizing: border-box; }
-  body { background-color: #FAF8F2 !important; color: #111827 !important; font-family: 'Plus Jakarta Sans', Tahoma, sans-serif; margin: 0; padding: 0; }
-  .nastaliq { font-family: 'Noto Nastaliq Urdu', 'IranNastaliq', Tahoma, serif !important; line-height: 2.1 !important; }
-  .pill-gold { background: #FFFFFF; border: 1.5px solid #C8A24A; border-radius: 999px; box-shadow: 0 2px 8px rgba(200,162,74,0.12); }
-  .card-gold { background: #FFFFFF; border: 1.5px solid #C8A24A; border-radius: 24px; box-shadow: 0 8px 24px rgba(15,23,42,0.06); }
-  .btn-navy { background-color: #0F172A !important; color: #FFFFFF !important; border: 1.5px solid #C8A24A !important; border-radius: 16px; padding: 14px 20px; width: 100%; cursor: pointer; font-weight: bold; }
-  .input-box { background: #F8FAFC !important; border: 1.5px solid #CBD5E1 !important; border-radius: 14px; padding: 12px 14px; width: 100%; font-size: 14px; color: #0F172A !important; }
-  .grid-dates { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: 100%; max-width: 480px; margin: 14px auto; }
-  .date-badge { background: #FFFFFF; border: 1.5px solid #C8A24A; border-radius: 14px; padding: 10px 8px; text-align: center; font-weight: bold; font-size: 14px; }
-  .time-badge { background: #0F172A; border: 1.5px solid #C8A24A; border-radius: 14px; padding: 10px 8px; text-align: center; font-weight: bold; font-size: 14px; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 6px; }
-  .desktop-wrapper { width: 100%; max-width: 1180px; margin: 0 auto; padding: 20px 24px; min-height: 100vh; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
-  .desktop-grid { width: 100%; display: grid; grid-template-columns: 1fr; gap: 24px; align-items: start; }
-  @media (min-width: 900px) { .desktop-grid { grid-template-columns: 1.15fr 0.85fr; gap: 36px; } .grid-dates { grid-template-columns: repeat(4, 1fr); } }
-`;
-document.head.appendChild(style);
 const LANG_DATA = {
   ps: { dir: 'rtl', isRtl: true, bismillah: 'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ', emirate: 'د افغانستان اسلامي امارت', ministry: 'د کور او ښار جوړولو وزارت', system: 'د کور او ښار جوړولو وزارت د احکامو او هدایاتو د تعقیب او څارنې مدیریت سیستم', motto: 'مستند راپور د حساب ورکونې بنسټ', loginHeading: 'سیستم ته ننوتل', emailLabel: 'برېښنالیک', passLabel: 'پټنوم', passPlaceholder: 'Enter your password', showBtn: 'ښکاره', hideBtn: 'پټ', remember: 'ثبت', forgot: 'پټنوم مو هېر شوی؟', forgotAlert: 'د پټنوم د بیا تنظیم لپاره له تخنیکي مدیریت (mudh@gov.af) سره اړیکه ونیسئ.', submitBtn: 'ننوتل', submitting: 'د ننوتلو په حال کې...', err: 'برېښنالیک یا پټنوم ناسم دی.', trackTitle: 'د حکم / مکتوب چټک تعقیب (استعلام)', trackPlaceholder: 'د حکم یا مکتوب ګڼه ولیکئ...', trackBtn: 'تعقیب', trackNotFound: 'په دې ګڼه کوم سند ونه موندل شو.', author: 'ترتیبونکی: انجنیر احسان الله الکوزی د مهندسي، مسکن او ساختماني چارو سلاکار', address: 'ادرس: د کور او ښار جوړولو وزارت، درېم مکروریان، کابل، افغانستان', serverOnline: 'مرکزي سرور فعال دی' },
   dr: { dir: 'rtl', isRtl: true, bismillah: 'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ', emirate: 'امارت اسلامی افغانستان', ministry: 'وزارت شهرسازی و مسکن', system: 'سیستم مدیریت پیگیری و نظارت بر احکام و هدایات وزارت امور شهرسازی و مسکن', motto: 'گزارش مستند، بنیاد پاسخگویی', loginHeading: 'ورود به سیستم', emailLabel: 'ایمیل', passLabel: 'رمز عبور', passPlaceholder: 'Enter your password', showBtn: 'نمایش', hideBtn: 'پنهان', remember: 'ثبت', forgot: 'رمز عبور را فراموش کرده اید؟', forgotAlert: 'برای بازیابی رمز عبور با مدیریت تخنیکی وزارت (mudh@gov.af) تماس بگیرید.', submitBtn: 'ورود', submitting: 'در حال ورود...', err: 'ایمیل یا رمز عبور اشتباه است.', trackTitle: 'پیگیری سریع حکم / مکتوب (استعلام)', trackPlaceholder: 'شماره حکم یا مکتوب را وارد کنید...', trackBtn: 'استعلام', trackNotFound: 'سندی با این شماره یافت نشد.', author: 'تهیه کننده: انجنیر احسان الله الکوزی، مشاور مهندسی، مسکن و امور ساختمانی', address: 'ادرس: وزارت شهرسازی و مسکن، مکروریان سوم، کابل، افغانستان', serverOnline: 'سرور مرکزی فعال است' },
