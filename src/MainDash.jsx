@@ -28,6 +28,7 @@ const DECREE_SOURCES = [
   'د چارو ادارې لوی رياست',
   'نور وزارتونه او خپلواکې ادارې'
 ];
+
 const MUDH_ENTITIES = [
   'مقام محترم وزارت شهرسازی و مسکن',
   'ریاست دفتر',
@@ -121,7 +122,6 @@ export default function Dashboard({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [profile, setProfile] = useState(null);
   const [documents, setDocuments] = useState([]);
-  const [references, setReferences] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -144,6 +144,7 @@ export default function Dashboard({ user, onLogout }) {
   const [customColumns, setCustomColumns] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
+
   const [selectedDoc, setSelectedDoc] = useState(null);
   const [routingHistory, setRoutingHistory] = useState([]);
   const [showReportModal, setShowReportModal] = useState(false);
@@ -179,11 +180,8 @@ export default function Dashboard({ user, onLogout }) {
     }
     const { data: docsData } = await supabase.from('documents').select('*').order('created_at', { ascending: false });
     if (docsData) setDocuments(docsData);
-    const { data: refData } = await supabase.from('reference_library').select('*').order('created_at', { ascending: false });
-    if (refData) setReferences(refData);
     setLoading(false);
   };
-
   const handleAddColumn = () => setCustomColumns([...customColumns, { name: '', value: '' }]);
   const handleRemoveColumn = (index) => setCustomColumns(customColumns.filter((_, i) => i !== index));
   const handleColumnChange = (index, field, val) => {
@@ -209,6 +207,7 @@ export default function Dashboard({ user, onLogout }) {
     const { data } = supabase.storage.from('documents_scans').getPublicUrl(fileName);
     return data.publicUrl;
   };
+
   const handleCreateDocument = async (e) => {
     e.preventDefault();
     setSubmitting(true);
@@ -428,7 +427,7 @@ export default function Dashboard({ user, onLogout }) {
             </button>
             <button onClick={() => setActiveTab('library')} className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition ${activeTab === 'library' ? 'bg-[#D4AF37] text-[#0A192F] font-bold' : 'hover:bg-[#112240]'}`}>
               <BookOpen className="w-4 h-4" />
-              <span>تشکیل (۷۸ ریاستونه) او چارت</span>
+              <span>تشکیل (۷۸ ریاستونه) او رهنما</span>
             </button>
           </nav>
         </div>
@@ -470,6 +469,7 @@ export default function Dashboard({ user, onLogout }) {
               <Search className="text-gray-400 w-5 h-5" />
               <input type="text" placeholder="د ګڼې، موضوع یا اړونده ریاست له مخې لټون..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full text-sm outline-none" />
             </div>
+
             <div className="bg-white rounded-xl shadow overflow-x-auto">
               <table className="w-full text-right text-sm">
                 <thead className="bg-[#0A192F] text-[#D4AF37]">
@@ -519,7 +519,6 @@ export default function Dashboard({ user, onLogout }) {
             </div>
           </div>
         )}
-
         {activeTab === 'create' && (
           <div className="max-w-4xl bg-white p-6 rounded-xl shadow space-y-5">
             <h2 className="text-xl font-bold text-[#0A192F] border-b pb-3">د نوي حکم یا رسمي سند ثبتول</h2>
@@ -547,6 +546,7 @@ export default function Dashboard({ user, onLogout }) {
                 <label className="block font-medium mb-1">موضوع *</label>
                 <input type="text" required value={subject} onChange={(e) => setSubject(e.target.value)} className="w-full border rounded-lg p-2.5" />
               </div>
+
               <div className="grid md:grid-cols-3 gap-4">
                 <div>
                   <label className="block font-medium mb-1">د حکم مرجع</label>
@@ -625,7 +625,6 @@ export default function Dashboard({ user, onLogout }) {
             </form>
           </div>
         )}
-
         {activeTab === 'letter' && (
           <div className="max-w-4xl bg-white p-6 rounded-xl shadow space-y-4">
             <div className="flex justify-between items-center border-b pb-3">
@@ -688,6 +687,7 @@ export default function Dashboard({ user, onLogout }) {
             </div>
           </div>
         )}
+
         {activeTab === 'analytics' && (
           <div className="bg-white p-6 rounded-xl shadow space-y-4">
             <h2 className="text-xl font-bold text-[#0A192F] border-b pb-3">د ریاستونو د اجرااتو او مدیریت زمان لنډیز</h2>
@@ -711,31 +711,27 @@ export default function Dashboard({ user, onLogout }) {
         )}
 
         {activeTab === 'library' && (
-          <div className="bg-white p-6 rounded-xl shadow space-y-4">
-            <h2 className="text-xl font-bold text-[#0A192F] border-b pb-3">د وزارت تشکیل (۷۸ مرکزي او ولایتي ریاستونه - ۱۴۰۵)</h2>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
-              {MUDH_ENTITIES.map((ent, idx) => (
-                <div key={idx} className="p-2.5 bg-gray-50 rounded border flex items-center gap-2">
-                  <span className="font-bold text-[#0A192F]">{idx + 1}.</span>
-                  <span>{ent}</span>
-                </div>
-              ))}
+          <div className="bg-white p-6 rounded-xl shadow space-y-6">
+            <div className="bg-amber-50 border border-amber-300 p-4 rounded-xl text-xs space-y-1.5 leading-6">
+              <h3 className="font-bold text-sm text-[#0A192F]">د احکامو او هدایاتو د پیګیري کاري رهنمود:</h3>
+              <p>• <strong>اشد عاجل:</strong> باید تر ۲۴ ساعتونو پورې لومړني اجراات او راپور یې ثبت شي.</p>
+              <p>• <strong>عاجل:</strong> باید تر ۳ کاري ورځو پورې بشپړ او پایله یې سیستم ته پورته شي.</p>
+              <p>• <strong>عادي او ګزارش طلب:</strong> د ټاکل شوي ضرب‌الاجل تر ختمېدو مخکې باید د تحقق اسناد ضمیمه شي.</p>
             </div>
-            {references.length > 0 && (
-              <div className="pt-4 border-t space-y-2">
-                <h3 className="font-bold text-[#0A192F]">ثبت شوې لایحې او اسناد:</h3>
-                {references.map((ref) => (
-                  <div key={ref.id} className="p-3 bg-gray-50 rounded border text-sm">
-                    <p className="font-bold">{ref.title}</p>
-                    <p className="text-xs text-gray-600">{ref.description}</p>
+            <div>
+              <h2 className="text-xl font-bold text-[#0A192F] border-b pb-3 mb-4">د وزارت تشکیل (۷۸ مرکزي او ولایتي ریاستونه - ۱۴۰۵)</h2>
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
+                {MUDH_ENTITIES.map((ent, idx) => (
+                  <div key={idx} className="p-2.5 bg-gray-50 rounded border flex items-center gap-2">
+                    <span className="font-bold text-[#0A192F]">{idx + 1}.</span>
+                    <span>{ent}</span>
                   </div>
                 ))}
               </div>
-            )}
+            </div>
           </div>
         )}
       </main>
-
       {selectedDoc && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-3xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
@@ -815,4 +811,4 @@ export default function Dashboard({ user, onLogout }) {
       )}
     </div>
   );
-                  }
+}
