@@ -13,6 +13,7 @@ export default function App() {
   const [lang, setLang] = useState(() => localStorage.getItem('mudh_lang') || 'ps');
   const t = LANG_DATA[lang];
   const [session, setSession] = useState(null);
+  const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState(() => localStorage.getItem('mudh_saved_email') || '');
   const [password, setPassword] = useState('');
@@ -34,6 +35,25 @@ export default function App() {
     return () => { subscription.unsubscribe(); clearInterval(timer); };
   }, []);
 
+  // Fetch user profile when session changes
+  useEffect(() => {
+    if (session?.user) {
+      fetchProfile();
+    } else {
+      setProfile(null);
+    }
+  }, [session]);
+
+  const fetchProfile = async () => {
+    if (!session?.user) return;
+    const { data } = await supabase
+      .from('profiles')
+      .select('*, departments(name)')
+      .eq('id', session.user.id)
+      .single();
+    if (data) setProfile(data);
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault(); setAuthLoading(true); setError('');
     if (rememberMe) localStorage.setItem('mudh_saved_email', email); else localStorage.removeItem('mudh_saved_email');
@@ -49,7 +69,7 @@ export default function App() {
   };
 
   if (loading) return null;
-  if (session) return <Dashboard user={session.user} onLogout={async () => { await supabase.auth.signOut(); setSession(null); }} />;
+  if (session) return <Dashboard user={session.user} profile={profile} onLogout={async () => { await supabase.auth.signOut(); setSession(null); setProfile(null); }} />;
   const shamsiDate = new Intl.DateTimeFormat('fa-AF-u-ca-persian', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(currentTime);
   const hijriDate = new Intl.DateTimeFormat('en-GB-u-ca-islamic', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(currentTime);
   const gregorianDate = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(currentTime);
