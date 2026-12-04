@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient.js';
-import { Eye, EyeOff, Mail, Clock, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Mail, Clock, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import Dashboard from './MainDash.jsx';
 
