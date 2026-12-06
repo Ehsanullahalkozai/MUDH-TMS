@@ -81,10 +81,10 @@ function DualLogos({ dir }) {
   return (
     <div className="flex items-center justify-center gap-3 w-full mb-3 flex-col sm:flex-row">
       <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border-2 border-[#C8A24A] flex items-center justify-center flex-shrink-0">
-        <img src={mudhLogo} alt="MUDH Logo" className="w-full h-full object-cover" />
+        <img src="/MUDH LOG.jpg" alt="MUDH Logo" className="w-full h-full object-cover" />
       </div>
       <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border-2 border-[#C8A24A] flex items-center justify-center flex-shrink-0">
-        <img src={ieaLogo} alt="IEA Logo" className="w-full h-full object-cover" />
+        <img src="/EMART LOGO.jpg" alt="IEA Logo" className="w-full h-full object-cover" />
       </div>
     </div>
   );
