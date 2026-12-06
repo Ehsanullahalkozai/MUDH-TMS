@@ -236,7 +236,8 @@ function StageGateProgress({ stageKey, t }) {
 
 // ===== BOTTLENECK DETECTION COMPONENT =====
 function BottleneckDetection({ enrichedDocs, t }) {
-  // Count documents stuck at each stage by directorate
+  // ===== BOTTLENECK DETECTION =====
+function BottleneckDetection({ enrichedDocs, t }) {
   const bottleneckData = useMemo(() => {
     const data = {};
     enrichedDocs.forEach(doc => {
@@ -261,7 +262,7 @@ function BottleneckDetection({ enrichedDocs, t }) {
   return (
     <div className="bg-white rounded-xl p-4 shadow mb-4">
       <h3 className="text-sm font-bold text-[#0A192F] mb-3">{t.project.bottleneck_detection}</h3>
-      <p className="text-sm text-gray-600 mb-3">{t.project.bottleneck_delay} enrichedDocs.length documents analyzed</p>
+      <p className="text-sm text-gray-600 mb-3">{t.project.bottleneck_delay} documents analyzed</p>
       <ul className="space-y-2 text-sm">
         {bottlenecks.map(([directorate, data]) => (
           <li key={directorate} className="flex justify-between items-center">
