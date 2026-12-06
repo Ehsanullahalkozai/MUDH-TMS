@@ -913,8 +913,202 @@ select,
   background: #F59E0B;
 }
 
-/* ===== FOOTER FIX FOR MOBILE ===== */
-.footer-content {
+/* ===== UPGRADED: Corner Logos with Cream Background ===== */
+.logo-corner {
+  position: absolute;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border: 2px solid #C8A24A;
+  border-radius: 999px;
+  background: var(--cream-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  z-index: 50;
+}
+
+.logo-corner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Top-Left Logo */
+.logo-corner.tl {
+  top: 0.75rem;
+  left: 0.75rem;
+}
+
+/* Top-Right Logo */
+.logo-corner.tr {
+  top: 0.75rem;
+  right: 0.75rem;
+}
+
+/* ===== UPGRADED: Clean Date Cards + Day of Week ===== */
+.date-card {
+  background: var(--cream-bg);
+  border: 1.5px solid #C8A24A;
+  border-radius: 14px;
+  padding: 12px 8px;
+  text-align: center;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.date-card .day-name {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #C8A24A;
+  margin-bottom: 2px;
+}
+
+.date-card .date-numbers {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.date-card .suffix-free {
+  display: block;
+  margin-top: 2px;
+  color: #64748B;
+  font-size: 10px;
+}
+
+/* ===== SEPARATE LIVE DIGITAL CLOCK ===== */
+.live-clock {
+  background: #0F172A;
+  border: 1.5px solid #C8A24A;
+  border-radius: 14px;
+  padding: 12px 8px;
+  text-align: center;
+  color: #FFFFFF;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.live-clock .clock-time {
+  font-size: 18px;
+}
+
+.live-clock .dot-divider {
+  color: #C8A24A;
+  font-size: 14px;
+}
+
+/* ===== SQUARE QR CODE CARD BELOW LOGIN CARD ===== */
+.square-qr-code {
+  background: var(--cream-bg);
+  border: 1.5px solid #C8A24A;
+  border-radius: 14px;
+  padding: 16px;
+  text-align: center;
+}
+
+.square-qr-code .qr-svg {
+  width: 100%;
+  height: auto;
+  max-width: 150px;
+  margin: 0 auto 12px auto;
+}
+
+.square-qr-code .qr-url {
+  font-size: 10px;
+  color: #64748B;
+  margin-top: 4px;
+  word-break: break-all;
+}
+
+/* ===== CLEAN OFFICIAL FOOTER ===== */
+.clean-footer {
+  padding: 4px 0;
+  border-top: 1px solid #E5E7Eb;
+  background: white;
+}
+
+.clean-footer .developer-credit {
+  font-size: 10px;
+  color: #64748B;
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+.clean-footer .developer-credit span {
+  color: #C8A24A;
+  font-weight: 600;
+}
+
+.clean-footer .address-line {
+  font-size: 10px;
+  color: #111827;
+  margin-bottom: 2px;
+  word-break: break-all;
+}
+
+.clean-footer .address-line span {
+  color: #64748B;
+  margin-right: 2px;
+}
+
+.clean-footer .divider {
+  height: 1px;
+  background: #E5E7Eb;
+  width: 100%;
+  margin: 4px 0;
+}
+
+.clean-footer .mudh-email {
+  font-size: 10px;
+  color: #0F172A;
+  word-break: break-all;
+}
+
+.clean-footer .mudh-email a {
+  color: #C8A24A;
+  text-decoration: none;
+}
+
+/* ===== RESPONSIVE ADJUSTMENTS ===== */
+@media (max-width: 640px) {
+  .logo-corner {
+    width: 2rem;
+    height: 2rem;
+  }
+  
+  .date-card {
+    padding: 8px 4px;
+    min-height: 48px;
+    font-size: 11px;
+  }
+  
+  .live-clock {
+    padding: 8px 4px;
+    min-height: 48px;
+    font-size: 11px;
+  }
+  
+  .square-qr-code {
+    padding: 12px;
+  }
+  
+  .square-qr-code .qr-svg {
+    max-width: 120px;
+  }
+}
   display: flex;
   flex-direction: column;
   align-items: center;
