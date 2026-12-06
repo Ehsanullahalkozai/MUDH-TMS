@@ -104,25 +104,21 @@ function QuranicHeader({ dir }) {
   );
 }
 
-// ===== OFFICIAL TITLES COMPONENT (3-LANGUAGE) =====
+// ===== OFFICIAL TITLES COMPONENT (Centered Between Corner Logos) =====
 function OfficialTitles({ t, dir }) {
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 w-full mb-6">
-      <div className="text-center sm:text-left">
-        <h1 className={`${t.isRtl ? 'nastaliq' : ''} text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0F172A] mb-3`}>
-          {t.emirate}
-        </h1>
-      </div>
+    <div className="relative w-full mb-6 flex-col sm:flex-row items-center justify-between gap-4">
+      <h1 className={`${t.isRtl ? 'nastaliq' : ''} text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0F172A] mb-3`}>
+        {t.emirate}
+      </h1>
       <div className="pill-gold max-w-[500px] mx-auto sm:mx-0 sm:mb-6 px-6 py-3">
         <h2 className={`${t.isRtl ? 'nastaliq' : ''} text-xl sm:text-2xl font-bold m-0 text-center`}>
           {t.ministry}
         </h2>
       </div>
-      <div className="text-center sm:text-right">
-        <p className={`${t.isRtl ? 'nastaliq' : ''} text-base sm:text-lg font-medium text-[#374151] mb-6`}>
-          {t.system}
-        </p>
-      </div>
+      <p className={`${t.isRtl ? 'nastaliq' : ''} text-base sm:text-lg font-medium text-[#374151] mb-6`}>
+        {t.system}
+      </p>
     </div>
   );
 }
