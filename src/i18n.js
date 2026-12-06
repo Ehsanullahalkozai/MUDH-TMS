@@ -803,7 +803,7 @@ export const LANG_DATA = {
     bismillah: 'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ',
     emirate: 'Islamic Emirate of Afghanistan',
     ministry: 'Ministry of Urban Development and Housing',
-    system: 'Management System for Tracking and Monitoring Orders and Directives of the Ministry of Urban Development and Housing',
+    system: 'Tracking Management System (MUDH)',
     // ===== TRIPLE LIVE DATES =====
     shamsi: 'Solar Hijri',
     hijri: 'Lunar Hijri',
