@@ -13,7 +13,8 @@ import {
   Palette, Rocket, Award, Shield,
   FileText, Layer, Eye, EyeOff,
   Menu, Mail, Lock, Users,
-  LogIn, LogOut as LogOutIcon
+  LogIn, LogOut as LogOutIcon,
+  ChevronRight, Calendar, LayoutList
 } from 'lucide-react';
 
 const DOC_TYPES = [
