@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from './supabaseClient.js';
 import { QRCodeSVG } from 'qrcode.react';
+import mudhLogo from '../MUDH LOG.jpg';
+import ieaLogo from '../EMART LOGO.jpg';
 import {
   PlusCircle, BookOpen, LogOut, LayoutDashboard,
   ArrowLeftRight, Printer, Search, X, Plus, Trash2,
