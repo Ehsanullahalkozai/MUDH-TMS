@@ -4,8 +4,8 @@ import { Mail, Clock, CheckCircle2, ShieldCheck, Globe } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import Dashboard from './MainDash.jsx';
 import { LANG_DATA, DEFAULT_LANG } from './i18n.js';
-import mudhLogo from '../IMG_3283.png';
-import ieaLogo from '../IMG_3301.png';
+import mudhLogo from '../MUDH LOG.jpg';
+import ieaLogo from '../EMART LOGO.jpg';
 
 const LANGUAGES = [
   { code: 'ps', label: 'پښتو', nativeLabel: 'پښتو' },
