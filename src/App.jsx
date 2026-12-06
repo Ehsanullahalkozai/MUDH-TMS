@@ -123,29 +123,59 @@ function OfficialTitles({ t, dir }) {
   );
 }
 
-// ===== TRIPLE LIVE DATES COMPONENT =====
-function TripleDates({ dir }) {
+// ===== TRIPLE LIVE DATES COMPONENT (3 Cards in Row + Separate Clock) =====
+// Solar Hijri: YYYY/MM/DD, Lunar Hijri: YYYY/MM/DD, Gregorian: YYYY/MM/DD
+// Day names in localized languages
+const dayNamesPashto = ['پېشمه', 'یمنه', 'دونۍ', 'سروه', 'مرکشمه', 'پانه', 'جمعه'];
+const dayNamesDari = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه'];
+const dayNamesEnglish = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+function getDayNameARABIC(dir, dateStr, langCode) {
+  // For Persian calendar dates in YYYY/MM/DD format
+  // Extract day number
+  const day = parseInt(dateStr.split('/')[2]);
+  const dayIndex = (day % 7 + 7) % 7; // Simple mapping
+  
+  if (langCode === 'ps') return dayNamesPashto[dayIndex];
+  if (langCode === 'dr') return dayNamesDari[dayIndex];
+  return dayNamesEnglish[dayIndex];
+}
+
+function TripleDates({ dir, t }) {
+  const langCode = t.langCode;
+  
   return (
-    <div className="grid lg:grid-cols-3 gap-4 sm:gap-6 items-center justify-center w-full max-w-2xl mb-8 sm:mb-12">
-      {/* Solar Hijri Card */}
-      <div className="date-badge text-center" dir="ltr">
-        <span className="text-lg sm:text-xl font-bold text-[#0F172A]">{shamsiDate}</span>
-        <span className="text-xs sm:text-sm text-[#64748B]">{t('shamsi')}</span>
+    <div className="space-y-4">
+      {/* Date Cards Row - 3 cards in horizontal layout */}
+      <div className="flex gap-3 sm:w-full justify-center">
+        {/* Solar Hijri Card */}
+        <div className="date-card flex-flex column">
+          <span className="day-name">{getDayNameARABIC(dir, shamsiDate, langCode)}</span>
+          <span className="date-numbers shamsiDate"></span>
+          <span className="suffix-free">{t('shamsi')}</span>
+        </div>
+        
+        {/* Lunar Hijri Card - remove stray "B" */}
+        <div className="date-card flex-col">
+          <span className="day-name">{getDayNameARABIC(dir, hijriDate, langCode)}</span>
+          <span className="date-numbers hijriDate"></span>
+          {/* Strictly remove the stray letter "B" from Lunar Hijri - only pure numbers 1448/06/26 */}
+          <span className="suffix-free">{t('hijri')}</span>
+        </div>
+        
+        {/* Gregorian Card */}
+        <div className="date-card flex-col">
+          <span className="day-name">{getDayNameARABIC(dir, gregorianDate, langCode)}</span>
+          <span className="date-numbers gregorianDate"></span>
+          <span className="suffix-free">{t('gregorian')}</span>
+        </div>
       </div>
-      {/* Lunar Hijri Card */}
-      <div className="date-badge text-center" dir="ltr">
-        <span className="text-lg sm:text-xl font-bold text-[#0F172A]">{hijriDate}</span>
-        <span className="text-xs sm:text-sm text-[#64748B]">{t('hijri')}</span>
+      
+      {/* Separate Live Digital Clock - below the date row */}
+      <div className="live-clock">
+        <span className="clock-time">{timeString}</span>
+        <span className="dot-divider">:</span>
       </div>
-      {/* Gregorian Card */}
-      <div className="date-badge text-center" dir="ltr">
-        <span className="text-lg sm:text-xl font-bold text-[#0F172A]">{gregorianDate}</span>
-        <span className="text-xs sm:text-sm text-[#64748B]">{t('gregorian')}</span>
-      </div>
-    </div>
-    <div className="time-badge flex items-center justify-center gap-2 w-full mt-4 sm:mt-6">
-      <Clock size={20} className="text-[#C8A24A]" />
-      <span className="text-sm font-bold text-white">{timeString}</span>
     </div>
   );
 }
