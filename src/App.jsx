@@ -4,8 +4,8 @@ import { Mail, Clock, CheckCircle2, ShieldCheck, Globe, QrCode } from 'lucide-re
 import { QRCodeSVG } from 'qrcode.react';
 import Dashboard from './MainDash.jsx';
 import { LANG_DATA, DEFAULT_LANG } from './i18n.js';
-import mudhLogo from '../MUDH LOG.jpg';
-import ieaLogo from '../EMART LOGO.jpg';
+// Logos referenced from public/ folder for production build
+// Logos will be served at /EMART LOGO.jpg and /MUDH LOG.jpg
 
 // Language definitions - pure formal administrative
 const LANGUAGES = [
