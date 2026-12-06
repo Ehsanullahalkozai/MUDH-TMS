@@ -142,39 +142,44 @@ function getDayNameARABIC(dir, dateStr, langCode) {
 }
 
 function TripleDates({ dir, t }) {
+  // Calculate day of the week from the current time (accessible from closure)
+  const currentTime = new Date();
+  const dayIndex = currentTime.getDay();
+  const dayNamesEnglish = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const dayNamesPashto = ['پېشمه', 'یمنه', 'دونۍ', 'سروه', 'مرکشمه', 'پانه', 'جمعه'];
+  const dayNamesDari = ['شنبه', 'یکشنبه', 'دونۍ', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه'];
   const langCode = t.langCode;
+  const dayName = langCode === 'ps' ? dayNamesPashto[dayIndex] : langCode === 'dr' ? dayNamesDari[dayIndex] : dayNamesEnglish[dayIndex];
   
   return (
     <div className="space-y-4">
       {/* Date Cards Row - 3 cards in horizontal layout */}
       <div className="flex gap-3 sm:w-full justify-center">
         {/* Solar Hijri Card */}
-        <div className="date-card flex-flex column">
-          <span className="day-name">{getDayNameARABIC(dir, shamsiDate, langCode)}</span>
+        <div className="date-card flex-col">
+          <span className="day-name">{dayName}</span>
           <span className="date-numbers shamsiDate"></span>
           <span className="suffix-free">{t('shamsi')}</span>
         </div>
         
-        {/* Lunar Hijri Card - remove stray "B" */}
+        {/* Lunar Hijri Card - remove stray "B" - pure numbers only 1448/06/26 */}
         <div className="date-card flex-col">
-          <span className="day-name">{getDayNameARABIC(dir, hijriDate, langCode)}</span>
+          <span className="day-name">{dayName}</span>
           <span className="date-numbers hijriDate"></span>
-          {/* Strictly remove the stray letter "B" from Lunar Hijri - only pure numbers 1448/06/26 */}
           <span className="suffix-free">{t('hijri')}</span>
         </div>
         
         {/* Gregorian Card */}
         <div className="date-card flex-col">
-          <span className="day-name">{getDayNameARABIC(dir, gregorianDate, langCode)}</span>
+          <span className="day-name">{dayName}</span>
           <span className="date-numbers gregorianDate"></span>
           <span className="suffix-free">{t('gregorian')}</span>
         </div>
       </div>
       
-      {/* Separate Live Digital Clock - below the date row */}
+      {/* Separate Live Digital Clock - below the date row, not inside cards */}
       <div className="live-clock">
         <span className="clock-time">{timeString}</span>
-        <span className="dot-divider">:</span>
       </div>
     </div>
   );
