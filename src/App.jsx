@@ -180,11 +180,11 @@ export default function App() {
           <div className="grid lg:grid-cols-2 gap-6 sm:gap-8 items-start">
             <div className="text-center space-y-6">
               <div className="flex justify-center gap-6">
-                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-[#C8A24A] bg-white p-2 overflow-hidden flex-shrink-0">
-                  <img src={mudhLogo} alt="MUDH" className="w-full h-full object-contain" />
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-[#C8A24A] overflow-hidden flex-shrink-0">
+                  <img src={mudhLogo} alt="MUDH" className="w-full h-full object-cover" />
                 </div>
-                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-[#C8A24A] bg-white p-2 overflow-hidden flex-shrink-0">
-                  <img src={ieaLogo} alt="IEA" className="w-full h-full object-contain" />
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-[#C8A24A] overflow-hidden flex-shrink-0">
+                  <img src={ieaLogo} alt="IEA" className="w-full h-full object-cover" />
                 </div>
               </div>
 
