@@ -60,6 +60,143 @@ function StageGateProgress({ stageKey, t }) {
   );
 }
 
+// ===== TRAFFIC-LIGHT SLA BADGE =====
+function SlaBadge({ remainingDays, t }) {
+  if (remainingDays === null) return null;
+
+  const isGreen = remainingDays > 48;
+  const isAmber = remainingDays > 0 && remainingDays <= 48;
+  const isRed = remainingDays <= 0;
+
+  const colors = { green: 'bg-emerald-100', amber: 'bg-amber-100', red: 'bg-red-100' };
+  const texts = {
+    green: { ps: 'Green: On Schedule (>48h remaining)', dr: 'Green: On Schedule (>48h remaining)', en: 'Green: On Schedule (>48h remaining)' },
+    amber: { ps: 'Amber: Approaching Deadline (<48h warning)', dr: 'Amber: Approaching Deadline (<48h warning)', en: 'Amber: Approaching Deadline (<48h warning)' },
+    red: { ps: 'Red: Overdue / Delayed (Deadline passed)', dr: 'Red: Overdue / Delayed (Deadline passed)', en: 'Red: Overdue / Delayed (Deadline passed)' }
+  };
+
+  if (isGreen) return <span className={`${colors.green} text-emerald-800 px-2 py-1 rounded text-sm inline-block`}>{texts.green.en}</span>;
+  if (isAmber) return <span className={`${colors.amber} text-amber-800 px-2 py-1 rounded text-sm inline-block`}>{texts.amber.en}</span>;
+  return <span className={`${colors.red} text-red-800 px-2 py-1 rounded text-sm inline-block`}>{texts.red.en}</span>;
+}
+
+// ===== BOTTLENECK DETECTION =====
+function BottleneckDetection({ enrichedDocs, t }) {
+  const bottleneckData = useMemo(() => {
+    const data = {};
+    enrichedDocs.forEach(doc => {
+      const directorate = doc.sender_receiver || t.common.all_departments;
+      if (!data[directorate]) data[directorate] = { total: 0, stuck: 0 };
+      data[directorate].total++;
+      const status = doc.computedStatus || t.dashboard.status.inProgress;
+      if (status.includes(t.dashboard.status.inProgress) || status.includes(`${t.dashboard.status.inProgress} د ډېری`) || status === t.dashboard.status.completedDelayed) {
+        data[directorate].stuck++;
+      }
+    });
+    return data;
+  }, [enrichedDocs, t]);
+
+  const bottlenecks = useMemo(() => {
+    const entries = Object.entries(bottleneckData).filter(([, v]) => v.stuck > 0 && v.total > 0);
+    return entries.sort((a, b) => b[1].stuck - a[1].stuck).slice(0, 5);
+  }, [bottleneckData]);
+
+  if (bottlenecks.length === 0) return null;
+
+  return (
+    <div className="bg-white rounded-xl p-4 shadow mb-4">
+      <h3 className="text-sm font-bold text-[#0A192F] mb-3">{t.project.bottleneck_detection}</h3>
+      <p className="text-sm text-gray-600 mb-3">{t.project.bottleneck_delay} documents analyzed</p>
+      <ul className="space-y-2 text-sm">
+        {bottlenecks.map(([directorate, data]) => (
+          <li key={directorate} className="flex justify-between items-center">
+            <span className="font-medium rtl:text-right">{directorate}</span>
+            <span className="text-[#C8A24A] font-bold">{data.stuck}/{data.total}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// ===== DELAY ROOT-CAUSE ANALYSIS =====
+function DelayRootCauseAnalysis({ t }) {
+  const causes = {
+    ps: { budget: t.sla.cause_budget, technical: t.sla.cause_technical, external: t.sla.cause_external, incomplete: t.sla.cause_incomplete, admin: t.sla.cause_admin },
+    dr: { budget: t.sla.cause_budget, technical: t.sla.cause_technical, external: t.sla.cause_external, incomplete: t.sla.cause_incomplete, admin: t.sla.cause_admin },
+    en: { budget: t.sla.cause_budget, technical: t.sla.cause_technical, external: t.sla.cause_external, incomplete: t.sla.cause_incomplete, admin: t.sla.cause_admin }
+  };
+
+  return (
+    <div className="bg-white rounded-xl p-4 shadow mb-4">
+      <h3 className="text-sm font-bold text-[#0A192F] mb-3">{t.sla.delay_analysis}</h3>
+      <select className="w-full border rounded-lg p-2.5 mb-3">
+        <option value="" disabled>{t.common.required}</option>
+        <option value="budget">{causes.ps.budget}</option>
+        <option value="technical">{causes.ps.technical}</option>
+        <option value="external">{causes.ps.external}</option>
+        <option value="incomplete">{causes.ps.incomplete}</option>
+        <option value="admin">{causes.ps.admin}</option>
+      </select>
+      <textarea className="w-full border rounded-lg p-2.5 text-sm h-24 resize-y" placeholder={t.common.optional} />
+    </div>
+  );
+}
+
+// ===== 78 DIRECTORATES SCORECARD =====
+function DirectoratesScorecard({ enrichedDocs, t }) {
+  const scorecardData = useMemo(() => {
+    const data = {};
+    enrichedDocs.forEach(doc => {
+      const directorate = doc.sender_receiver || t.common.all_departments;
+      if (!data[directorate]) data[directorate] = { assigned: 0, onTime: 0, inProgress: 0, overdue: 0 };
+      data[directorate].assigned++;
+      const status = doc.computedStatus || t.dashboard.status.inProgress;
+      if (status === t.dashboard.status.completed) data[directorate].onTime++;
+      else if (status === `${t.dashboard.status.inProgress} د ډېری` || status === t.dashboard.status.completedDelayed) data[directorate].onTime++;
+      else if (status === t.dashboard.status.inProgress || status.includes(t.dashboard.status.inProgress)) data[directorate].inProgress++;
+      else data[directorate].overdue++;
+    });
+    return data;
+  }, [enrichedDocs, t]);
+
+  const entries = Object.entries(scorecardData).map(([directorate, stats]) => {
+    const total = stats.assigned || 1;
+    const efficiency = Math.round((stats.onTime / total) * 100);
+    return { directorate, ...stats, efficiency };
+  }).sort((a, b) => b.efficiency - a.efficiency).slice(0, 10);
+
+  return (
+    <div className="bg-white rounded-xl p-4 shadow mb-4">
+      <h3 className="text-sm font-bold text-[#0A192F] mb-3">{t.scorecard.title}</h3>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-gray-50 text-gray-700">
+            <tr>
+              <th className="p-3 font-medium rtl:text-right">{t.common.department_performance}</th>
+              <th className="p-3 text-center">{t.dashboard.stats.total}</th>
+              <th className="p-3 text-center text-emerald-700">{t.dashboard.stats.completedOnTime}</th>
+              <th className="p-3 text-center text-red-700">{t.dashboard.stats.delayed}</th>
+              <th className="p-3 text-center font-bold">{t.scorecard.efficiency_percent}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {entries.map((entry, idx) => (
+              <tr key={entry.directorate} className="hover:bg-white">
+                <td className="p-3 text-left rtl:text-right text-xs">{t[entry.directorate] || entry.directorate}</td>
+                <td className="p-3 text-center">{entry.assigned}</td>
+                <td className="p-3 text-center text-emerald-700">{entry.onTime}</td>
+                <td className="p-3 text-center text-red-700">{entry.overdue}</td>
+                <td className="p-3 text-center font-bold">{entry.efficiency}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 const DOC_TYPES = [
   'ps.decree_order',
   'ps.ministerial_directive',
