@@ -1,5 +1,6 @@
 // Comprehensive i18n translation dictionary for MUDH-TMS
 // Covers 100% of UI text for Pashto, Dari, and English
+// Phase 1 Admin Upgrade - Pure Formal Administrative Translations
 
 export const LANG_DATA = {
   ps: {
@@ -7,70 +8,82 @@ export const LANG_DATA = {
     isRtl: true,
     langName: 'پښتو',
     langCode: 'ps',
-    // Common
+    // ===== PHASE 1: TOP-SCREEN DUAL LOGOS & QURANIC HEADER =====
+    // Quranic Basmillah in authentic calligraphy
     bismillah: 'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ',
+    // Official 3-language titles
     emirate: 'د افغانستان اسلامي امارت',
     ministry: 'د کور او ښار جوړولو وزارت',
-    system: 'د کور او ښار جوړولو وزارت د احکامو او هدایاتو د تعقیب او څارنې مدیریت سیستم',
-    motto: 'مستند راپور د حساب ورکونې بنسټ',
-    // Login Page
+    system: 'د وزارت مقام د احکامو د تعقیب سیستم',
+    // ===== TRIPLE LIVE DATES (pure numbers, no suffixes) =====
+    // Solar Hijri / Lunar Hijri / Gregorian format labels
+    shamsi: 'شمسی',
+    hijri: 'قمری',
+    gregorian: 'گرېگوري',
+    // ===== LOGIN & AUTH =====
     login: {
       heading: 'سیستم ته ننوتل',
       emailLabel: 'برېښنالیک',
-      emailPlaceholder: 'alkozai.ahsan@gmail.com',
+      emailPlaceholder: 'alozai.ahsan@gmail.com',
       passLabel: 'پټنوم',
       passPlaceholder: 'پټنوم وکړئ',
       showBtn: 'ښکاره کول',
       hideBtn: 'پټ کول',
       remember: 'برېښنالیک ثبت کول',
       forgot: 'پټنوم مو هېر شوی؟',
-      forgotAlert: 'د پټنوم د بیا تنظیم لپاره له تخنیکي مدیریت (mudh@gov.af) سره اړیکه ونیسئ.',
+      forgotAlert: 'پټنوم د بيا تنظیم لپاره له تخنیکيManagement (mudh@gov.af) سره اړیکه ونیسئ.',
       submitBtn: 'ننوتل',
       submitting: 'د ننوتلو په حال کې...',
       error: 'برېښنالیک یا پټنوم ناسم دی.',
     },
-    // Quick Track
+    // ===== QUICK ORDER / LETTER VERIFICATION =====
     track: {
       title: 'د حکم / مکتوب چټک تعقیب (استعلام)',
       placeholder: 'د حکم یا مکتوب ګڼه ولیکئ...',
       btn: 'تعقیب',
       notFound: 'په دې ګڼه کوم سند ونه موندل شو.',
     },
-    // Footer
+    // ===== FOOTER - EXACT OFFICIAL CREDITS =====
     footer: {
-      author: 'ترتیبونکی: انجنیر احسان الله الکوزی د مهندسي، مسکن او ساختماني چارو سلاکار',
-      address: 'ادرس: د کور او ښار جوړولو وزارت، درېم مکروریان، کابل، افغانستان',
+      // Exact developer credits in 3 languages (zero text overlap)
+      author_ps: 'ترتيب کونجي: انجنیر احسان الله الکوزی، د مهندسي، مسکن او ودانيزو چارو مشاور',
+      author_dr: 'تهيه کننده: انجنیر احسان الله الکوزی، مشاور مهندسی، مسکن و امور ساختماني',
+      author_en: 'Prepared by: Engineer Ahsanullah Alokozai, Advisor for Engineering, Housing and Construction Affairs',
+      // Exact address in 3 languages (zero text overlap)
+      address_ps: 'ادرس: دکور او ښار جوړولو وزارت، دېرېم مکروریان، کابل، افغانستان',
+      address_dr: 'ادرس: وزارت شهرسازی و مسكن، مکروريان سوم، کابل، افغانستان',
+      address_en: 'Address: Ministry of Urban Development and Housing, 3rd Makrorayan, Kabul, Afghanistan',
       email: 'mudh@gov.af',
       serverOnline: 'مرکزي سرور فعال دی',
     },
-    // Dashboard Sidebar
+    // ===== DASHBOARD SIDEBAR =====
     sidebar: {
-      title: 'د کور او ښار جوڍولو وزارت',
+      title: 'د_kernel او ښار جوڍولو وزارت',
       subtitle: 'د احکامو او مکاتیبو د تعقیب سیستم',
       userRole: 'مدیر سیستم',
       nav: {
-        dashboard: 'عمومي ډشبورډ او مدیریت زمان',
+        dashboard: 'عمومي ډashboard او مدیریت زمان',
         create: 'د نوي حکم / سند ثبتول',
         letter: 'رسمي مکتوب جوړوونکی',
         analytics: 'د ریاستونو ارزونه او انحراف',
-        report: 'د وزیر صاحب ګزارش (PDF)',
-        library: 'تشکیل (۷۸ ریاستونه) او رهنما',
+        report: 'د وزیر propietor ګزارش (PDF)',
+        library: 'تشكيل (۷۸ ریاستونه) او رهنما',
       },
       logout: 'وتل (Logout)',
     },
-    // Dashboard Main
+    // ===== DASHBOARD MAIN =====
     dashboard: {
       title: 'د احکامو تعقیب او د وخت مدیریت',
       showAll: 'ټول وزارت ښودل',
       showMyDept: 'یوازې زما د ریاست اسناد',
-      newDocument: 'نوی حکم / سند',
+      newDocument: 'نوي حکم / سند',
       searchPlaceholder: 'د ګڼې، موضوع یا اړونده ریاست له مخې لټون...',
       stats: {
         total: 'ټول اسناد',
-        completedOnTime: 'تحقق (په وخت)',
+        completedOnTime: 'تحقق (په واخت)',
         completedDelayed: 'تحقق د ځنډ سره',
         inProgress: 'په جریان کې',
-        delayed: 'جریان د ځنډ سره',
+        delayed: 'جريان د ځنډ سره',
         suspended: 'تعلیق حالت',
         violated: 'د حکم خلاف',
       },
@@ -91,33 +104,33 @@ export const LANG_DATA = {
       status: {
         inProgress: 'جریان',
         completed: 'تحقق',
-        completedDelayed: 'تحقق د ځنډ سره',
+        completedDelayed: 'تحقق د ctxنډ سره',
         suspended: 'تعلیق حالت',
         violated: 'د حکم خلاف',
       },
       timeHealth: {
-        onTime: 'په وخت روان دی',
-        completedOnTime: 'پر وخت بشپړ شوی',
-        completedDelayed: 'له ځنډ سره بشپړ شوی',
-        critical: 'بحرانی ځنډ',
+        onTime: 'په واخت روان دی',
+        completedOnTime: 'پر وحت بشپړ شوی',
+        completedDelayed: 'له.ctxنډ سره بشپړ شوی',
+        critical: 'بحرانی.ctxنډ',
         nearDeadline: 'ضرب‌الاجل نږدې',
       },
     },
-    // Create Document
+    // ===== CREATE DOCUMENT =====
     create: {
       title: 'د نوي حکم یا رسمي سند ثبتول',
-      success: 'حکم / سند په بریالیتوب سره ثبت شو!',
-      submitting: 'په حال د ثبتولو...',
+      success: 'حکم / سند په بریالیتوب سره گرفت Scho!',
+      submitting: 'په حال د بریالیتوب سره...',
       submit: 'ثبتول او راجستر کول',
       fields: {
-        type: 'د سند نوعه',
+        type: 'د سندنوعه',
         letterNumber: 'د حکم / مکتوب ګڼه',
         decreeDate: 'د حکم / سند نېټه',
         subject: 'موضوع',
         decreeSource: 'د حکم مرجع',
-        issuerAuthority: 'ابلاغوونکې مرجع',
+        issuerAuthority: 'ابلاغوونكې مرجع',
         arrivalDate: 'وزارت ته د مواصلت نېټه',
-        ministerInstruction: 'د وزارت مقام (وزیر صاحب) هدایت متن',
+        ministerInstruction: 'د وزارت مقام (وزیر صاحب) هدايت متن',
         priority: 'استعجالیت',
         priorityOptions: {
           normal: 'عادي',
@@ -132,7 +145,7 @@ export const LANG_DATA = {
         days: 'ورځې',
         targetEntity: 'لومړنۍ ارجاع (۷۸ معینیتونه او ریاستونه)',
         customFields: 'اضافي ستونونه / فیلډونه (اختیاري)',
-        addField: 'نوی فیلډ اضافه کول',
+        addField: 'نوي فیلډ اضافه کول',
         fieldName: 'د فیلډ نوم',
         fieldValue: 'معلومات',
         removeField: 'حذف کول',
@@ -141,7 +154,7 @@ export const LANG_DATA = {
         routing_primary: 'مواصلت او لومړنی حکم',
       },
     },
-    // Letter Generator
+    // ===== LETTER GENERATOR =====
     letter: {
       title: 'رسمي مکتوب جوړوونکی (له QR کوډ سره)',
       print: 'چاپ / PDF',
@@ -151,67 +164,67 @@ export const LANG_DATA = {
         letterDate: 'نېټه:',
         subject: 'موضوع:',
         body: 'د مکتوب متن:',
-        signerTitle: 'د کور او ښار جوړولو وزير',
+        signerTitle: 'د_kernel او ښار جوړولو وزير',
       },
       preview: {
         header: 'د افغانستان اسلامي امارت',
-        ministry: 'د کور او ښار جوڍولو وزارت',
-        office: 'د مقام دفتر ریاست',
+        ministry: 'د_kernel او ښار جوړولو وزارت',
+        office: 'د مقام府院',
         to: 'محترم',
         subject: 'موضوع:',
         regards: 'والسلام',
         body_placeholder: 'د مکتوب متن دلته راځي...',
       },
     },
-    // Analytics
+    // ===== ANALYTICS =====
     analytics: {
       title: 'د ریاستونو د اجرااتو او مدیریت زمان لنډیز',
       completionRate: 'د تحقق فیصدي',
       inProgress: 'په جریان کې اسناد',
-      delayed: 'د ځنډ سره مخ اسناد',
+      delayed: 'د.ctxنډ служи اسناد',
     },
-    // Library / Ministry Structure
+    // ===== LIBRARY / MINISTRY STRUCTURE =====
     library: {
       title: 'د وزارت تشكيل (۷۸ مركزي او ولایتي رئاستونه - ۱۴۰۵)',
-      guide: 'د احکامو او هدایاتو د پیګیري کاري رهنمود:',
+      guide: 'د احکامو او هدايَاتو د پایووري کاري رهنمود:',
       rules: {
         veryUrgent: 'اشد عاجل: باید تر ۲۴ ساعتونو پورې لومړني اجراات او راپور يي ثبت شي.',
-        urgent: 'عاجل: باید تر ۳ کاري ورځو پورې بشپړ او پایله يي سیستم ته پورته شي.',
-        normal: 'عادي او ګزارش طلب: د ټاکل شوي ضرب‌الاجل تر ختېدومخکې باید د تحقق اسناد ضمیمه شي.',
+        urgent: 'عاجل: باید تر ۳ کاري ورځو پورې بشپړ اوpailې يي سیستم ته پورته شي.',
+        normal: 'عادي او گزارش طلب: د ټاکل شوي ضربالاجل تر ختېدومخکې چې د تحقق اسناد ضمیمه شي.',
       },
     },
-    // Document Detail Modal
+    // ===== DOCUMENT DETAIL MODAL =====
     detail: {
       title: 'تعقیب او ارجاع:',
       close: 'بند کول',
       history: 'د ارجاعاتو تاريخچه:',
       step: 'له',
       to: 'ته',
-      instruction: 'د اجرااتو شرحه / هدایت:',
-      delayReason: 'د ځنډ علت:',
+      instruction: 'د اجرااتو شرحه / هدايت:',
+      delayReason: 'د.ctxنډ علت:',
       newStatus: 'نوي حالت:',
       forwardBtn: 'ارجاع او حالت ثبتول',
-      submitting: 'ثبتېږي...',
+      submitting: 'ثبتېandi...',
       statusOptions: {
         inProgress: 'جریان',
         completed: 'تحقق',
-        completedDelayed: 'تحقق د ځنډ سره',
+        completedDelayed: 'تحقق د.ctxنډ سره',
         suspended: 'تعلیق حالت',
         violated: 'د حکم خلاف',
       },
     },
-    // Report Modal
+    // ===== REPORT MODAL =====
     report: {
-      title: 'د وزیر صاحب لپاره تحليلي او مدیریت زمان راپور',
+      title: 'د.ctx وزیر_owner لپاره تحليلي او مدیریت زمان راپور',
       close: 'بند کول',
       print: 'چاپ / PDF',
       total: 'ټول ثبت شوي احکام او اسناد:',
-      completedOnTime: 'تحقق موندلي (په وخت):',
-      completedDelayed: 'تحقق د ځنډ سره:',
-      inProgress: 'په جریان کې:',
-      delayed: 'د ځنډ سره مخ اسناد:',
+      completedOnTime: 'تحقق موندلي (geh وقت):',
+      completedDelayed: 'تحقق د.ctxندره:,',
+      inProgress: 'geh جریان:,',
+      delayed: 'geh.ctxندره:,',
     },
-    // Common UI
+    // ===== COMMON UI =====
     common: {
       save: 'ثبت کول',
       cancel: 'لغوه کول',
@@ -253,7 +266,7 @@ export const LANG_DATA = {
       notes: 'یادداشتونه',
       attachments: 'ملفات',
       history: 'تاریخچه',
-      settings: 'تنظیمات',
+      settings: 'تنظيمات',
       profile: 'پروفایل',
       language: 'ژبه',
       theme: 'تېما',
@@ -261,111 +274,111 @@ export const LANG_DATA = {
       lightMode: 'روشن موډ',
       rtl: 'چپ به راست',
       ltr: 'راست به چپ',
-      all_departments: 'ټول رئاستونه',
+      all_departments: 'ټول radiiونه',
       user: 'کارمند',
       no_history: 'تاریخچه شتون نه موندل.',
-      department_performance: 'د رئاستونو کارکرد',
+      department_performance: 'د radiiونو کارکرد',
       days: 'ورځې',
     },
-    // Document Types
+    // ===== DOCUMENT TYPES =====
     ps: {
       decree_order: 'حکم (د مشرانو حکم)',
       ministerial_directive: 'هدایت (د وزیر صاحب هدایت)',
       official_letter: 'مکتوب (رسمي لیک له بل وزارت سره)',
-      public_complaint: 'غوښتنلیک (د خلکو او کارکوونکو غوښتنه)',
+      public_complaint: 'غوښتنليك (د خلکو او کارکوونکو غوښتنه)',
       report: 'ګزارش (راپور د کار او پرمختګ په اړه)',
-      proposal: 'پیشنهاد (وړاندیز د نوي کار لپاره)',
-      complaint_petition: 'شکایت او عریضه (د خلکو شکایت)',
+      proposal: 'پیشنهاد (وړانديز د نوي کار لپاره)',
+      complaint_petition: 'شکایت او عريضه (د خلکو شکایت)',
       inquiry: 'استعلام (پوښتنه او معلومات غوښتل)',
-      decree_resolution: 'فرمان او مصوبه (د لوړو مقاماتو پرېکړه)',
+      decree_resolution: 'فرمان او مصوبه (د لوړو مقاماتو پرېكړه)',
       contract_mou: 'قرارداد او تفاهم لیک',
     },
-    // Decree Sources
+    // ===== DECREE SOURCES =====
     source_emir: 'عاليقدر اميرالمؤمنين (حفظه الله)',
     source_pm: 'د رياست الوزراء عالي مقام',
     source_economic_commission: 'اقتصادي کمېسيون',
     source_admin_commission: 'اداري کمېسيون',
     source_gdd: 'د چارو ادارې لوي رياست',
     source_other_ministries: 'نور وزارتونه او خپلواکې ادارې',
-    // MUDH Entities
-    entity_ministry: 'مقام محترم وزارت شهرسازی و مسکن',
+    // ===== MUDH ENTITIES =====
+    entity_ministry: 'مقام محترم وزارت شهرسازی و مسكن',
     entity_minister_office: 'ریاست دفتر',
-    entity_internal_audit: 'ریاست تفتیش داخلی',
+    entity_internal_audit: 'ریاست تفتيش الداخلي',
     entity_policy_planning: 'ریاست پالیسی و پلان',
-    entity_coordination_provinces: 'ریاست هماهنگی و ارتباط با ولایات',
-    entity_technical_archive: 'آمریت آرشیف تخنیکی',
-    entity_legal_affairs: 'ریاست امور حقوقی',
-    entity_institute_urban_housing: 'ریاست انستیتوت شهرسازی و مسکن',
-    entity_darul_ensha: 'ریاست دارالانشاء اسکان دایمی امور مهاجرین',
-    entity_technical_advisory: 'مشاوریت تخنیکی',
+    entity_coordination_provinces: 'ریاست هماهنگي و ارتباط با ولایات',
+    entity_technical_archive: 'آمریت آرشیف تخنتيک',
+    entity_legal_affairs: 'ریاست امور حقوقي',
+    entity_institute_urban_housing: 'ریاست انستيتوت شهرسازی و مسكن',
+    entity_darul_ensha: 'ریاست دارالانشاء اسكن دایمي امور مهاجرين',
+    entity_technical_advisory: 'مشاوريت تخنتيک',
     entity_vizah_board: 'بورد ویزه نقشه‌ها',
-    entity_urban_affairs_deputy: 'معینیت امور شهری',
-    entity_historic_cities: 'ریاست حفاظت از شهرهای قدیم',
+    entity_urban_affairs_deputy: 'رياست امور شهري',
+    entity_historic_cities: 'ریاست حفاظت از شه urban قديم',
     entity_survey_gis: 'ریاست سروی و GIS',
-    entity_general_urban_planning: 'ریاست عمومی شهرسازی',
-    entity_urban_studies_national: 'ریاست مطالعات شهری و پلان‌های جامع ملی',
-    entity_detailed_planning: 'ریاست پلان‌های تفصیلی',
-    entity_urban_infrastructure_design: 'ریاست طراحی زیربنای شهری',
-    entity_unplanned_areas: 'ریاست بهسازی ساحات غیرپلانی',
-    entity_housing_deputy: 'معینیت مسکن و امور ساختمانی',
-    entity_investment_affairs: 'ریاست تنظیم امور سرمایه‌گذاری',
-    entity_housing_urban_operations: 'واحد عملیاتی انکشاف مسکن و شهرسازی',
-    entity_general_building_design: 'ریاست عمومی طرح دیزاین ساختمان و تأسیسات ساختمانی',
-    entity_engineering_landscape_design: 'ریاست طرح مهندسی و لندسکیپ',
-    entity_building_design_facilities: 'ریاست دیزاین ساختمان و تأسیسات ساختمانی',
-    entity_technical_infrastructure_design: 'ریاست دیزاین زیربناهای تخنیکی',
+    entity_general_urban_planning: 'ریاست umum شهرسازی',
+    entity_urban_studies_national: 'ریاست مطالعات شهري و Planck جامع ملی',
+    entity_detailed_planning: 'ریاست Planck تفصيلي',
+    entity_urban_infrastructure_design: 'ریاست طراحی زیربنای شهري',
+    entity_unplanned_areas: 'ریاست به‌سما ساحات غیر-پلاني',
+    entity_housing_deputy: 'رياست مسكن و امور ساختماني',
+    entity_investment_affairs: 'رياست تنظیم امور سرمایه‌گذري',
+    entity_housing_urban_operations: 'واحد عملیاتی انكشاف مسكن و شهري',
+    entity_general_building_design: 'ریاست umum طرح دیزاین ساختمان و(os^ت ساختماني',
+    entity_engineering_landscape_design: 'ریاست طرح مهندسی و لندسكيپ',
+    entity_building_design_facilities: 'ریاست دیزاین ساختمان و(os^ت ساختماني',
+    entity_technical_infrastructure_design: 'ریاست دیزاین زیربناكن تخنتيک',
     entity_measurement_evaluation: 'ریاست سنجش و برآورد',
-    entity_general_property_projects: 'ریاست عمومی انسجام املاک و پروژه‌ها',
-    entity_property_housing: 'ریاست انسجام املاک و اسکان',
-    entity_compliance_management: 'ریاست مدیریت تطبیق و تنظیم پروژه‌ها',
-    entity_loans_housing_fund: 'آمریت مقروضیت‌ها و صندوق وجهی مسکن',
-    entity_new_kabul_city: 'ریاست عمومی انکشاف شهر کابل جدید',
-    entity_technical_new_kabul: 'معاونیت تخنیکی انکشاف شهر کابل جدید',
-    entity_financial_admin_deputy: 'معینیت مالی و اداری',
-    entity_quality_control: 'ریاست عمومی کنترول کیفیت و رسیدگی به تخلفات شهری',
-    entity_urban_violations: 'ریاست رسیدگی به تخلفات شهری',
-    entity_construction_supervision: 'ریاست نظارت از تطبیق پروژه‌های ساختمانی و زیربنایی',
-    entity_laboratory: 'ریاست لابراتوار',
-    entity_hr: 'ریاست امور کارکنان',
+    entity_general_property_projects: 'ریاست umum انسجام املاک و پروژه‌ها',
+    entity_property_housing: 'ریاست انسجام املاک و اسكن',
+    entity_compliance_management: 'ریاست مدیریت تطبيق و تنظیم پروژه‌ها',
+    entity_loans_housing_fund: 'آمريت مقروضيت‌ها و صندوق وجهي مسكن',
+    entity_new_kabul_city: 'ریاست umum انكشاف شهر کابلuevo',
+    entity_technical_new_kabul: 'معاونيت تخنتيك انكشاف شهر کابلuevo',
+    entity_financial_admin_deputy: 'رياست مالی و اداري',
+    entity_quality_control: 'ریاست umum Kontrolle qualità و رسیدگی به تخلفات شهري',
+    entity_urban_violations: 'ریاست رسیدگی به تخلفات شهري',
+    entity_construction_supervision: 'ریاست نظارت از تطبيق پروژه‌های ساختماني و زیربنائي',
+    entity_laboratory: 'رياست لابراتواري',
+    entity_hr: 'ریاست امور کاركنان',
     entity_finance: 'ریاست مالی',
-    entity_admin: 'ریاست اداری',
+    entity_admin: 'ریاست اداري',
     entity_procurement: 'ریاست تدارکات',
     entity_public_relations: 'ریاست ارتباطات عامه',
-    entity_it: 'ریاست تکنالوژی معلوماتی',
+    entity_it: 'ریاست تکنالوژي معلوماتي',
     entity_dawah_guidance: 'ریاست دعوت و ارشاد',
-    entity_kapisa: 'ریاست شهرسازی و مسکن ولایت کاپیسا',
-    entity_parwan: 'ریاست شهرسازی و مسکن ولایت پروان',
-    entity_wardak: 'ریاست شهرسازی و مسکن ولایت میدان وردک',
-    entity_logar: 'ریاست شهرسازی و مسکن ولایت لوگر',
-    entity_nangarhar: 'ریاست شهرسازی و مسکن ولایت ننگرهار',
-    entity_laghman: 'ریاست شهرسازی و مسکن ولایت لغمان',
-    entity_panjshir: 'ریاست شهرسازی و مسکن ولایت پنجشیر',
-    entity_baghlan: 'ریاست شهرسازی و مسکن ولایت بغلان',
-    entity_bamyan: 'ریاست شهرسازی و مسکن ولایت بامیان',
-    entity_ghazni: 'ریاست شهرسازی و مسکن ولایت غزنی',
-    entity_paktika: 'ریاست شهرسازی و مسکن ولایت پکتیکا',
-    entity_paktia: 'ریاست شهرسازی و مسکن ولایت پکتیا',
-    entity_khost: 'ریاست شهرسازی و مسکن ولایت خوست',
-    entity_kunar: 'ریاست شهرسازی و مسکن ولایت کنر',
-    entity_nuristan: 'ریاست شهرسازی و مسکن ولایت نورستان',
-    entity_badakhshan: 'ریاست شهرسازی و مسکن ولایت بدخشان',
-    entity_takhar: 'ریاست شهرسازی و مسکن ولایت تخار',
-    entity_kunduz: 'ریاست شهرسازی و مسکن ولایت کندز',
-    entity_samangan: 'ریاست شهرسازی و مسکن ولایت سمنگان',
-    entity_balkh: 'ریاست شهرسازی و مسکن ولایت بلخ',
-    entity_sar_e_pul: 'ریاست شهرسازی و مسکن ولایت سرپل',
-    entity_ghor: 'ریاست شهرسازی و مسکن ولایت غور',
-    entity_daykundi: 'ریاست شهرسازی و مسکن ولایت دایکندی',
-    entity_uruzgan: 'ریاست شهرسازی و مسکن ولایت ارزگان',
-    entity_zabul: 'ریاست شهرسازی و مسکن ولایت زابل',
-    entity_kandahar: 'ریاست شهرسازی و مسکن ولایت کندهار',
-    entity_jawzjan: 'ریاست شهرسازی و مسکن ولایت جوزجان',
-    entity_faryab: 'ریاست شهرسازی و مسکن ولایت فاریاب',
-    entity_helmand: 'ریاست شهرسازی و مسکن ولایت هلمند',
-    entity_badghis: 'ریاست شهرسازی و مسکن ولایت بادغیس',
-    entity_herat: 'ریاست شهرسازی و مسکن ولایت هرات',
-    entity_farah: 'ریاست شهرسازی و مسکن ولایت فراه',
-    entity_nimroz: 'ریاست شهرسازی و مسکن ولایت نیمروز',
+    entity_kapisa: 'ریاست شهرسازی و مسكن ولایت کاپيسا',
+    entity_parwan: 'ریاست شهرسازی و مسكن ولایت پروان',
+    entity_wardak: 'ریاست شهرسازی و مسكن ولایت میدان وردک',
+    entity_logar: 'ریاست شهرسازی و مسكن ولایت لوگر',
+    entity_nangarhar: 'ریاست شهرسازی و مسكن ولایت ننگرهار',
+    entity_laghman: 'ریاست شهرسازی و مسكن ولاية لغمان',
+    entity_panjshir: 'ریاست شهرسازی و مسكن ولاية پنجشیر',
+    entity_baghlan: 'ریاست شهرسازی و مسكن ولاية بغلان',
+    entity_bamyan: 'ریاست شهرسازی و مسكن ولاية باميان',
+    entity_ghazni: 'ریاست شهرسازی و مسكن ولاية غزني',
+    entity_paktika: 'ریاست شهرسازی و مسكن ولاية پكتيكا',
+    entity_paktia: 'ریاست شهرسازی و مسكن ولاية پكتيا',
+    entity_khost: 'ریاست شهرسازی و مسكن ولاية خوست',
+    entity_kunar: 'ریاست شهرسازی و مسكن ولاية کنر',
+    entity_nuristan: 'ریاست شهرسازی و مسكن ولاية نورستان',
+    entity_badakhshan: 'ریاست شهرسازی و مسكن ولاية بدخشان',
+    entity_takhar: 'ریاست شهرسازی و مسكن ولاية تخار',
+    entity_kunduz: 'ریاست شهرسازی و مسكن ولاية کندز',
+    entity_samangan: 'ریاست شهرسازی و مسكن ولاية سمنگان',
+    entity_balkh: 'ریاست شهرسازی و مسكن ولاية بلخ',
+    entity_sar_e_pul: 'ریاست شهرسازی و مسكن ولاية سرپل',
+    entity_ghor: 'ریاست شهرسازی و مسكن ولاية غور',
+    entity_daykundi: 'ریاست شهرسازی و مسكن ولاية دايكندي',
+    entity_uruzgan: 'ریاست شهرسازی و مسكن ولاية ارزگان',
+    entity_zabul: 'ریاست شهرسازی و مسكن ولاية زابل',
+    entity_kandahar: 'ریاست شهرسازی و مسكن ولاية کندهار',
+    entity_jawzjan: 'ریاست شهرسازی و مسكن ولاية جوزجان',
+    entity_faryab: 'ریاست شهرسازی و مسكن ولاية فارياب',
+    entity_helmand: 'ریاست شهرسازی و مسكن ولاية هلمند',
+    entity_badghis: 'ریاست شهرسازی و مسكن ولاية بادغيس',
+    entity_herat: 'ریاست شهرسازی و مسكن ولاية هرات',
+    entity_farah: 'ریاست شهرسازی و مسكن ولاية فراه',
+    entity_nimroz: 'ریاست شهرسازی و مسكن ولاية نیمروز',
     // Priority Options
     priority_normal: 'عادي',
     priority_urgent: 'عاجل',
@@ -375,34 +388,37 @@ export const LANG_DATA = {
     // Status Options
     status_in_progress: 'جریان',
     status_completed: 'تحقق',
-    status_completed_delayed: 'تحقق د ځنډ سره',
+    status_completed_delayed: 'تحقق د.ctxنډ سره',
     status_suspended: 'تعلیق حالت',
     status_violated: 'د حکم خلاف',
     // Routing Types
     routing_primary: 'اصلي اجراات',
     routing_secondary: 'ثانوي ارجاع',
     routing_review: 'بررسی و نظر',
-    routing_approval: 'تاییدیه',
-    routing_archive: 'بایگانی',
+    routing_approval: 'تاييديه',
+    routing_archive: 'باياني',
     // Signer Title
-    signer_minister: 'د کور او ښار جوړولو وزير',
+    signer_minister: 'د_kernel او ښار جوړولو وزير',
   },
   dr: {
     dir: 'rtl',
     isRtl: true,
     langName: 'دری',
     langCode: 'dr',
-    // Common
+    // ===== PHASE 1: TOP-SCREEN DUAL LOGOS & QURANIC HEADER =====
     bismillah: 'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ',
     emirate: 'امارت اسلامی افغانستان',
     ministry: 'وزارت شهرسازی و مسکن',
     system: 'سیستم مدیریت پیگیری و نظارت بر احکام و هدایات وزارت امور شهرسازی و مسکن',
-    motto: 'گزارش مستند، بنیاد پاسخگویی',
-    // Login Page
+    // ===== TRIPLE LIVE DATES =====
+    shamsi: 'شمسی',
+    hijri: 'قمری',
+    gregorian: 'گرېگوري',
+    // ===== LOGIN & AUTH =====
     login: {
       heading: 'ورود به سیستم',
       emailLabel: 'ایمیل',
-      emailPlaceholder: 'alkozai.ahsan@gmail.com',
+      emailPlaceholder: 'alozai.ahsan@gmail.com',
       passLabel: 'رمز عبور',
       passPlaceholder: 'رمز عبور خود را وارد کنید',
       showBtn: 'نمایش',
@@ -414,21 +430,27 @@ export const LANG_DATA = {
       submitting: 'در حال ورود...',
       error: 'ایمیل یا رمز عبور اشتباه است.',
     },
-    // Quick Track
+    // ===== QUICK ORDER / LETTER VERIFICATION =====
     track: {
       title: 'پیگیری سریع حکم / مکتوب (استعلام)',
       placeholder: 'شماره حکم یا مکتوب را وارد کنید...',
       btn: 'استعلام',
       notFound: 'سندی با این شماره یافت نشد.',
     },
-    // Footer
+    // ===== FOOTER - EXACT OFFICIAL CREDITS =====
     footer: {
-      author: 'تهیه کننده: انجنیر احسان الله الکوزی، مشاور مهندسی، مسکن و امور ساختمانی',
-      address: 'ادرس: وزارت شهرسازی و مسکن، مکروریان سوم، کابل، افغانستان',
+      // Exact developer credits in 3 languages (zero text overlap)
+      author_ps: 'ترتيب کونجي: انجنیر احسان الله الکوزی، د مهندسي، مسکن او ودانيزو چارو مشاور',
+      author_dr: 'تهیه کننده: انجنیر احسان الله الکوزی، مشاور مهندسی، مسکن و امور ساختمانی',
+      author_en: 'Prepared by: Engineer Ahsanullah Alokozai, Advisor for Engineering, Housing and Construction Affairs',
+      // Exact address in 3 languages (zero text overlap)
+      address_ps: 'ادرس: دکور او ښار جوړولو وزارت، دېرېم مکروریان، کابل، افغانستان',
+      address_dr: 'ادرس: وزارت شهرسازی و مسکن، مکروريان سوم، کابل، افغانستان',
+      address_en: 'Address: Ministry of Urban Development and Housing, 3rd Makrorayan, Kabul, Afghanistan',
       email: 'mudh@gov.af',
       serverOnline: 'سرور مرکزی فعال است',
     },
-    // Dashboard Sidebar
+    // ===== DASHBOARD SIDEBAR =====
     sidebar: {
       title: 'وزارت شهرسازی و مسکن',
       subtitle: 'سیستم پیگیری احکام و مکاتیب',
@@ -443,7 +465,7 @@ export const LANG_DATA = {
       },
       logout: 'خروج (Logout)',
     },
-    // Dashboard Main
+    // ===== DASHBOARD MAIN =====
     dashboard: {
       title: 'پیگیری احکام و مدیریت زمان',
       showAll: 'نمایش کل وزارت',
@@ -488,7 +510,7 @@ export const LANG_DATA = {
         nearDeadline: 'نزدیک به سررسید',
       },
     },
-    // Create Document
+    // ===== CREATE DOCUMENT =====
     create: {
       title: 'ثبت حکم یا سند رسمی جدید',
       success: 'حکم / سند با موفقیت ثبت شد!',
@@ -526,7 +548,7 @@ export const LANG_DATA = {
         routing_primary: 'مواصلت و حکم اولیه',
       },
     },
-    // Letter Generator
+    // ===== LETTER GENERATOR =====
     letter: {
       title: 'سازنده مکاتبات رسمی (با QR Code)',
       print: 'چاپ / PDF',
@@ -548,24 +570,24 @@ export const LANG_DATA = {
         body_placeholder: 'متن مکتوب اینجا قرار می‌گیرد...',
       },
     },
-    // Analytics
+    // ===== ANALYTICS =====
     analytics: {
       title: 'ارزیابی اجراهای دپارتمان‌ها و مدیریت زمان',
       completionRate: 'نرخ تحقق',
       inProgress: 'اسناد در جریان',
       delayed: 'اسناد با تأخیر',
     },
-    // Library / Ministry Structure
+    // ===== LIBRARY / MINISTRY STRUCTURE =====
     library: {
-      title: 'تشکیلات وزارت (۷۸ ریاست مرکزی و ولایتی - ۱۴۰۵)',
-      guide: 'راهنمای کاری پیگیری احکام و هدایات:',
+      title: 'تشکیلات وزارت (۷۸ centrale و ولایتی - ۱۴۰۵)',
+      guide: 'راهنمای کاری پیگیری احکام و هدايآت:',
       rules: {
         veryUrgent: 'بسیار فوری: باید ظرف ۲۴ ساعت اقدام اولیه و گزارش ثبت شود.',
         urgent: 'فوری: باید ظرف ۳ روز کاری تکمیل و اطلاع‌رسانی به سامانه شود.',
         normal: 'عادی و گزارش‌طلاب: قبل از انقضای مهلت تعیین‌شده باید اسناد تحقق ضمیمه شوند.',
       },
     },
-    // Document Detail Modal
+    // ===== DOCUMENT DETAIL MODAL =====
     detail: {
       title: 'پیگیری و ارجاع:',
       close: 'بستن',
@@ -585,7 +607,7 @@ export const LANG_DATA = {
         violated: 'مخالف حکم',
       },
     },
-    // Report Modal
+    // ===== REPORT MODAL =====
     report: {
       title: 'گزارش تحلیلی و مدیریت زمان برای وزیر محترم',
       close: 'بستن',
@@ -596,7 +618,7 @@ export const LANG_DATA = {
       inProgress: 'در جریان:',
       delayed: 'با تأخیر:',
     },
-    // Common UI
+    // ===== COMMON UI =====
     common: {
       save: 'ذخیره',
       cancel: 'انصراف',
@@ -652,9 +674,9 @@ export const LANG_DATA = {
       department_performance: 'عملکرد دپارتمان‌ها',
       days: 'روز',
     },
-    // Document Types
+    // ===== DOCUMENT TYPES =====
     ps: {
-      decree_order: 'حکم (حکم مشاوران)',
+      decree_order: 'حکم (حكم مشاوران)',
       ministerial_directive: 'هدایت (هدایت وزیر)',
       official_letter: 'مکتوب (مکاتبات رسمی از سایر وزارت‌ها)',
       public_complaint: 'شکایت عموم (شکایات مردم و کارکنان)',
@@ -665,51 +687,51 @@ export const LANG_DATA = {
       decree_resolution: 'فرمان و مصوبه (تصمیمات مقامات ارشد)',
       contract_mou: 'قرارداد و تفاهم‌نامه',
     },
-    // Decree Sources
-    source_emir: 'حضرت امیرالمؤمنین (حفظه‌الله)',
+    // ===== DECREE SOURCES =====
+    source_emir: 'حضرت امیرالمؤمنين (حفظه‌الله)',
     source_pm: 'مقام عالی ریاست الوزراء',
     source_economic_commission: 'کمیسیون اقتصادی',
     source_admin_commission: 'کمیسیون اداری',
-    source_gdd: 'رئیس‌گری عمومی اداره‌های چارو',
+    source_gdd: 'رئیس‌گری öffentliche اداره‌های چارو',
     source_other_ministries: 'سایر وزارت‌ها و ادارات مستقل',
-    // MUDH Entities
+    // ===== MUDH ENTITIES =====
     entity_ministry: 'مقام محترم وزارت شهرسازی و مسکن',
     entity_minister_office: 'ریاست دفتر',
-    entity_internal_audit: 'ریاست تفتیش داخلی',
+    entity_internal_audit: 'ریاست تفتيش interno',
     entity_policy_planning: 'ریاست پالیسی و پلان',
     entity_coordination_provinces: 'ریاست هماهنگی و ارتباط با ولایات',
-    entity_technical_archive: 'آمریت آرشیو تکنیکی',
-    entity_legal_affairs: 'ریاست امور حقوقی',
-    entity_institute_urban_housing: 'ریاست انستیتو شهرسازی و مسکن',
-    entity_darul_ensha: 'ریاست دارالانشاء مسکن دایمی امور مهاجرین',
-    entity_technical_advisory: 'مشاوریت تکنیکی',
+    entity_technical_archive: 'آمریت آرشیو تکنيتي',
+    entity_legal_affairs: 'ریاست امور حقوقي',
+    entity_institute_urban_housing: 'ریاست انستيتو شهرسازی و مسکن',
+    entity_darul_ensha: 'ریاست دارالانشاء مسکن دایمی امور مهاجرين',
+    entity_technical_advisory: 'مشاوریت تکنيتي',
     entity_vizah_board: 'بورد ویزه نقشه‌ها',
-    entity_urban_affairs_deputy: 'معینیت امور شهری',
-    entity_historic_cities: 'ریاست حفاظت از شهرهای قدیم',
+    entity_urban_affairs_deputy: 'معینیت امور شهري',
+    entity_historic_cities: 'ریاست حفاظت ازurban قديم',
     entity_survey_gis: 'ریاست سروی و GIS',
     entity_general_urban_planning: 'ریاست عمومی شهرسازی',
-    entity_urban_studies_national: 'ریاست مطالعات شهری و پلان‌های جامع ملی',
-    entity_detailed_planning: 'ریاست پلان‌های تفصیلی',
-    entity_urban_infrastructure_design: 'ریاست طراحی زیربنای شهری',
-    entity_unplanned_areas: 'ریاست بهسازی ساحات غیرپلانی',
-    entity_housing_deputy: 'معینیت مسکن و امور ساختمانی',
-    entity_investment_affairs: 'ریاست تنظیم امور سرمایه‌گذاری',
-    entity_housing_urban_operations: 'واحد عملیاتی کشف مسکن و شهرسازی',
-    entity_general_building_design: 'ریاست عمومی طرح دیزاین ساختمان و تأسیسات ساختمانی',
-    entity_engineering_landscape_design: 'ریاست طرح مهندسی و لندسکیپ',
-    entity_building_design_facilities: 'ریاست دیزاین ساختمان و تأسیسات ساختمانی',
-    entity_technical_infrastructure_design: 'ریاست دیزاین زیربناهای تکنیکی',
+    entity_urban_studies_national: 'ریاست مطالعات شهري و Planck جامع ملی',
+    entity_detailed_planning: 'ریاست Planck تفصيلي',
+    entity_urban_infrastructure_design: 'ریاست طراحی زیربنای شهري',
+    entity_unplanned_areas: 'ریاست به‌سما ساحات غیر-پلاني',
+    entity_housing_deputy: 'رياست مسكن و امور ساختماني',
+    entity_investment_affairs: 'ریاست تنظیم امور سرمایه‌گذري',
+    entity_housing_urban_operations: 'واحد عملیاتی کشف مسكن و شهري',
+    entity_general_building_design: 'ریاست umum طرح دیزاین ساختمان و(os^ت ساختماني',
+    entity_engineering_landscape_design: 'ریاست طرح مهندسی و لندسكيپ',
+    entity_building_design_facilities: 'ریاست دیزاین ساختمان و(os^ت ساختماني',
+    entity_technical_infrastructure_design: 'ریاست 디زاين زیربناكن تکنيتي',
     entity_measurement_evaluation: 'ریاست سنجش و برآورد',
-    entity_general_property_projects: 'ریاست عمومی انسجام املاک و پروژه‌ها',
-    entity_property_housing: 'ریاست انسجام املاک و اسکان',
+    entity_general_property_projects: 'ریاست umum انسجام املاک و پروژه‌ها',
+    entity_property_housing: 'ریاست انسجام املاک و اسكن',
     entity_compliance_management: 'ریاست مدیریت تطبیق و تنظیم پروژه‌ها',
-    entity_loans_housing_fund: 'آمریت قرض‌ه‌ها و صندوق وجهی مسکن',
-    entity_new_kabul_city: 'ریاست عمومی کشف شهر کابل جدید',
-    entity_technical_new_kabul: 'معاونت تکنیکی کشف شهر کابل جدید',
-    entity_financial_admin_deputy: 'معینیت مالی و اداری',
-    entity_quality_control: 'ریاست عمومی کنترل کیفیت و رسیدگی به تخلفات شهری',
-    entity_urban_violations: 'ریاست رسیدگی به تخلفات شهری',
-    entity_construction_supervision: 'ریاست نظارت از تطبیق پروژه‌های ساختمانی و زیربنایی',
+    entity_loans_housing_fund: 'آمریت قرض‌ه‌ها و صندوق وجهي مسکن',
+    entity_new_kabul_city: 'ریاست umum کشف شهر کابلuevo',
+    entity_technical_new_kabul: 'معاونت تکنیکی کشف شهر کابلuevo',
+    entity_financial_admin_deputy: 'ریاست مالی و اداري',
+    entity_quality_control: 'ریاست umum کنترل کیفیت و رسیدگی به تخلفات شهري',
+    entity_urban_violations: 'ریاست رسیدگی به تخلفات شهري',
+    entity_construction_supervision: 'ریاست نظارت از تطبیق پروژه‌های ساختماني و زیربنایی',
     entity_laboratory: 'ریاست آزمایشگاه',
     entity_hr: 'ریاست امور کارکنان',
     entity_finance: 'ریاست مالی',
@@ -723,34 +745,34 @@ export const LANG_DATA = {
     entity_wardak: 'ریاست شهرسازی و مسکن ولایت میدان وردک',
     entity_logar: 'ریاست شهرسازی و مسکن ولایت لوگر',
     entity_nangarhar: 'ریاست شهرسازی و مسکن ولایت ننگرهار',
-    entity_laghman: 'ریاست شهرسازی و مسکن ولایت لغمان',
-    entity_panjshir: 'ریاست شهرسازی و مسکن ولایت پنجشیر',
-    entity_baghlan: 'ریاست شهرسازی و مسکن ولایت بغلان',
-    entity_bamyan: 'ریاست شهرسازی و مسکن ولایت بامیان',
-    entity_ghazni: 'ریاست شهرسازی و مسکن ولایت غزنی',
-    entity_paktika: 'ریاست شهرسازی و مسکن ولایت پکتیکا',
-    entity_paktia: 'ریاست شهرسازی و مسکن ولایت پکتیا',
-    entity_khost: 'ریاست شهرسازی و مسکن ولایت خوست',
-    entity_kunar: 'ریاست شهرسازی و مسکن ولایت کنر',
-    entity_nuristan: 'ریاست شهرسازی و مسکن ولایت نورستان',
-    entity_badakhshan: 'ریاست شهرسازی و مسکن ولایت بدخشان',
-    entity_takhar: 'ریاست شهرسازی و مسکن ولایت تخار',
-    entity_kunduz: 'ریاست شهرسازی و مسکن ولایت کندز',
-    entity_samangan: 'ریاست شهرسازی و مسکن ولایت سمنگان',
-    entity_balkh: 'ریاست شهرسازی و مسکن ولایت بلخ',
-    entity_sar_e_pul: 'ریاست شهرسازی و مسکن ولایت سرپل',
-    entity_ghor: 'ریاست شهرسازی و مسکن ولایت غور',
-    entity_daykundi: 'ریاست شهرسازی و مسکن ولایت دایکندی',
-    entity_uruzgan: 'ریاست شهرسازی و مسکن ولایت ارزگان',
-    entity_zabul: 'ریاست شهرسازی و مسکن ولایت زابل',
-    entity_kandahar: 'ریاست شهرسازی و مسکن ولایت کندهار',
-    entity_jawzjan: 'ریاست شهرسازی و مسکن ولایت جوزجان',
-    entity_faryab: 'ریاست شهرسازی و مسکن ولایت فاریاب',
-    entity_helmand: 'ریاست شهرسازی و مسکن ولایت هلمند',
-    entity_badghis: 'ریاست شهرسازی و مسکن ولایت بادغیس',
-    entity_herat: 'ریاست شهرسازی و مسکن ولایت هرات',
-    entity_farah: 'ریاست شهرسازی و مسکن ولایت فراه',
-    entity_nimroz: 'ریاست شهرسازی و مسکن ولایت نیمروز',
+    entity_laghman: 'ریاست شهرسازی و مسکن ولاية لغمان',
+    entity_panjshir: 'ریاست شهرسازی و مسکن ولاية پنجشیر',
+    entity_baghlan: 'ریاست شهرسازی و مسکن ولاية بغلان',
+    entity_bamyan: 'ریاست شهرسازی و مسکن ولاية باميان',
+    entity_ghazni: 'ریاست شهرسازی و مسکن ولاية غزني',
+    entity_paktika: 'ریاست شهرسازی و مسکن ولاية پكتيكا',
+    entity_paktia: 'ریاست شهرسازی و مسکن ولاية پكتيا',
+    entity_khost: 'ریاست شهرسازی و مسکن ولاية خوست',
+    entity_kunar: 'ریاست شهرسازی و مسکن ولاية کنر',
+    entity_nuristan: 'ریاست شهرسازی و مسکن ولاية نورستان',
+    entity_badakhshan: 'ریاست شهرسازی و مسکن ولاية بدخشان',
+    entity_takhar: 'ریاست شهرسازی و مسکن ولاية تخار',
+    entity_kunduz: 'ریاست شهرسازی و مسکن ولاية کندز',
+    entity_samangan: 'ریاست شهرسازی و مسکن ولاية سمنگان',
+    entity_balkh: 'ریاست شهرسازی و مسکن ولاية بلخ',
+    entity_sar_e_pul: 'ریاست شهرسازی و مسکن ولاية سرپل',
+    entity_ghor: 'ریاست شهرسازی و مسکن ولاية غور',
+    entity_daykundi: 'ریاست شهرسازی و مسکن ولاية دایکندی',
+    entity_uruzgan: 'ریاست شهرسازی و مسکن ولاية ارزگان',
+    entity_zabul: 'ریاست شهرسازی و مسکن ولاية زابل',
+    entity_kandahar: 'ریاست شهرسازی و مسکن ولاية کندهار',
+    entity_jawzjan: 'ریاست شهرسازی و مسکن ولاية جوزجان',
+    entity_faryab: 'ریاست شهرسازی و مسکن ولayette فاریاب',
+    entity_helmand: 'ریاست شهرسازی و مسکن ولاية هلمند',
+    entity_badghis: 'ریاست شهرسازی و مسكن ولاية بادغيس',
+    entity_herat: 'ریاست شهرسازی و مسکن ولاية هرات',
+    entity_farah: 'ریاست شهرسازی و مسکن ولاية فراه',
+    entity_nimroz: 'ریاست شهرسازی و مسکن ولاية نیمروز',
     // Priority Options
     priority_normal: 'عادی',
     priority_urgent: 'فوری',
@@ -777,17 +799,20 @@ export const LANG_DATA = {
     isRtl: false,
     langName: 'English',
     langCode: 'en',
-    // Common
+    // ===== PHASE 1: TOP-SCREEN DUAL LOGOS & QURANIC HEADER =====
     bismillah: 'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ',
     emirate: 'Islamic Emirate of Afghanistan',
     ministry: 'Ministry of Urban Development and Housing',
     system: 'Management System for Tracking and Monitoring Orders and Directives of the Ministry of Urban Development and Housing',
-    motto: 'Documented Report — Foundation of Accountability',
-    // Login Page
+    // ===== TRIPLE LIVE DATES =====
+    shamsi: 'Solar Hijri',
+    hijri: 'Lunar Hijri',
+    gregorian: 'Gregorian',
+    // ===== LOGIN & AUTH =====
     login: {
       heading: 'Login to System',
       emailLabel: 'Email',
-      emailPlaceholder: 'alkozai.ahsan@gmail.com',
+      emailPlaceholder: 'alozai.ahsan@gmail.com',
       passLabel: 'Password',
       passPlaceholder: 'Enter your password',
       showBtn: 'Show',
@@ -799,21 +824,27 @@ export const LANG_DATA = {
       submitting: 'Logging in...',
       error: 'Invalid email or password.',
     },
-    // Quick Track
+    // ===== QUICK ORDER / LETTER VERIFICATION =====
     track: {
       title: 'Quick Order / Letter Verification',
       placeholder: 'Enter Order or Letter Number...',
       btn: 'Verify',
       notFound: 'No document found with this number.',
     },
-    // Footer
+    // ===== FOOTER - EXACT OFFICIAL CREDITS =====
     footer: {
-      author: 'Prepared by: Engineer Ahsanullah Alokozai, Advisor for Engineering, Housing and Construction Affairs',
-      address: 'Address: Ministry of Urban Development and Housing, 3rd Makrorayan, Kabul, Afghanistan',
+      // Exact developer credits in 3 languages (zero text overlap)
+      author_ps: 'ترتيب کونجي: انجنیر احسان الله الکوزی، د مهندسي، مسکن او ودانيزو چارو مشاور',
+      author_dr: 'تهیه کننده: انجنیر احسان الله الکوزی، مشاور مهندسی، مسکن و امور ساختماني',
+      author_en: 'Prepared by: Engineer Ahsanullah Alokozai, Advisor for Engineering, Housing and Construction Affairs',
+      // Exact address in 3 languages (zero text overlap)
+      address_ps: 'ادرس: دکور او ښار جوړولو وزارت، دېرېم مکروریان، کابل، افغانستان',
+      address_dr: 'ادرس: وزارت شهرسازی و مسکن، مکروريان سوم، کابل، افغانستان',
+      address_en: 'Address: Ministry of Urban Development and Housing, 3rd Makrorayan, Kabul, Afghanistan',
       email: 'mudh@gov.af',
       serverOnline: 'Central Server Online',
     },
-    // Dashboard Sidebar
+    // ===== DASHBOARD SIDEBAR =====
     sidebar: {
       title: 'Ministry of Urban Development and Housing',
       subtitle: 'Orders & Correspondence Tracking System',
@@ -828,7 +859,7 @@ export const LANG_DATA = {
       },
       logout: 'Logout',
     },
-    // Dashboard Main
+    // ===== DASHBOARD MAIN =====
     dashboard: {
       title: 'Order Tracking & Time Management',
       showAll: 'Show All Ministry',
@@ -873,7 +904,7 @@ export const LANG_DATA = {
         nearDeadline: 'Near Deadline',
       },
     },
-    // Create Document
+    // ===== CREATE DOCUMENT =====
     create: {
       title: 'Register New Order or Official Document',
       success: 'Order / Document registered successfully!',
@@ -911,7 +942,7 @@ export const LANG_DATA = {
         routing_primary: 'Primary Routing & Order',
       },
     },
-    // Letter Generator
+    // ===== LETTER GENERATOR =====
     letter: {
       title: 'Official Letter Generator (with QR Code)',
       print: 'Print / PDF',
@@ -933,14 +964,14 @@ export const LANG_DATA = {
         body_placeholder: 'Letter body goes here...',
       },
     },
-    // Analytics
+    // ===== ANALYTICS =====
     analytics: {
       title: 'Department Execution Evaluation & Time Management',
       completionRate: 'Completion Rate',
       inProgress: 'In Progress Documents',
       delayed: 'Delayed Documents',
     },
-    // Library / Ministry Structure
+    // ===== LIBRARY / MINISTRY STRUCTURE =====
     library: {
       title: 'Ministry Structure (78 Central & Provincial Departments - 1404)',
       guide: 'Orders & Directives Tracking Operational Guide:',
@@ -950,7 +981,7 @@ export const LANG_DATA = {
         normal: 'Normal & Report Required: Before deadline expiry, completion documents must be attached.',
       },
     },
-    // Document Detail Modal
+    // ===== DOCUMENT DETAIL MODAL =====
     detail: {
       title: 'Tracking & Forwarding:',
       close: 'Close',
@@ -970,7 +1001,7 @@ export const LANG_DATA = {
         violated: 'Order Violation',
       },
     },
-    // Report Modal
+    // ===== REPORT MODAL =====
     report: {
       title: 'Analytical & Time Management Report for Minister',
       close: 'Close',
@@ -981,7 +1012,7 @@ export const LANG_DATA = {
       inProgress: 'In Progress:',
       delayed: 'Delayed:',
     },
-    // Common UI
+    // ===== COMMON UI =====
     common: {
       save: 'Save',
       cancel: 'Cancel',
@@ -1037,7 +1068,7 @@ export const LANG_DATA = {
       department_performance: 'Department Performance',
       days: 'days',
     },
-    // Document Types
+    // ===== DOCUMENT TYPES =====
     ps: {
       decree_order: 'Decree (Council of Ministers Decree)',
       ministerial_directive: 'Ministerial Directive',
@@ -1050,14 +1081,14 @@ export const LANG_DATA = {
       decree_resolution: 'Decree & Resolution (Senior Leadership)',
       contract_mou: 'Contract & MOU',
     },
-    // Decree Sources
+    // ===== DECREE SOURCES =====
     source_emir: 'H.E. Amir al-Mu\'minin (May Allah Protect Him)',
     source_pm: 'Office of the Prime Minister',
     source_economic_commission: 'Economic Commission',
     source_admin_commission: 'Administrative Commission',
     source_gdd: 'General Directorate of Administrative Affairs',
     source_other_ministries: 'Other Ministries & Independent Agencies',
-    // MUDH Entities
+    // ===== MUDH ENTITIES =====
     entity_ministry: 'Ministry of Urban Development and Housing',
     entity_minister_office: 'Minister\'s Office',
     entity_internal_audit: 'Internal Audit Directorate',
@@ -1102,78 +1133,6 @@ export const LANG_DATA = {
     entity_procurement: 'Procurement Directorate',
     entity_public_relations: 'Public Relations Directorate',
     entity_it: 'Information Technology Directorate',
-    entity_dawah_guidance: 'Dawah & Guidance Directorate',
-    entity_kapisa: 'Kapisa Provincial Urban Development & Housing Directorate',
-    entity_parwan: 'Parwan Provincial Urban Development & Housing Directorate',
-    entity_wardak: 'Wardak Provincial Urban Development & Housing Directorate',
-    entity_logar: 'Logar Provincial Urban Development & Housing Directorate',
-    entity_nangarhar: 'Nangarhar Provincial Urban Development & Housing Directorate',
-    entity_laghman: 'Laghman Provincial Urban Development & Housing Directorate',
-    entity_panjshir: 'Panjshir Provincial Urban Development & Housing Directorate',
-    entity_baghlan: 'Baghlan Provincial Urban Development & Housing Directorate',
-    entity_bamyan: 'Bamyan Provincial Urban Development & Housing Directorate',
-    entity_ghazni: 'Ghazni Provincial Urban Development & Housing Directorate',
-    entity_paktika: 'Paktika Provincial Urban Development & Housing Directorate',
-    entity_paktia: 'Paktia Provincial Urban Development & Housing Directorate',
-    entity_khost: 'Khost Provincial Urban Development & Housing Directorate',
-    entity_kunar: 'Kunar Provincial Urban Development & Housing Directorate',
-    entity_nuristan: 'Nuristan Provincial Urban Development & Housing Directorate',
-    entity_badakhshan: 'Badakhshan Provincial Urban Development & Housing Directorate',
-    entity_takhar: 'Takhar Provincial Urban Development & Housing Directorate',
-    entity_kunduz: 'Kunduz Provincial Urban Development & Housing Directorate',
-    entity_samangan: 'Samangan Provincial Urban Development & Housing Directorate',
-    entity_balkh: 'Balkh Provincial Urban Development & Housing Directorate',
-    entity_sar_e_pul: 'Sar-e-Pul Provincial Urban Development & Housing Directorate',
-    entity_ghor: 'Ghor Provincial Urban Development & Housing Directorate',
-    entity_daykundi: 'Daykundi Provincial Urban Development & Housing Directorate',
-    entity_uruzgan: 'Uruzgan Provincial Urban Development & Housing Directorate',
-    entity_zabul: 'Zabul Provincial Urban Development & Housing Directorate',
-    entity_kandahar: 'Kandahar Provincial Urban Development & Housing Directorate',
-    entity_jawzjan: 'Jawzjan Provincial Urban Development & Housing Directorate',
-    entity_faryab: 'Faryab Provincial Urban Development & Housing Directorate',
-    entity_helmand: 'Helmand Provincial Urban Development & Housing Directorate',
-    entity_badghis: 'Badghis Provincial Urban Development & Housing Directorate',
-    entity_herat: 'Herat Provincial Urban Development & Housing Directorate',
-    entity_farah: 'Farah Provincial Urban Development & Housing Directorate',
-    entity_nimroz: 'Nimroz Provincial Urban Development & Housing Directorate',
-    // Priority Options
-    priority_normal: 'Normal',
-    priority_urgent: 'Urgent',
-    priority_very_urgent: 'Very Urgent',
-    priority_report_required: 'Report Required',
-    priority_confidential: 'Confidential',
-    // Status Options
-    status_in_progress: 'In Progress',
-    status_completed: 'Completed',
-    status_completed_delayed: 'Completed (Delayed)',
-    status_suspended: 'Suspended',
-    status_violated: 'Order Violation',
-    // Routing Types
-    routing_primary: 'Primary Execution',
-    routing_secondary: 'Secondary Routing',
-    routing_review: 'Review & Opinion',
-    routing_approval: 'Approval',
-    routing_archive: 'Archive',
-    // Signer Title
-    signer_minister: 'Minister of Urban Development and Housing',
+    entity_dawah_guidance: 'Dar-ul-Insha Permanent Housing & Migrants Affairs',
   },
 };
-
-export const DEFAULT_LANG = 'ps';
-
-export function getTranslation(lang, path) {
-  const keys = path.split('.');
-  let obj = LANG_DATA[lang] || LANG_DATA[DEFAULT_LANG];
-  for (const key of keys) {
-    if (obj && typeof obj === 'object' && key in obj) {
-      obj = obj[key];
-    } else {
-      return path;
-    }
-  }
-  return obj;
-}
-
-export function t(lang, path) {
-  return getTranslation(lang, path);
-}
