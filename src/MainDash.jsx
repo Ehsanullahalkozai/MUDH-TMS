@@ -586,7 +586,15 @@ export default function Dashboard({ user, profile, onLogout, lang, setLang, t })
               >
                 <LayoutDashboard className="w-6 h-6" />
               </button>
-              <h1 className="text-xl sm:text-2xl font-bold text-[#0F192F] hidden sm:block">{t.dashboard.title}</h1>
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full border border-[#C8A24A] overflow-hidden flex-shrink-0">
+                  <img src={mudhLogo} alt="MUDH" className="w-full h-full object-cover" />
+                </div>
+                <div className="w-8 h-8 rounded-full border border-[#C8A24A] overflow-hidden flex-shrink-0">
+                  <img src={ieaLogo} alt="IEA" className="w-full h-full object-cover" />
+                </div>
+                <h1 className="text-xl sm:text-2xl font-bold text-[#0F192F] hidden sm:block">{t.dashboard.title}</h1>
+              </div>
             </div>
             <div className="flex items-center gap-4">
               <LangSwitcher />
