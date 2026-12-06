@@ -181,10 +181,10 @@ export default function App() {
             <div className="text-center space-y-6">
               <div className="flex justify-center gap-6">
                 <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-[#C8A24A] bg-white p-2 overflow-hidden flex-shrink-0">
-                  <img src="https://githubusercontent.com" alt="MUDH" className="w-full h-full object-contain" />
+                  <img src={mudhLogo} alt="MUDH" className="w-full h-full object-contain" />
                 </div>
                 <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-[#C8A24A] bg-white p-2 overflow-hidden flex-shrink-0">
-                  <img src="https://githubusercontent.com" alt="IEA" className="w-full h-full object-contain" />
+                  <img src={ieaLogo} alt="IEA" className="w-full h-full object-contain" />
                 </div>
               </div>
 
