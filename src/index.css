@@ -1,13 +1,23 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap');
+/* ==========================================================================
+   MUDH-TMS Phase 1 Admin Upgrade - CSS with 3-Language Support & RTL/LTR
+   ========================================================================== */
+
+/* ===== GOOGLE FONTS: Amiri (Quranic) & Scheherazade New + Plus Jakarta Sans ===== */
+@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;500;600;700;800&family=Scheherazade+New:wght@400;500;600;700&display=swap');
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+/* ===== ROOT VARIABLES & BASE STYLES ===== */
+:root {
+  --primary-gold: #C8A24A;
+  --navy: #0F172A;
+  --light-gray: #F8FAFC;
+  --muted-gray: #94A3B8;
+  --border-gray: #CBD5E1;
 }
 
 html {
@@ -24,14 +34,22 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Nastaliq font for RTL languages */
+/* ===== NASTALIQ FONT FOR RTL LANGUAGES ===== */
 .nastaliq {
-  font-family: 'Noto Nastaliq Urdu', 'IranNastaliq', 'Jameel Noori Nastaleeq', Tahoma, serif !important;
+  font-family: 'Noto Nastaliq Urdu', 'Scheherazade New', 'Amiri', 'IranNastaliq', 'Jameel Noori Nastaleeq', Tahoma, serif !important;
   line-height: 2.2 !important;
   font-feature-settings: "liga" 1, "calt" 1;
 }
 
-/* Custom component classes */
+/* ===== QURANIC FONT FALLBACK ===== */
+.quranic {
+  font-family: 'Amiri', 'Scheherazade New', 'Noto Nastaliq Urdu', Tahoma, serif;
+  font-size: 1.2em;
+}
+
+/* ===== CUSTOM COMPONENT CLASSES ===== */
+
+/* Pill gold style */
 .pill-gold {
   background: #FFFFFF;
   border: 1.5px solid #C8A24A;
@@ -44,6 +62,7 @@ body {
   box-shadow: 0 4px 16px rgba(200, 162, 74, 0.2);
 }
 
+/* Card gold style */
 .card-gold {
   background: #FFFFFF;
   border: 1.5px solid #C8A24A;
@@ -56,6 +75,7 @@ body {
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1);
 }
 
+/* Navy button */
 .btn-navy {
   background-color: #0F172A !important;
   color: #FFFFFF !important;
@@ -87,6 +107,7 @@ body {
   cursor: not-allowed;
 }
 
+/* Input box */
 .input-box {
   background: #F8FAFC !important;
   border: 1.5px solid #CBD5E1 !important;
@@ -108,54 +129,76 @@ body {
   color: #94A3B8;
 }
 
-/* Date/Time badges grid */
+/* ===== DATE/TIME BADGES GRID ===== */
+
+/* Grid container for triple dates */
 .grid-dates {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
   width: 100%;
-  max-width: 480px;
-  margin: 14px auto;
+  max-width: 540px;
+  margin: 16px auto;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 768px) {
+  .grid-dates {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
   .grid-dates {
     grid-template-columns: repeat(4, 1fr);
   }
 }
 
+/* Individual date badge - sleek glass card */
 .date-badge {
   background: #FFFFFF;
   border: 1.5px solid #C8A24A;
   border-radius: 14px;
-  padding: 12px 8px;
+  padding: 16px 12px;
   text-align: center;
   font-weight: 700;
-  font-size: 13px;
-  min-height: 60px;
+  font-size: 14px;
+  min-height: 64px;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  transition: all 0.2s ease;
 }
 
+.date-badge:hover {
+  box-shadow: 0 4px 12px rgba(200, 162, 74, 0.15);
+}
+
+/* Digital clock badge */
 .time-badge {
   background: #0F172A;
   border: 1.5px solid #C8A24A;
   border-radius: 14px;
-  padding: 12px 8px;
+  padding: 16px 12px;
   text-align: center;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 14px;
   color: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 60px;
+  gap: 8px;
+  min-height: 64px;
   flex-direction: column;
+  transition: all 0.2s ease;
 }
 
-/* Layout containers */
+.time-badge:hover {
+  background: #1e293b;
+  box-shadow: 0 4px 12px rgba(200, 162, 74, 0.2);
+}
+
+/* ===== LAYOUT CONTAINERS ===== */
+
 .desktop-wrapper {
   width: 100%;
   max-width: 1180px;
@@ -183,7 +226,7 @@ body {
   }
 }
 
-/* Main content container for dashboard */
+/* Main content container */
 .main-container {
   width: 100%;
   max-width: 1400px;
@@ -210,7 +253,7 @@ body {
   }
 }
 
-/* RTL Support */
+/* ===== RTL SUPPORT ===== */
 [dir="rtl"] {
   direction: rtl;
   text-align: right;
@@ -221,7 +264,7 @@ body {
 }
 
 [dir="rtl"] .grid-dates {
-  direction: ltr;
+  direction: ltr; /* Keep date numbers LTR within RTL layout */
 }
 
 [dir="rtl"] .input-box {
@@ -229,7 +272,7 @@ body {
 }
 
 [dir="rtl"] .time-badge {
-  flex-direction: column;
+  flex-direction: row; /* Clock hand direction in RTL */
 }
 
 /* Fix for flex direction in RTL */
@@ -241,7 +284,7 @@ body {
   --tw-space-x-reverse: 1;
 }
 
-/* Scrollbar styling */
+/* ===== SCROLLBAR STYLING ===== */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -272,7 +315,7 @@ body {
   scrollbar-color: #C8A24A #F1F5F9;
 }
 
-/* Focus styles */
+/* ===== FOCUS STYLES ===== */
 input:focus,
 select:focus,
 textarea:focus,
@@ -292,56 +335,30 @@ a:focus:not(:focus-visible) {
   outline-offset: 2px;
 }
 
-/* Animations */
+/* ===== ANIMATIONS ===== */
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes slideInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
 }
 
 @keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .animate-fade-in {
@@ -364,64 +381,7 @@ a:focus:not(:focus-visible) {
   animation: spin 1s linear infinite;
 }
 
-/* Staggered animation for lists */
-.stagger-1 { animation-delay: 0.05s; }
-.stagger-2 { animation-delay: 0.1s; }
-.stagger-3 { animation-delay: 0.15s; }
-.stagger-4 { animation-delay: 0.2s; }
-.stagger-5 { animation-delay: 0.25s; }
-.stagger-6 { animation-delay: 0.3s; }
-
-/* Print styles */
-@media print {
-  .no-print {
-    display: none !important;
-  }
-
-  .print-only {
-    display: block !important;
-  }
-
-  body {
-    background: white;
-    color: black;
-  }
-
-  .card-gold,
-  .pill-gold {
-    box-shadow: none;
-    border-color: #000;
-  }
-
-  .btn-navy {
-    background: #000 !important;
-    color: #fff !important;
-    border-color: #000 !important;
-  }
-
-  aside,
-  header,
-  footer,
-  button,
-  .fixed {
-    display: none !important;
-  }
-
-  main {
-    padding: 0 !important;
-  }
-
-  .letter-preview {
-    page-break-inside: avoid;
-  }
-
-  @page {
-    margin: 2cm;
-    size: A4;
-  }
-}
-
-/* Responsive utilities */
+/* ===== RESPONSIVE UTILITIES ===== */
 .container-responsive {
   width: 100%;
   max-width: 1280px;
@@ -450,7 +410,7 @@ a:focus:not(:focus-visible) {
   }
 }
 
-/* Mobile-first responsive spacing */
+/* ===== MOBILE-FIRST RESPONSIVE SPACING ===== */
 .space-y-responsive > * + * {
   margin-top: 1rem;
 }
@@ -467,7 +427,7 @@ a:focus:not(:focus-visible) {
   }
 }
 
-/* Table responsive */
+/* ===== TABLE RESPONSIVE ===== */
 .table-responsive {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -478,7 +438,7 @@ a:focus:not(:focus-visible) {
   white-space: nowrap;
 }
 
-/* Form responsive */
+/* ===== FORM GRID RESPONSIVE ===== */
 .form-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -499,7 +459,7 @@ a:focus:not(:focus-visible) {
   }
 }
 
-/* Card grid responsive */
+/* ===== CARD GRID RESPONSIVE ===== */
 .card-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -536,7 +496,7 @@ a:focus:not(:focus-visible) {
   }
 }
 
-/* Modal responsive */
+/* ===== MODAL RESPONSIVE ===== */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -573,7 +533,7 @@ a:focus:not(:focus-visible) {
   }
 }
 
-/* Button group responsive */
+/* ===== BUTTON GROUP RESPONSIVE ===== */
 .btn-group {
   display: flex;
   flex-direction: column;
@@ -599,7 +559,7 @@ a:focus:not(:focus-visible) {
   }
 }
 
-/* Select dropdown styling */
+/* ===== SELECT DROPDOWN STYLING ===== */
 select.input-box {
   appearance: none;
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
@@ -615,7 +575,7 @@ select.input-box {
   padding-left: 2.5rem;
 }
 
-/* File input styling */
+/* ===== FILE INPUT STYLING ===== */
 input[type="file"].input-box {
   padding: 0.75rem;
 }
@@ -641,7 +601,7 @@ input[type="file"].input-box::file-selector-button:hover {
   background: #112240;
 }
 
-/* Checkbox/Radio styling */
+/* ===== CHECKBOX/RADIO STYLING ===== */
 input[type="checkbox"],
 input[type="radio"] {
   width: 1.25rem;
@@ -657,7 +617,7 @@ input[type="radio"]:focus {
   outline-offset: 2px;
 }
 
-/* Text truncation utilities */
+/* ===== TEXT TRUNCATION UTILITIES ===== */
 .truncate-1 {
   display: -webkit-box;
   -webkit-line-clamp: 1;
@@ -679,7 +639,7 @@ input[type="radio"]:focus {
   overflow: hidden;
 }
 
-/* High contrast mode support */
+/* ===== HIGH CONTRAST MODE ===== */
 @media (prefers-contrast: high) {
   .pill-gold,
   .card-gold,
@@ -693,7 +653,7 @@ input[type="radio"]:focus {
   }
 }
 
-/* Reduced motion support */
+/* ===== REDUCED MOTION ===== */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -705,7 +665,7 @@ input[type="radio"]:focus {
   }
 }
 
-/* Touch target minimum size */
+/* ===== TOUCH TARGET MINIMUM ===== */
 button,
 a,
 input[type="checkbox"],
@@ -716,7 +676,7 @@ select,
   min-width: 44px;
 }
 
-/* Skip link for accessibility */
+/* ===== SKIP LINK ===== */
 .skip-link {
   position: absolute;
   top: -40px;
@@ -740,7 +700,7 @@ select,
   border-radius: 0 0 0 8px;
 }
 
-/* Language switcher specific styles */
+/* ===== LANGUAGE SWITCHER ===== */
 .language-switcher {
   display: inline-flex;
   align-items: center;
@@ -780,7 +740,7 @@ select,
   padding: 0 4px;
 }
 
-/* QR Code container */
+/* ===== QR CODE CONTAINER ===== */
 .qr-container {
   display: flex;
   justify-content: center;
@@ -793,7 +753,7 @@ select,
   height: auto;
 }
 
-/* Loading skeleton */
+/* ===== LOADING SKELETON ===== */
 .skeleton {
   background: linear-gradient(90deg, #F1F5F9 25%, #E2E8F0 50%, #F1F5F9 75%);
   background-size: 200% 100%;
@@ -802,15 +762,11 @@ select,
 }
 
 @keyframes shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
-/* Badge styles */
+/* ===== BADGE STYLES ===== */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -832,7 +788,7 @@ select,
   font-size: 13px;
 }
 
-/* Avatar */
+/* ===== AVATAR ===== */
 .avatar {
   width: 40px;
   height: 40px;
@@ -851,7 +807,7 @@ select,
   height: 56px;
 }
 
-/* Divider */
+/* ===== DIVIDER ===== */
 .divider {
   display: flex;
   align-items: center;
@@ -869,7 +825,7 @@ select,
   background: #E2E8F0;
 }
 
-/* Tooltip */
+/* ===== TOOLTIP ===== */
 .tooltip {
   position: relative;
 }
@@ -926,7 +882,7 @@ select,
   transform: translateX(50%);
 }
 
-/* Status indicator */
+/* ===== STATUS INDICATOR ===== */
 .status-indicator {
   display: inline-flex;
   align-items: center;
@@ -956,7 +912,7 @@ select,
   background: #F59E0B;
 }
 
-/* Footer fix for mobile */
+/* ===== FOOTER FIX FOR MOBILE ===== */
 .footer-content {
   display: flex;
   flex-direction: column;
@@ -977,7 +933,7 @@ select,
   word-break: break-all;
 }
 
-/* Header responsive */
+/* ===== HEADER RESPONSIVE ===== */
 .header-content {
   display: flex;
   flex-direction: column;
@@ -992,7 +948,7 @@ select,
   }
 }
 
-/* Ensure proper text alignment in RTL */
+/* ===== RTL TEXT ALIGNMENT FIXES ===== */
 [dir="rtl"] .text-left {
   text-align: right;
 }
@@ -1011,31 +967,32 @@ select,
   margin-left: auto;
 }
 
-/* Fix for flex gap in older browsers */
+/* ===== FLEX GAP FIX ===== */
 .fix-flex-gap {
   display: flex;
   flex-wrap: wrap;
 }
 
-.fix-flex-gap > * {
+.flex-gap > * {
   margin-right: 0.5rem;
   margin-bottom: 0.5rem;
 }
 
-.fix-flex-gap > *:last-child {
+.flex-gap > *:last-child {
   margin-right: 0;
 }
 
-[dir="rtl"] .fix-flex-gap > * {
+[dir="rtl"] .flex-gap > * {
   margin-right: 0;
   margin-left: 0.5rem;
 }
 
-[dir="rtl"] .fix-flex-gap > *:last-child {
+[dir="rtl"] .flex-gap > *:last-child {
   margin-left: 0;
 }
 
-/* Large screen / projector optimizations */
+/* ===== PROJECTOR & 4K DISPLAY OPTIMIZATION ===== */
+
 @media (min-width: 1920px) {
   :root {
     --base-font-size: 18px;
@@ -1070,7 +1027,7 @@ select,
   }
 }
 
-/* 4K display optimizations */
+/* ===== 4K DISPLAY ===== */
 @media (min-width: 2560px) {
   :root {
     --base-font-size: 20px;
@@ -1085,7 +1042,7 @@ select,
   }
 }
 
-/* Landscape mobile fix */
+/* ===== LANDSCAPE MOBILE FIX ===== */
 @media (max-height: 500px) and (orientation: landscape) {
   .desktop-wrapper {
     padding: 12px 16px;
@@ -1114,7 +1071,7 @@ select,
   }
 }
 
-/* Utility for hiding scrollbar but keeping scroll */
+/* ===== UTILITY: HIDE SCROLLBAR ===== */
 .hide-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -1124,7 +1081,7 @@ select,
   display: none;
 }
 
-/* Selection colors */
+/* ===== SELECTION COLORS ===== */
 ::selection {
   background: #C8A24A;
   color: #0F172A;
