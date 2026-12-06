@@ -76,15 +76,17 @@ function LanguageSwitcher({ currentLang, onChange, className = '' }) {
   );
 }
 
-// ===== DUAL LOGO BADGES COMPONENT =====
+// ===== DUAL LOGO BADGES COMPONENT (Top-Left & Top-Right Corners) =====
 function DualLogos({ dir }) {
   return (
-    <div className="flex items-center justify-center gap-3 w-full mb-3 flex-col sm:flex-row">
-      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border-2 border-[#C8A24A] flex items-center justify-center flex-shrink-0">
-        <img src="/MUDH LOG.jpg" alt="MUDH Logo" className="w-full h-full object-cover" />
+    <div className="relative w-full mb-3 flex-col sm:flex-row">
+      {/* Top-Left Logo */}
+      <div className="logo-corner tl">
+        <img src="/MUDH LOG.jpg" alt="MUDH Logo" />
       </div>
-      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border-2 border-[#C8A24A] flex items-center justify-center flex-shrink-0">
-        <img src="/EMART LOGO.jpg" alt="IEA Logo" className="w-full h-full object-cover" />
+      {/* Top-Right Logo */}
+      <div className="logo-corner tr">
+        <img src="/EMART LOGO.jpg" alt="IEA Logo" />
       </div>
     </div>
   );
