@@ -68,10 +68,71 @@ export const LANG_DATA = {
         analytics: 'د ریاستونو ارزونه او انحراف',
         report: 'د وزیر propietor ګزارش (PDF)',
         library: 'تشكيل (۷۸ ریاستونه) او رهنما',
+      // ===== PHASE 2: PROJECT & TIME MANAGEMENT, AUDIT TRAIL, SLA ESCALATION =====
+      // PMBOK & PRINCE2 Stage-Gate Progress
+      project: {
+        title: ' projekي اوoxali او فضا دي Raeh',
+        stage_gate: 'Stage-Gate Progress Tracking',
+        stages: {
+          registered: 'Registered',
+          assigned: 'Assigned',
+          technical_review: 'Technical Review',
+          in_execution: 'In Execution',
+          completed_archived: 'Completed & Archived'
+        },
+        progress_label: 'Progress:',
+        bottleneck_detection: 'Bottleneck Detection',
+        bottleneck_delay: 'Delayed Days:',
+        delaying_directorates: 'Delaying Directorates:'
       },
-      logout: 'وتل (Logout)',
-    },
-    // ===== DASHBOARD MAIN =====
+      // Electronic Records & Chain of Custody (ISO 15489 & MoReq2010)
+      records: {
+        title: 'Electronic Records & Chain of Custody',
+        audit_trail: 'Routing & Chain of Custody Audit Trail',
+        routing_types: {
+          execution: 'جهت اجرائات',
+          information: 'جهت معلومات',
+          opinion: 'جهت اظهار نظر',
+          signature: 'جهت امضاء'
+        },
+        timestamp: 'Timestamp:',
+        officer_remarks: 'Officer Remarks:',
+        attachment_verification: 'Attachment Verification:',
+        quick_forward: 'Quick Forward / Re-Assign',
+        mandatory_deadline: 'Mandatory Deadline Assignment:',
+        delay_root_cause: 'Delay Root-Cause Analysis:',
+        budget_delay: 'Budget Delay',
+        technical_survey: 'Technical Survey Pending',
+        external_coordination: 'External Agency Coordination',
+        incomplete_docs: 'Incomplete Documents',
+        admin_bottleneck: 'Administrative Bottleneck'
+      },
+      // Quality & SLA Traffic-Light Escalation (ISO 9001 & SLA)
+      sla: {
+        title: 'Quality & SLA Traffic-Light Escalation',
+        remaining_time: 'Remaining Time:',
+        green: 'On Schedule (>48h remaining)',
+        amber: 'Approaching Deadline (<48h warning)',
+        red: 'Overdue / Delayed (Deadline passed)',
+        delay_analysis: 'Delay Root-Cause Analysis Required:',
+        delay_dropdown: 'Delay Root-Cause:',
+        cause_budget: 'Budget Delay',
+        cause_technical: 'Technical Survey Pending',
+        cause_external: 'External Agency Coordination',
+        cause_incomplete: 'Incomplete Documents',
+        cause_admin: 'Administrative Bottleneck'
+      },
+      // 78 Directorates Accountability & Performance Scorecard
+      scorecard: {
+        title: '78 Directorates Accountability & Performance Scorecard',
+        assigned: 'Assigned',
+        completed_on_time: 'Completed On-Time',
+        in_progress: 'In-Progress',
+        overdue: 'Overdue',
+        top_delay_reason: 'Top Delay Reason:',
+        efficiency_percent: 'Efficiency %:'
+      },
+      // ===== DASHBOARD MAIN =====
     dashboard: {
       title: 'د احکامو تعقیب او د وخت مدیریت',
       showAll: 'ټول وزارت ښودل',
