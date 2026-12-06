@@ -14,7 +14,7 @@ export const LANG_DATA = {
     // Official 3-language titles
     emirate: 'د افغانستان اسلامي امارت',
     ministry: 'د کور او ښار جوړولو وزارت',
-    system: 'د وزارت مقام د احکامو د تعقیب سیستم',
+    system: 'د احکامو او سندو د تعقیب او مدیریت سیستم (MUDH)',
     // ===== TRIPLE LIVE DATES (pure numbers, no suffixes) =====
     // Solar Hijri / Lunar Hijri / Gregorian format labels
     shamsi: 'شمسی',
