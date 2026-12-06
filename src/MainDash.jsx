@@ -17,6 +17,49 @@ import {
   ChevronRight, Calendar, LayoutList
 } from 'lucide-react';
 
+// ===== PMBOK & PRINCE2 Stage-Gate Progress Tracking =====
+const STAGE_GATE_STAGES = [
+  { key: 'registered', label: t.project.stages.registered, from: '-', to: t.project.stages.assigned, color: 'bg-blue-500' },
+  { key: 'assigned', label: t.project.stages.assigned, from: t.project.stages.registered, to: t.project.stages.technical_review, color: 'bg-emerald-500' },
+  { key: 'technical_review', label: t.project.stages.technical_review, from: t.project.stages.assigned, to: t.project.stages.in_execution, color: 'bg-amber-500' },
+  { key: 'in_execution', label: t.project.stages.in_execution, from: t.project.stages.technical_review, to: t.project.stages.completed_archived, color: 'bg-green-500' },
+  { key: 'completed_archived', label: t.project.stages.completed_archived, from: t.project.stages.in_execution, to: '-', color: 'bg-purple-600' }
+];
+
+function StageGateProgress({ stageKey, t }) {
+  const currentStage = STAGE_GATE_STAGES.find(s => s.key === stageKey) || STAGE_GATE_STAGES[0];
+  const currentIndex = STAGE_GATE_STAGES.findIndex(s => s.key === stageKey);
+  const totalStages = STAGE_GATE_STAGES.length;
+  const progressPercent = ((currentIndex + 1) / totalStages) * 100;
+
+  return (
+    <div className="bg-white rounded-xl p-4 shadow mb-4">
+      <h3 className="text-sm font-bold text-[#0A192F] mb-3">{t.project.stage_gate}</h3>
+      <div className="space-y-2">
+        {STAGE_GATE_STAGES.map((stage, idx) => {
+          const isCurrent = idx <= (currentIndex || 0);
+          const isCompleted = stage.key === (stageKey || 'registered');
+          return (
+            <div key={stage.key} className="flex items-center gap-2 rtl:text-right">
+              <span className={`w-8 text-xs font-medium ${isCurrent ? 'text-[#0A192F]' : 'text-gray-400'}`}>
+                {stage.label}
+              </span>
+              <div className={`flex-1 h-2 rounded-full ${isCurrent ? 'bg-[#C8A24A]' : 'bg-gray-200'}`} />
+              <span className={`w-6 text-xs font-bold ${isCompleted ? 'text-[#C8A24A]' : 'text-gray-300'}`}>
+                {t(stage.key)}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <div className="h-2 rounded-full bg-gray-200 overflow-hidden mb-2">
+        <div className={`h-full bg-gradient-to-r from-[#C8A24A] to-[#FFD700] transition-width ${progressPercent > 0 ? 'width:' + progressPercent + '%' : 'width:0%'}`} />
+      </div>
+      <p className="text-xs text-gray-500 rtl:text-right">{Math.round(progressPercent)}% {t.project.progress_label}</p>
+    </div>
+  );
+}
+
 const DOC_TYPES = [
   'ps.decree_order',
   'ps.ministerial_directive',
