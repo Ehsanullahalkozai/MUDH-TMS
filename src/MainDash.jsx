@@ -847,19 +847,29 @@ export default function Dashboard({ user, profile, onLogout, lang, setLang, t })
 
               <div className="border-2 border-gray-800 p-8 rounded-lg bg-white space-y-6 mt-4 print:hidden">
                 <div className="flex justify-between items-center border-b-2 border-black pb-4">
-                  <div className="text-right rtl:text-right text-xs space-y-1">
-                    <p className="font-bold">{t.letter.preview.header}</p>
-                    <p className="font-bold">{t.letter.preview.ministry}</p>
-                    <p>{t.letter.preview.office}</p>
+                  <div className="flex items-center gap-2 text-right rtl:text-right text-xs space-y-1">
+                    <div className="w-10 h-10 rounded-full border border-[#C8A24A] overflow-hidden flex-shrink-0">
+                      <img src={mudhLogo} alt="MUDH" className="w-full h-full object-cover" />
+                    </div>
+                    <div>
+                      <p className="font-bold">{t.letter.preview.header}</p>
+                      <p className="font-bold">{t.letter.preview.ministry}</p>
+                      <p>{t.letter.preview.office}</p>
+                    </div>
                   </div>
                   <div className="text-center">
                     <ShieldCheck className="w-10 h-10 mx-auto text-[#0A192F]" />
                     <p className="text-xs font-bold mt-1 nastaliq">{t.bismillah}</p>
                   </div>
-                  <div className="text-left rtl:text-left text-xs space-y-1">
-                    <p>{t.letter.fields.letterNo}: {letterDraft.letterNo || '---'}</p>
-                    <p>{t.letter.fields.letterDate}: {letterDraft.letterDate}</p>
-                    <QRCodeSVG value={`MUDH-LETTER-${letterDraft.letterNo || 'DRAFT'}`} size={48} />
+                  <div className="flex items-center gap-2 text-left rtl:text-left text-xs space-y-1">
+                    <div>
+                      <p>{t.letter.fields.letterNo}: {letterDraft.letterNo || '---'}</p>
+                      <p>{t.letter.fields.letterDate}: {letterDraft.letterDate}</p>
+                      <QRCodeSVG value={`MUDH-LETTER-${letterDraft.letterNo || 'DRAFT'}`} size={48} />
+                    </div>
+                    <div className="w-10 h-10 rounded-full border border-[#C8A24A] overflow-hidden flex-shrink-0">
+                      <img src={ieaLogo} alt="IEA" className="w-full h-full object-cover" />
+                    </div>
                   </div>
                 </div>
                 <div className="space-y-4 text-sm leading-7">
