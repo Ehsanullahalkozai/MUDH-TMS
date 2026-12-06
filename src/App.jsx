@@ -195,39 +195,32 @@ function VerificationQRCode() {
   );
 }
 
-// ===== OFFICIAL FOOTER COMPONENT =====
+// ===== OFFICIAL FOOTER COMPONENT (Clean - No Server Status Line) =====
 function OfficialFooter({ t }) {
   return (
-    <footer className="w-full py-6 px-4 sm:px-6 lg:px-8 border-t border-[#C8A24A]/30 bg-white">
-      <div className="max-w-7xl mx-auto text-center space-y-2">
-        {/* Developer Credit - 3 languages, preserved exactly, zero overlap */}
-        <div className="flex flex-col sm:flex-row justify-center gap-2 mb-3">
-          <p className={`${t.isRtl ? 'nastaliq' : ''} text-sm sm:text-base font-medium text-[#0F172A]}`}>
-            {t.footer.author_ps}
-          </p>
-          <p className={`${t.isRtl ? 'nastaliq' : ''} text-sm sm:text-base font-medium text-[#0F172A]}`}>
-            {t.footer.author_dr}
-          </p>
-          <p className={`${t.isRtl ? 'nastaliq' : ''} text-sm sm:text-base font-medium text-[#0F172A]}`}>
-            {t.footer.author_en}
-          </p>
+    <footer className="clean-footer">
+      <div className="max-w-7xl mx-auto px-4 py-2">
+        {/* Developer Credit in 3 languages */}
+        <div className="developer-credit">
+          <span>{t.footer.author_ps}</span>
+          <span>{t.footer.author_dr}</span>
+          <span>{t.footer.author_en}</span>
         </div>
-
-        {/* Official Address - 3 languages, zero text overlap */}
-        <p className={`${t.isRtl ? 'nastaliq' : ''} text-xs sm:text-sm text-[#64748B]`}>
-          {t.footer.address_ps} {' '}
-          <span className="hidden sm:inline">|</span>
-          <br className="sm:hidden" />
-          {t.footer.address_dr} {' '}
-          <span className="hidden sm:inline">|</span>
-          <br className="sm:hidden" />
-          {t.footer.address_en}
+        
+        {/* Divider */}
+        <div className="divider" />
+        
+        {/* Official Address in 3 languages */}
+        <p className="address-line">
+          <span>{t.footer.address_ps}</span>
+          <span>{t.footer.address_dr}</span>
+          <span>{t.footer.address_en}</span>
         </p>
-
-        <div className="inline-flex items-center gap-1.5 text-xs text-emerald-700 font-medium">
-          <CheckCircle2 size={13} />
-          <span className={`${t.isRtl ? 'nastaliq' : ''}`}>{t.footer.serverOnline}</span>
-        </div>
+        
+        {/* Email contact */}
+        <p className="mudh-email">
+          <a href="mailto:mudh@gov.af">mudh@gov.af</a>
+        </p>
       </div>
     </footer>
   );
