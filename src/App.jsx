@@ -461,8 +461,11 @@ export default function App() {
                     </button>
                   </form>
 
-                  {/* ===== QUICK ORDER / LETTER VERIFICATION CARD ===== */}
-                  <section className="card-gold mt-6 p-5 sm:p-6">
+                  {/*
+  COMPLETELY DELETED per QA audit: Quick Order/Letter Verification section
+  Replaced with square ISO QR code card below login card
+*/}
+                  <div className="square-qr-code mt-4">
                     <div className="flex items-center gap-2 mb-3 font-medium text-sm">
                       <ShieldCheck size={18} className="text-[#C8A24A]" /><span className={`${t.isRtl ? 'nastaliq' : ''}`}>{t.track.title}</span>
                     </div>
