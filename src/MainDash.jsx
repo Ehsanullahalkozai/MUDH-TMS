@@ -1406,15 +1406,12 @@ export default function Dashboard({ user, profile, onLogout, lang, setLang, t })
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={(e) => { if (e.target === e.currentTarget) setShowReportModal(false); }}>
           <div className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center border-b pb-3">
-              <div className="flex items-center justify-between w-full">
-              <div className="w-8 h-8 rounded-full border border-[#C8A24A] overflow-hidden flex-shrink-0">
-                <img src={mudhLogo} alt="MUDH" className="w-full h-full object-cover" />
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full border border-[#C8A24A] overflow-hidden flex-shrink-0">
+                  <img src={mudhLogo} alt="MUDH" className="w-full h-full object-cover" />
+                </div>
+                <h3 className="text-lg font-bold text-[#0A192F]">{t.report.title}</h3>
               </div>
-              <h3 className="text-lg font-bold text-[#0A192F] text-center">{t.report.title}</h3>
-              <div className="w-8 h-8 rounded-full border border-[#C8A24A] overflow-hidden flex-shrink-0">
-                <img src={ieaLogo} alt="IEA" className="w-full h-full object-cover" />
-              </div>
-            </div>
               <button onClick={() => setShowReportModal(false)} className="p-1 text-gray-500 hover:text-black" aria-label={t.report.close}><X className="w-5 h-5" /></button>
             </div>
             <div className="text-sm space-y-2">
