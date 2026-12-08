@@ -79,14 +79,14 @@ function LanguageSwitcher({ currentLang, onChange, className = '' }) {
 // ===== DUAL LOGO BADGES COMPONENT (Top-Left & Top-Right Corners) =====
 function DualLogos({ dir }) {
   return (
-    <div className="relative w-full mb-3 flex-col sm:flex-row">
-      {/* Top-Left Logo */}
-      <div className="logo-corner tl">
-        <img src="/MUDH LOG.jpg" alt="MUDH Logo" />
+    <div className="flex items-center justify-between w-full mb-3">
+      {/* Left Logo */}
+      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-[#C8A24A] overflow-hidden flex-shrink-0">
+        <img src={mudhLogo} alt="MUDH" className="w-full h-full object-cover" />
       </div>
-      {/* Top-Right Logo */}
-      <div className="logo-corner tr">
-        <img src="/EMART LOGO.jpg" alt="IEA Logo" />
+      {/* Right Logo */}
+      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-[#C8A24A] overflow-hidden flex-shrink-0">
+        <img src={ieaLogo} alt="IEA" className="w-full h-full object-cover" />
       </div>
     </div>
   );
