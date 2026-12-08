@@ -47,9 +47,6 @@ function useTripleDate() {
   return { shamsiDate, hijriDate, gregorianDate, timeString };
 }
 
-// ===== INITIALIZE TRIPLE DATES HOOK ===
-const { shamsiDate, hijriDate, gregorianDate, timeString } = useTripleDate();
-
 // ===== LANGUAGE SWITCHER COMPONENT =====
 function LanguageSwitcher({ currentLang, onChange, className = '' }) {
   return (
@@ -76,15 +73,15 @@ function LanguageSwitcher({ currentLang, onChange, className = '' }) {
   );
 }
 
-// ===== DUAL LOGO BADGES COMPONENT (Top-Left & Top-Right Corners) =====
+// ===== DUAL LOGO BADGES COMPONENT (Top-Left & Top-Right) =====
 function DualLogos({ dir }) {
   return (
     <div className="flex items-center justify-between w-full mb-3">
-      {/* Left Logo */}
+      {/* Left Logo: MUDH */}
       <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-[#C8A24A] overflow-hidden flex-shrink-0">
         <img src={mudhLogo} alt="MUDH" className="w-full h-full object-cover" />
       </div>
-      {/* Right Logo */}
+      {/* Right Logo: IEA */}
       <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-[#C8A24A] overflow-hidden flex-shrink-0">
         <img src={ieaLogo} alt="IEA" className="w-full h-full object-cover" />
       </div>
@@ -96,27 +93,27 @@ function DualLogos({ dir }) {
 function QuranicHeader({ dir }) {
   return (
     <div className="text-center flex-col sm:flex-row items-center justify-center w-full">
-      <!-- Quranic Basmillah at center -->
-      <p className={`nastaliq text-3xl sm:text-4xl font-bold text-[#C8A24A] leading-tight ${dir === 'rtl' ? 'rotate-180' : ''}`}>
-        بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ
+      {/* Quranic Basmillah at center - Amiri/Scheherazade New font */}
+      <p className={`quranic text-3xl sm:text-4xl lg:text-5xl font-bold text-[#C8A24A] leading-tight`}>
+        بِسْمِ اللَّهِ الرَّحْمٰنِ الرَّحِيمِ
       </p>
     </div>
   );
 }
 
-// ===== OFFICIAL TITLES COMPONENT (Centered Between Corner Logos) =====
+// ===== OFFICIAL TITLES COMPONENT =====
 function OfficialTitles({ t, dir }) {
   return (
-    <div className="relative w-full mb-6 flex-col sm:flex-row items-center justify-between gap-4">
+    <div className="w-full text-center mb-6">
       <h1 className={`${t.isRtl ? 'nastaliq' : ''} text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0F172A] mb-3`}>
         {t.emirate}
       </h1>
-      <div className="pill-gold max-w-[500px] mx-auto sm:mx-0 sm:mb-6 px-6 py-3">
+      <div className="pill-gold max-w-[500px] mx-auto px-6 py-3 mb-4">
         <h2 className={`${t.isRtl ? 'nastaliq' : ''} text-xl sm:text-2xl font-bold m-0 text-center`}>
           {t.ministry}
         </h2>
       </div>
-      <p className={`${t.isRtl ? 'nastaliq' : ''} text-base sm:text-lg font-medium text-[#374151] mb-6`}>
+      <p className={`${t.isRtl ? 'nastaliq' : ''} text-base sm:text-lg font-medium text-[#374151]`}>
         {t.system}
       </p>
     </div>
@@ -124,60 +121,45 @@ function OfficialTitles({ t, dir }) {
 }
 
 // ===== TRIPLE LIVE DATES COMPONENT (3 Cards in Row + Separate Clock) =====
-// Solar Hijri: YYYY/MM/DD, Lunar Hijri: YYYY/MM/DD, Gregorian: YYYY/MM/DD
-// Day names in localized languages
 const dayNamesPashto = ['پېشمه', 'یمنه', 'دونۍ', 'سروه', 'مرکشمه', 'پانه', 'جمعه'];
 const dayNamesDari = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه'];
 const dayNamesEnglish = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-function getDayNameARABIC(dir, dateStr, langCode) {
-  // For Persian calendar dates in YYYY/MM/DD format
-  // Extract day number
-  const day = parseInt(dateStr.split('/')[2]);
-  const dayIndex = (day % 7 + 7) % 7; // Simple mapping
-  
-  if (langCode === 'ps') return dayNamesPashto[dayIndex];
-  if (langCode === 'dr') return dayNamesDari[dayIndex];
-  return dayNamesEnglish[dayIndex];
-}
-
 function TripleDates({ dir, t }) {
-  // Calculate day of the week from the current time (accessible from closure)
+  const { shamsiDate, hijriDate, gregorianDate, timeString } = useTripleDate();
   const currentTime = new Date();
   const dayIndex = currentTime.getDay();
-  const dayNamesEnglish = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const dayNamesPashto = ['پېشمه', 'یمنه', 'دونۍ', 'سروه', 'مرکشمه', 'پانه', 'جمعه'];
-  const dayNamesDari = ['شنبه', 'یکشنبه', 'دونۍ', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه'];
-  const langCode = t.langCode;
-  const dayName = langCode === 'ps' ? dayNamesPashto[dayIndex] : langCode === 'dr' ? dayNamesDari[dayIndex] : dayNamesEnglish[dayIndex];
+  const dayName = t.langCode === 'ps' ? dayNamesPashto[dayIndex] : 
+                  t.langCode === 'dr' ? dayNamesDari[dayIndex] : 
+                  dayNamesEnglish[dayIndex];
   
   return (
     <div className="space-y-4">
       {/* Date Cards Row - 3 cards in horizontal layout */}
-      <div className="flex gap-3 sm:w-full justify-center">
+      <div className="flex gap-3 sm:gap-4 justify-center flex-wrap">
         {/* Solar Hijri Card */}
-        <div className="date-card flex-col">
+        <div className="date-card flex-1 min-w-[140px] flex-col">
           <span className="day-name">{dayName}</span>
-          <span className="date-numbers shamsiDate"></span>
-          <span className="suffix-free">{t('shamsi')}</span>
+          <span className="date-numbers">{shamsiDate}</span>
+          <span className="suffix-free">{t.shamsi}</span>
         </div>
         
-        {/* Lunar Hijri Card - remove stray "B" - pure numbers only 1448/06/26 */}
-        <div className="date-card flex-col">
+        {/* Lunar Hijri Card - pure numbers only */}
+        <div className="date-card flex-1 min-w-[140px] flex-col">
           <span className="day-name">{dayName}</span>
-          <span className="date-numbers hijriDate"></span>
-          <span className="suffix-free">{t('hijri')}</span>
+          <span className="date-numbers">{hijriDate}</span>
+          <span className="suffix-free">{t.hijri}</span>
         </div>
         
         {/* Gregorian Card */}
-        <div className="date-card flex-col">
+        <div className="date-card flex-1 min-w-[140px] flex-col">
           <span className="day-name">{dayName}</span>
-          <span className="date-numbers gregorianDate"></span>
-          <span className="suffix-free">{t('gregorian')}</span>
+          <span className="date-numbers">{gregorianDate}</span>
+          <span className="suffix-free">{t.gregorian}</span>
         </div>
       </div>
       
-      {/* Separate Live Digital Clock - below the date row, not inside cards */}
+      {/* Separate Live Digital Clock - below the date row */}
       <div className="live-clock">
         <span className="clock-time">{timeString}</span>
       </div>
@@ -201,7 +183,7 @@ function OfficialFooter({ t }) {
     <footer className="clean-footer">
       <div className="max-w-7xl mx-auto px-4 py-2">
         {/* Developer Credit in 3 languages */}
-        <div className="developer-credit">
+        <div className="developer-credit flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-center">
           <span>{t.footer.author_ps}</span>
           <span>{t.footer.author_dr}</span>
           <span>{t.footer.author_en}</span>
@@ -211,14 +193,14 @@ function OfficialFooter({ t }) {
         <div className="divider" />
         
         {/* Official Address in 3 languages */}
-        <p className="address-line">
+        <p className="address-line text-center flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
           <span>{t.footer.address_ps}</span>
           <span>{t.footer.address_dr}</span>
           <span>{t.footer.address_en}</span>
         </p>
         
         {/* Email contact */}
-        <p className="mudh-email">
+        <p className="mudh-email text-center">
           <a href="mailto:mudh@gov.af">mudh@gov.af</a>
         </p>
       </div>
@@ -242,7 +224,6 @@ export default function App() {
   const [trackResult, setTrackResult] = useState(null);
   const [trackMsg, setTrackMsg] = useState('');
   const [tracking, setTracking] = useState(false);
-  const { shamsiDate, hijriDate, gregorianDate, timeString } = useTripleDate();
 
   useEffect(() => {
     localStorage.setItem('mudh_lang', lang);
@@ -256,10 +237,8 @@ export default function App() {
       setLoading(false);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => setSession(session));
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => {
       subscription.unsubscribe();
-      clearInterval(timer);
     };
   }, []);
 
@@ -347,181 +326,149 @@ export default function App() {
         </div>
       </header>
 
-      {/* ===== TRIPLE LIVE DATES + DIGITAL CLOCK ===== */}
+      {/* ===== MAIN CONTENT: TRIPLE DATES + LOGIN CARD ===== */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex flex-col items-center">
+        {/* Triple Live Dates + Digital Clock */}
         <TripleDates t={t} dir={t.dir} />
         
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex flex-col items-center">
-          <div className="w-full">
-            <div className="text-center mb-8 sm:mb-12">
-              <OfficialTitles t={t} dir={t.dir} />
+        {/* Login Section */}
+        <div className="w-full max-w-md mt-8 sm:mt-12">
+          <div className="text-center mb-6 sm:mb-8">
+            <LanguageSwitcher currentLang={lang} onChange={setLang} className="w-full max-w-xs mx-auto" />
+          </div>
+
+          {/* ===== LOGIN CARD ===== */}
+          <div className="card-gold p-6 sm:p-8">
+            <h2 className={`${t.isRtl ? 'nastaliq' : ''} text-xl sm:text-2xl font-bold text-[#0F172A] text-center mb-6`}>
+              {t.login.heading}
+            </h2>
+
+            {error && (
+              <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-800 font-medium text-center text-sm" role="alert">
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleLogin} className="space-y-5" noValidate>
+              <div>
+                <label htmlFor="email" className={`${t.isRtl ? 'nastaliq' : ''} block font-medium mb-1.5 text-sm text-[#374151]`}>
+                  {t.login.emailLabel}
+                </label>
+                <div className="relative">
+                  <input
+                    id="email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    dir="ltr"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={t.login.emailPlaceholder}
+                    className="input-box w-full pl-10 pr-4 text-left text-base"
+                    aria-describedby="email-hint"
+                  />
+                  <Mail size={20} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="password" className={`${t.isRtl ? 'nastaliq' : ''} block font-medium mb-1.5 text-sm text-[#374151]`}>
+                  {t.login.passLabel}
+                </label>
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    autoComplete="current-password"
+                    dir="ltr"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t.login.passPlaceholder}
+                    className="input-box w-full pr-14 pl-4 text-left text-base"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 pill-gold px-3 py-1.5 text-xs font-bold cursor-pointer whitespace-nowrap"
+                    aria-label={showPassword ? t.login.hideBtn : t.login.showBtn}
+                  >
+                    {showPassword ? t.login.hideBtn : t.login.showBtn}
+                  </button>
+                  <Mail size={20} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
+                <label className="inline-flex items-center gap-2 font-medium text-[#374151] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="w-4 h-4 text-[#C8A24A] border-[#CBD5E1] rounded focus:ring-2 focus:ring-[#C8A24A] focus:ring-offset-2"
+                  />
+                  <span className={`${t.isRtl ? 'nastaliq' : ''}`}>{t.login.remember}</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => alert(t.login.forgotAlert)}
+                  className="underline hover:text-[#C8A24A] text-[#0F172A] font-medium whitespace-nowrap"
+                >
+                  {t.login.forgot}
+                </button>
+              </div>
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="btn-navy w-full py-3 text-base font-bold"
+              >
+                {authLoading ? t.login.submitting : t.login.submitBtn}
+              </button>
+            </form>
+
+            {/* ===== QUICK ORDER / LETTER VERIFICATION ===== */}
+            <div className="square-qr-code mt-6">
+              <div className="flex items-center justify-center gap-2 mb-3 font-medium text-sm">
+                <ShieldCheck size={18} className="text-[#C8A24A]" />
+                <span className={`${t.isRtl ? 'nastaliq' : ''}`}>{t.track.title}</span>
+              </div>
+              <form onSubmit={handleQuickTrack} className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={trackNo}
+                  onChange={(e) => setTrackNo(e.target.value)}
+                  placeholder={t.track.placeholder}
+                  className="input-box flex-1 py-2.5 text-base"
+                />
+                <button
+                  type="submit"
+                  disabled={tracking}
+                  className="btn-navy w-full sm:w-auto px-5 py-2.5 whitespace-nowrap"
+                >
+                  {t.track.btn}
+                </button>
+              </form>
+              {trackMsg && (
+                <p className="mt-3 text-xs text-red-700 font-medium text-center" role="status">{trackMsg}</p>
+              )}
+              {trackResult && (
+                <div className="mt-4 p-3 rounded-lg border border-[#C8A24A] bg-[#F8FAFC] text-xs">
+                  <strong className={`${t.isRtl ? 'nastaliq' : ''}`}>{trackResult.letter_number}</strong> — {trackResult.subject}<br />
+                  <span className={`${t.isRtl ? 'nastaliq' : ''}`}>{trackResult.sender_receiver} ({trackResult.execution_status || trackResult.status})</span>
+                </div>
+              )}
             </div>
 
-            <div className="grid lg:grid-cols-2 gap-6 sm:gap-8 items-start">
-              <div className="text-center space-y-6">
-                <div className="flex justify-center gap-6 mb-6">
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-[#C8A24A] overflow-hidden flex-shrink-0">
-                    <img src={mudhLogo} alt="MUDH" className="w-full h-full object-cover" />
-                  </div>
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-[#C8A24A] overflow-hidden flex-shrink-0">
-                    <img src={ieaLogo} alt="IEA" className="w-full h-full object-cover" />
-                  </div>
-                </div>
-
-                {/* ===== LOGIN CARD ===== */}
-                <div className="card-gold p-6 sm:p-8">
-                  <div className="flex items-center justify-between mb-6">
-                    <h2 className={`${t.isRtl ? 'nastaliq' : ''} text-xl sm:text-2xl font-bold text-[#0F172A]`}>
-                      {t.login.heading}
-                    </h2>
-                    <LanguageSwitcher currentLang={lang} onChange={setLang} className="lg:hidden" />
-                  </div>
-
-                  {error && (
-                    <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-800 font-medium text-center text-sm" role="alert">
-                      {error}
-                    </div>
-                  )}
-
-                  <form onSubmit={handleLogin} className="space-y-5" noValidate>
-                    <div>
-                      <label htmlFor="email" className={`${t.isRtl ? 'nastaliq' : ''} block font-medium mb-1.5 text-sm text-[#374151]`}>
-                        {t.login.emailLabel}
-                      </label>
-                      <div className="relative">
-                        <input
-                          id="email"
-                          type="email"
-                          required
-                          autoComplete="email"
-                          dir="ltr"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder={t.login.emailPlaceholder}
-                          className="input-box w-full pl-10 pr-4 text-left text-base"
-                          aria-describedby="email-hint"
-                        />
-                        <Mail size={20} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label htmlFor="password" className={`${t.isRtl ? 'nastaliq' : ''} block font-medium mb-1.5 text-sm text-[#374151]`}>
-                        {t.login.passLabel}
-                      </label>
-                      <div className="relative">
-                        <input
-                          id="password"
-                          type={showPassword ? 'text' : 'password'}
-                          required
-                          autoComplete="current-password"
-                          dir="ltr"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          placeholder={t.login.passPlaceholder}
-                          className="input-box w-full pr-14 pl-4 text-left text-base"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 pill-gold px-3 py-1.5 text-xs font-bold cursor-pointer whitespace-nowrap"
-                          aria-label={showPassword ? t.login.hideBtn : t.login.showBtn}
-                        >
-                          {showPassword ? t.login.hideBtn : t.login.showBtn}
-                        </button>
-                        <Mail size={20} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
-                      <label className="inline-flex items-center gap-2 font-medium text-[#374151] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={rememberMe}
-                          onChange={(e) => setRememberMe(e.target.checked)}
-                          className="w-4 h-4 text-[#C8A24A] border-[#CBD5E1] rounded focus:ring-2 focus:ring-[#C8A24A] focus:ring-offset-2"
-                        />
-                        <span className={`${t.isRtl ? 'nastaliq' : ''}`}>{t.login.remember}</span>
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => alert(t.login.forgotAlert)}
-                        className="underline hover:text-[#C8A24A] text-[#0F172A] font-medium whitespace-nowrap"
-                      >
-                        {t.login.forgot}
-                      </button>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={authLoading}
-                      className="btn-navy w-full py-3 text-base font-bold"
-                    >
-                      {authLoading ? t.login.submitting : t.login.submitBtn}
-                    </button>
-                  </form>
-
-                  {/*
-  COMPLETELY DELETED per QA audit: Quick Order/Letter Verification section
-  Replaced with square ISO QR code card below login card
-*/}
-                  <div className="square-qr-code mt-4">
-                    <div className="flex items-center gap-2 mb-3 font-medium text-sm">
-                      <ShieldCheck size={18} className="text-[#C8A24A]" /><span className={`${t.isRtl ? 'nastaliq' : ''}`}>{t.track.title}</span>
-                    </div>
-                    <form onSubmit={handleQuickTrack} className="flex flex-col sm:flex-row gap-2">
-                      <input
-                        type="text"
-                        value={trackNo}
-                        onChange={(e) => setTrackNo(e.target.value)}
-                        placeholder={t.track.placeholder}
-                        className="input-box flex-1 py-2.5 text-base"
-                      />
-                      <button
-                        type="submit"
-                        disabled={tracking}
-                        className="btn-navy w-full sm:w-auto px-5 py-2.5 whitespace-nowrap"
-                      >
-                        {t.track.btn}
-                      </button>
-                    </form>
-                    {trackMsg && (
-                      <p className="mt-3 text-xs text-red-700 font-medium text-center" role="status">{trackMsg}</p>
-                    )}
-                    {trackResult && (
-                      <div className="mt-4 p-3 rounded-lg border border-[#C8A24A] bg-[#F8FAFC] text-xs">
-                        <strong className={`${t.isRtl ? 'nastaliq' : ''}`}>{trackResult.letter_number}</strong> — {trackResult.subject}<br />
-                        <span className={`${t.isRtl ? 'nastaliq' : ''}`}>{trackResult.sender_receiver} ({trackResult.execution_status || trackResult.status})</span>
-                      </div>
-                    )}
-                  </section>
-                </div>
-
-                {/* ===== QR CODE VERIFICATION ===== */}
-                <div className="mt-6 p-6 sm:p-8 card-gold text-center">
-                  <h3 className={`${t.isRtl ? 'nastaliq' : ''} text-base sm:text-lg font-bold text-[#0F172A] mb-4`}>
-                    {t.track.title} - QR verification
-                  </h3>
-                  <VerificationQRCode />
-                </div>
-              </div>
-
-              {/* ===== SIDEBAR / ADDITIONAL INFO ===== */}
-              <div className="w-full max-w-md mx-auto">
-                <div className="card-gold p-6 sm:p-8">
-                  <div className="flex items-center justify-between mb-6">
-                    <h2 className={`${t.isRtl ? 'nastaliq' : ''} text-xl sm:text-2xl font-bold text-[#0F172A]`}>
-                      {t.track.title}
-                    </h2>
-                  </div>
-                  <p className={`${t.isRtl ? 'nastaliq' : ''} text-base sm:text-lg text-[#374151]`}>
-                    Enter order or letter number to verify status.
-                  </p>
-                </div>
-              </div>
+            {/* ===== QR CODE VERIFICATION ===== */}
+            <div className="mt-6 p-4 card-gold text-center">
+              <h3 className={`${t.isRtl ? 'nastaliq' : ''} text-base sm:text-lg font-bold text-[#0F172A] mb-3`}>
+                {t.track.title} - QR verification
+              </h3>
+              <VerificationQRCode />
             </div>
           </div>
-        </main>
+        </div>
       </main>
 
       {/* ===== OFFICIAL FOOTER ===== */}
