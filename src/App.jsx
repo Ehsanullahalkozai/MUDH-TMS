@@ -3,16 +3,9 @@ import { supabase } from './supabaseClient.js';
 import { Mail, Clock, CheckCircle2, ShieldCheck, Globe, QrCode } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import Dashboard from './MainDash.jsx';
-import { LANG_DATA, DEFAULT_LANG } from './i18n.js';
+import { LANG_DATA, DEFAULT_LANG, LANGUAGES } from './i18n.js';
 import mudhLogo from '../MUDH LOG.jpg';
 import ieaLogo from '../EMART LOGO.jpg';
-
-// Language definitions - pure formal administrative
-const LANGUAGES = [
-  { code: 'ps', label: 'پښتو', nativeLabel: 'پښتو', isRtl: true },
-  { code: 'dr', label: 'دری', nativeLabel: 'دری', isRtl: true },
-  { code: 'en', label: 'English', nativeLabel: 'English', isRtl: false },
-];
 
 // ===== TRIPLE LIVE DATES - PURE NUMBERS ONLY (NO SUFFIXES) =====
 // Solar Hijri: YYYY/MM/DD, Lunar Hijri: YYYY/MM/DD, Gregorian: YYYY/MM/DD
@@ -44,7 +37,22 @@ function useTripleDate() {
     hour: '2-digit', minute: '2-digit', second: '2-digit'
   });
 
-  return { shamsiDate, hijriDate, gregorianDate, timeString };
+  // Day names
+  const dayIndex = currentTime.getDay();
+  const dayNamesPashto = ['پېشمه', 'یمنه', 'دونۍ', 'سروه', 'مرکشمه', 'پانه', 'جمعه'];
+  const dayNamesDari = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه'];
+  const dayNamesEnglish = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  return { 
+    shamsiDate, 
+    hijriDate, 
+    gregorianDate, 
+    timeString,
+    dayIndex,
+    dayNamesPashto,
+    dayNamesDari,
+    dayNamesEnglish
+  };
 }
 
 // ===== LANGUAGE SWITCHER COMPONENT =====
@@ -73,15 +81,15 @@ function LanguageSwitcher({ currentLang, onChange, className = '' }) {
   );
 }
 
-// ===== DUAL LOGO BADGES COMPONENT (Top-Left & Top-Right) =====
+// ===== DUAL LOGO BADGES COMPONENT (Top-Left & Top-Right Corners) =====
 function DualLogos({ dir }) {
   return (
     <div className="flex items-center justify-between w-full mb-3">
-      {/* Left Logo: MUDH */}
+      {/* Left Logo - MUDH */}
       <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-[#C8A24A] overflow-hidden flex-shrink-0">
         <img src={mudhLogo} alt="MUDH" className="w-full h-full object-cover" />
       </div>
-      {/* Right Logo: IEA */}
+      {/* Right Logo - IEA */}
       <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-[#C8A24A] overflow-hidden flex-shrink-0">
         <img src={ieaLogo} alt="IEA" className="w-full h-full object-cover" />
       </div>
@@ -90,30 +98,29 @@ function DualLogos({ dir }) {
 }
 
 // ===== QURANIC HEADER COMPONENT =====
-function QuranicHeader({ dir }) {
+function QuranicHeader({ dir, t }) {
   return (
     <div className="text-center flex-col sm:flex-row items-center justify-center w-full">
-      {/* Quranic Basmillah at center - Amiri/Scheherazade New font */}
       <p className={`quranic text-3xl sm:text-4xl lg:text-5xl font-bold text-[#C8A24A] leading-tight`}>
-        بِسْمِ اللَّهِ الرَّحْمٰنِ الرَّحِيمِ
+        {t.bismillah}
       </p>
     </div>
   );
 }
 
-// ===== OFFICIAL TITLES COMPONENT =====
+// ===== OFFICIAL TITLES COMPONENT (Centered Between Corner Logos) =====
 function OfficialTitles({ t, dir }) {
   return (
-    <div className="w-full text-center mb-6">
-      <h1 className={`${t.isRtl ? 'nastaliq' : ''} text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0F172A] mb-3`}>
+    <div className="relative w-full mb-6 flex-col sm:flex-row items-center justify-between gap-4 text-center">
+      <h1 className={`${dir === 'rtl' ? 'nastaliq' : ''} text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0F172A] mb-3`}>
         {t.emirate}
       </h1>
-      <div className="pill-gold max-w-[500px] mx-auto px-6 py-3 mb-4">
-        <h2 className={`${t.isRtl ? 'nastaliq' : ''} text-xl sm:text-2xl font-bold m-0 text-center`}>
+      <div className="pill-gold max-w-[500px] mx-auto sm:mx-0 sm:mb-6 px-6 py-3">
+        <h2 className={`${dir === 'rtl' ? 'nastaliq' : ''} text-xl sm:text-2xl font-bold m-0`}>
           {t.ministry}
         </h2>
       </div>
-      <p className={`${t.isRtl ? 'nastaliq' : ''} text-base sm:text-lg font-medium text-[#374151]`}>
+      <p className={`${dir === 'rtl' ? 'nastaliq' : ''} text-base sm:text-lg font-medium text-[#374151] mb-6`}>
         {t.system}
       </p>
     </div>
@@ -121,46 +128,39 @@ function OfficialTitles({ t, dir }) {
 }
 
 // ===== TRIPLE LIVE DATES COMPONENT (3 Cards in Row + Separate Clock) =====
-const dayNamesPashto = ['پېشمه', 'یمنه', 'دونۍ', 'سروه', 'مرکشمه', 'پانه', 'جمعه'];
-const dayNamesDari = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه'];
-const dayNamesEnglish = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-function TripleDates({ dir, t }) {
-  const { shamsiDate, hijriDate, gregorianDate, timeString } = useTripleDate();
-  const currentTime = new Date();
-  const dayIndex = currentTime.getDay();
-  const dayName = t.langCode === 'ps' ? dayNamesPashto[dayIndex] : 
-                  t.langCode === 'dr' ? dayNamesDari[dayIndex] : 
-                  dayNamesEnglish[dayIndex];
+function TripleDates({ dir, t, dates }) {
+  const { shamsiDate, hijriDate, gregorianDate, timeString, dayIndex, dayNamesPashto, dayNamesDari, dayNamesEnglish } = dates;
+  const langCode = t.langCode;
+  const dayName = langCode === 'ps' ? dayNamesPashto[dayIndex] : langCode === 'dr' ? dayNamesDari[dayIndex] : dayNamesEnglish[dayIndex];
   
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 w-full max-w-5xl mx-auto">
       {/* Date Cards Row - 3 cards in horizontal layout */}
-      <div className="flex gap-3 sm:gap-4 justify-center flex-wrap">
+      <div className="flex gap-3 justify-center flex-wrap">
         {/* Solar Hijri Card */}
-        <div className="date-card flex-1 min-w-[140px] flex-col">
+        <div className="date-card flex-1 min-w-[150px]">
           <span className="day-name">{dayName}</span>
           <span className="date-numbers">{shamsiDate}</span>
           <span className="suffix-free">{t.shamsi}</span>
         </div>
         
-        {/* Lunar Hijri Card - pure numbers only */}
-        <div className="date-card flex-1 min-w-[140px] flex-col">
+        {/* Lunar Hijri Card - pure numbers only 1448/06/26 */}
+        <div className="date-card flex-1 min-w-[150px]">
           <span className="day-name">{dayName}</span>
           <span className="date-numbers">{hijriDate}</span>
           <span className="suffix-free">{t.hijri}</span>
         </div>
         
         {/* Gregorian Card */}
-        <div className="date-card flex-1 min-w-[140px] flex-col">
+        <div className="date-card flex-1 min-w-[150px]">
           <span className="day-name">{dayName}</span>
           <span className="date-numbers">{gregorianDate}</span>
           <span className="suffix-free">{t.gregorian}</span>
         </div>
       </div>
       
-      {/* Separate Live Digital Clock - below the date row */}
-      <div className="live-clock">
+      {/* Separate Live Digital Clock - below the date row, not inside cards */}
+      <div className="live-clock max-w-xs mx-auto">
         <span className="clock-time">{timeString}</span>
       </div>
     </div>
@@ -177,13 +177,66 @@ function VerificationQRCode() {
   );
 }
 
+// ===== SQUARE QR CODE CARD (Below Login Card) =====
+function SquareQRCode({ t }) {
+  return (
+    <div className="square-qr-code mt-4">
+      <div className="flex items-center justify-center gap-2 mb-3">
+        <ShieldCheck size={18} className="text-[#C8A24A]" />
+        <span className={`${t.isRtl ? 'nastaliq' : ''} text-sm font-medium text-[#0F172A]`}>{t.track.title}</span>
+      </div>
+      <div className="qr-container">
+        <QRCodeSVG value="https://mudhtms.pages.dev" size={140} level="H" className="qr-svg" />
+      </div>
+      <div className="qr-url">https://mudhtms.pages.dev</div>
+    </div>
+  );
+}
+
+// ===== QUICK VERIFICATION FORM (Inside Login Card) =====
+function QuickVerification({ t, onTrack, trackNo, setTrackNo, tracking, trackResult, trackMsg }) {
+  return (
+    <div className="mt-6 pt-6 border-t border-[#E2E8F0]">
+      <div className="flex items-center justify-center gap-2 mb-3">
+        <ShieldCheck size={18} className="text-[#C8A24A]" />
+        <span className={`${t.isRtl ? 'nastaliq' : ''} text-sm font-medium text-[#0F172A]`}>{t.track.title}</span>
+      </div>
+      <form onSubmit={onTrack} className="flex flex-col sm:flex-row gap-2">
+        <input
+          type="text"
+          value={trackNo}
+          onChange={(e) => setTrackNo(e.target.value)}
+          placeholder={t.track.placeholder}
+          className="input-box flex-1 py-2.5 text-base"
+        />
+        <button
+          type="submit"
+          disabled={tracking}
+          className="btn-navy w-full sm:w-auto px-5 py-2.5 whitespace-nowrap"
+        >
+          {t.track.btn}
+        </button>
+      </form>
+      {trackMsg && (
+        <p className="mt-3 text-xs text-red-700 font-medium text-center" role="status">{trackMsg}</p>
+      )}
+      {trackResult && (
+        <div className="mt-4 p-3 rounded-lg border border-[#C8A24A] bg-[#F8FAFC] text-xs">
+          <strong className={`${t.isRtl ? 'nastaliq' : ''}`}>{trackResult.letter_number}</strong> — {trackResult.subject}<br />
+          <span className={`${t.isRtl ? 'nastaliq' : ''}`}>{trackResult.sender_receiver} ({trackResult.execution_status || trackResult.status})</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ===== OFFICIAL FOOTER COMPONENT (Clean - No Server Status Line) =====
 function OfficialFooter({ t }) {
   return (
     <footer className="clean-footer">
       <div className="max-w-7xl mx-auto px-4 py-2">
         {/* Developer Credit in 3 languages */}
-        <div className="developer-credit flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-center">
+        <div className="developer-credit">
           <span>{t.footer.author_ps}</span>
           <span>{t.footer.author_dr}</span>
           <span>{t.footer.author_en}</span>
@@ -193,14 +246,14 @@ function OfficialFooter({ t }) {
         <div className="divider" />
         
         {/* Official Address in 3 languages */}
-        <p className="address-line text-center flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
+        <p className="address-line">
           <span>{t.footer.address_ps}</span>
           <span>{t.footer.address_dr}</span>
           <span>{t.footer.address_en}</span>
         </p>
         
         {/* Email contact */}
-        <p className="mudh-email text-center">
+        <p className="mudh-email">
           <a href="mailto:mudh@gov.af">mudh@gov.af</a>
         </p>
       </div>
@@ -224,6 +277,7 @@ export default function App() {
   const [trackResult, setTrackResult] = useState(null);
   const [trackMsg, setTrackMsg] = useState('');
   const [tracking, setTracking] = useState(false);
+  const dates = useTripleDate();
 
   useEffect(() => {
     localStorage.setItem('mudh_lang', lang);
@@ -320,28 +374,36 @@ export default function App() {
       {/* ===== TOP-HEADER: DUAL LOGOS + QURANIC HEADER + OFFICIAL TITLES ===== */}
       <header className="w-full py-4 px-4 sm:px-6 lg:px-8 border-b border-[#C8A24A]/20 bg-white sticky top-0 z-40">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <DualLogos dir={t.dir} />
-          <QuranicHeader dir={t.dir} />
-          <OfficialTitles t={t} dir={t.dir} />
+          <div className="w-1/3 sm:w-auto">
+            <DualLogos dir={t.dir} />
+          </div>
+          <div className="w-1/3 sm:w-auto flex-1">
+            <QuranicHeader dir={t.dir} t={t} />
+          </div>
+          <div className="w-1/3 sm:w-auto">
+            <OfficialTitles t={t} dir={t.dir} />
+          </div>
         </div>
       </header>
 
-      {/* ===== MAIN CONTENT: TRIPLE DATES + LOGIN CARD ===== */}
+      {/* ===== TRIPLE LIVE DATES + DIGITAL CLOCK ===== */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex flex-col items-center">
-        {/* Triple Live Dates + Digital Clock */}
-        <TripleDates t={t} dir={t.dir} />
+        <TripleDates t={t} dir={t.dir} dates={dates} />
         
-        {/* Login Section */}
-        <div className="w-full max-w-md mt-8 sm:mt-12">
-          <div className="text-center mb-6 sm:mb-8">
-            <LanguageSwitcher currentLang={lang} onChange={setLang} className="w-full max-w-xs mx-auto" />
+        {/* ===== LOGIN CARD & QR VERIFICATION ===== */}
+        <div className="w-full max-w-md mt-8">
+          {/* Language Switcher at top of card on mobile */}
+          <div className="flex justify-center lg:hidden mb-4">
+            <LanguageSwitcher currentLang={lang} onChange={setLang} />
           </div>
 
-          {/* ===== LOGIN CARD ===== */}
           <div className="card-gold p-6 sm:p-8">
-            <h2 className={`${t.isRtl ? 'nastaliq' : ''} text-xl sm:text-2xl font-bold text-[#0F172A] text-center mb-6`}>
-              {t.login.heading}
-            </h2>
+            <div className="flex items-center justify-between mb-6">
+              <h2 className={`${t.isRtl ? 'nastaliq' : ''} text-xl sm:text-2xl font-bold text-[#0F172A]`}>
+                {t.login.heading}
+              </h2>
+              <LanguageSwitcher currentLang={lang} onChange={setLang} className="hidden lg:inline-flex" />
+            </div>
 
             {error && (
               <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-800 font-medium text-center text-sm" role="alert">
@@ -427,47 +489,20 @@ export default function App() {
               </button>
             </form>
 
-            {/* ===== QUICK ORDER / LETTER VERIFICATION ===== */}
-            <div className="square-qr-code mt-6">
-              <div className="flex items-center justify-center gap-2 mb-3 font-medium text-sm">
-                <ShieldCheck size={18} className="text-[#C8A24A]" />
-                <span className={`${t.isRtl ? 'nastaliq' : ''}`}>{t.track.title}</span>
-              </div>
-              <form onSubmit={handleQuickTrack} className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  value={trackNo}
-                  onChange={(e) => setTrackNo(e.target.value)}
-                  placeholder={t.track.placeholder}
-                  className="input-box flex-1 py-2.5 text-base"
-                />
-                <button
-                  type="submit"
-                  disabled={tracking}
-                  className="btn-navy w-full sm:w-auto px-5 py-2.5 whitespace-nowrap"
-                >
-                  {t.track.btn}
-                </button>
-              </form>
-              {trackMsg && (
-                <p className="mt-3 text-xs text-red-700 font-medium text-center" role="status">{trackMsg}</p>
-              )}
-              {trackResult && (
-                <div className="mt-4 p-3 rounded-lg border border-[#C8A24A] bg-[#F8FAFC] text-xs">
-                  <strong className={`${t.isRtl ? 'nastaliq' : ''}`}>{trackResult.letter_number}</strong> — {trackResult.subject}<br />
-                  <span className={`${t.isRtl ? 'nastaliq' : ''}`}>{trackResult.sender_receiver} ({trackResult.execution_status || trackResult.status})</span>
-                </div>
-              )}
-            </div>
-
-            {/* ===== QR CODE VERIFICATION ===== */}
-            <div className="mt-6 p-4 card-gold text-center">
-              <h3 className={`${t.isRtl ? 'nastaliq' : ''} text-base sm:text-lg font-bold text-[#0F172A] mb-3`}>
-                {t.track.title} - QR verification
-              </h3>
-              <VerificationQRCode />
-            </div>
+            {/* Quick Verification inside Login Card */}
+            <QuickVerification 
+              t={t} 
+              onTrack={handleQuickTrack}
+              trackNo={trackNo}
+              setTrackNo={setTrackNo}
+              tracking={tracking}
+              trackResult={trackResult}
+              trackMsg={trackMsg}
+            />
           </div>
+
+          {/* ===== SQUARE QR CODE CARD BELOW LOGIN CARD ===== */}
+          <SquareQRCode t={t} />
         </div>
       </main>
 
