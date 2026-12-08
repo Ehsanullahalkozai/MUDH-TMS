@@ -1,4 +1,4 @@
-/* ==========================================================================
+gh://repo/Ehsanullahalkozai/MUDH-TMS@main/src/index.css/* ==========================================================================
    MUDH-TMS Phase 1 Admin Upgrade - CSS with 3-Language Support & RTL/LTR
    ========================================================================== */
 
@@ -926,7 +926,6 @@ select,
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  flex-shrink: 0;
   z-index: 50;
 }
 
