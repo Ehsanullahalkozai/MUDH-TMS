@@ -1,13 +1,13 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient.js';
-import { Mail, Clock, CheckCircle2, ShieldCheck, Globe, QrCode } from 'lucide-react';
+import { Mail, Clock, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import Dashboard from './MainDash.jsx';
 import { LANG_DATA, DEFAULT_LANG, LANGUAGES } from './i18n.js';
 import mudhLogo from '../MUDH LOG.jpg';
 import ieaLogo from '../EMART LOGO.jpg';
 
-// ===== TRIPLE LIVE DATES - PURE NUMBERS ONLY (NO SUFFIXES) =====
+// ===== TRIPLE LIVE DATES - PURE NUMBERS ONLY (NO SUFFIXES, NO "B") =====
 // Solar Hijri: YYYY/MM/DD, Lunar Hijri: YYYY/MM/DD, Gregorian: YYYY/MM/DD
 function useTripleDate() {
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -22,8 +22,8 @@ function useTripleDate() {
     year: 'numeric', month: '2-digit', day: '2-digit'
   }).format(currentTime).replace(/\./g, '/');
 
-  // Lunar Hijri (Islamic) - pure numbers, no suffix
-  const hijriDate = new Intl.DateTimeFormat('en-GB-u-ca-islamic', {
+  // Lunar Hijri (Islamic) - pure numbers only, NO "B" prefix
+  const hijriDate = new Intl.DateTimeFormat('ar-SA-u-ca-islamic', {
     year: 'numeric', month: '2-digit', day: '2-digit'
   }).format(currentTime).replace(/\./g, '/');
 
@@ -81,53 +81,48 @@ function LanguageSwitcher({ currentLang, onChange, className = '' }) {
   );
 }
 
-// ===== DUAL LOGO BADGES COMPONENT (Top-Left & Top-Right Corners) =====
-function DualLogos({ dir }) {
+// ===== HEADER BANNER: CREAM BG + CORNER LOGOS + CENTERED BISMILLAH/TITLES =====
+function HeaderBanner({ dir, t }) {
   return (
-    <div className="flex items-center justify-between w-full mb-3">
-      {/* Left Logo - MUDH */}
-      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-[#C8A24A] overflow-hidden flex-shrink-0">
-        <img src={mudhLogo} alt="MUDH" className="w-full h-full object-cover" />
+    <header className="w-full py-5 px-4 sm:px-6 lg:px-8 sticky top-0 z-40">
+      <div className="max-w-7xl mx-auto relative">
+        {/* Cream background banner with rounded corners */}
+        <div className="bg-[#FAF6EE] rounded-2xl border border-[#C8A24A]/30 p-4 sm:p-6 relative">
+          {/* Top-Left Logo - MUDH */}
+          <div className="logo-corner tl">
+            <img src={mudhLogo} alt="MUDH" className="w-full h-full object-cover" />
+          </div>
+          {/* Top-Right Logo - IEA */}
+          <div className="logo-corner tr">
+            <img src={ieaLogo} alt="IEA" className="w-full h-full object-cover" />
+          </div>
+
+          {/* Centered Bismillah + Official Titles */}
+          <div className="text-center pt-8 sm:pt-12">
+            <p className="quranic text-3xl sm:text-4xl lg:text-5xl font-bold text-[#C8A24A] leading-tight mb-4">
+              {t.bismillah}
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 text-center">
+              <h1 className={`${dir === 'rtl' ? 'nastaliq' : ''} text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0F172A]`}>
+                {t.emirate}
+              </h1>
+              <div className="pill-gold max-w-[500px] mx-auto px-6 py-3">
+                <h2 className={`${dir === 'rtl' ? 'nastaliq' : ''} text-xl sm:text-2xl font-bold m-0`}>
+                  {t.ministry}
+                </h2>
+              </div>
+              <p className={`${dir === 'rtl' ? 'nastaliq' : ''} text-base sm:text-lg font-medium text-[#374151]`}>
+                {t.system}
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
-      {/* Right Logo - IEA */}
-      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-[#C8A24A] overflow-hidden flex-shrink-0">
-        <img src={ieaLogo} alt="IEA" className="w-full h-full object-cover" />
-      </div>
-    </div>
+    </header>
   );
 }
 
-// ===== QURANIC HEADER COMPONENT =====
-function QuranicHeader({ dir, t }) {
-  return (
-    <div className="text-center flex-col sm:flex-row items-center justify-center w-full">
-      <p className={`quranic text-3xl sm:text-4xl lg:text-5xl font-bold text-[#C8A24A] leading-tight`}>
-        {t.bismillah}
-      </p>
-    </div>
-  );
-}
-
-// ===== OFFICIAL TITLES COMPONENT (Centered Between Corner Logos) =====
-function OfficialTitles({ t, dir }) {
-  return (
-    <div className="relative w-full mb-6 flex-col sm:flex-row items-center justify-between gap-4 text-center">
-      <h1 className={`${dir === 'rtl' ? 'nastaliq' : ''} text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0F172A] mb-3`}>
-        {t.emirate}
-      </h1>
-      <div className="pill-gold max-w-[500px] mx-auto sm:mx-0 sm:mb-6 px-6 py-3">
-        <h2 className={`${dir === 'rtl' ? 'nastaliq' : ''} text-xl sm:text-2xl font-bold m-0`}>
-          {t.ministry}
-        </h2>
-      </div>
-      <p className={`${dir === 'rtl' ? 'nastaliq' : ''} text-base sm:text-lg font-medium text-[#374151] mb-6`}>
-        {t.system}
-      </p>
-    </div>
-  );
-}
-
-// ===== TRIPLE LIVE DATES COMPONENT (3 Cards in Row + Separate Clock) =====
+// ===== TRIPLE LIVE DATES COMPONENT (3 Cards in Row + Separate Clock Badge) =====
 function TripleDates({ dir, t, dates }) {
   const { shamsiDate, hijriDate, gregorianDate, timeString, dayIndex, dayNamesPashto, dayNamesDari, dayNamesEnglish } = dates;
   const langCode = t.langCode;
@@ -137,29 +132,27 @@ function TripleDates({ dir, t, dates }) {
     <div className="space-y-4 w-full max-w-5xl mx-auto">
       {/* Date Cards Row - 3 cards in horizontal layout */}
       <div className="flex gap-3 justify-center flex-wrap">
-        {/* Solar Hijri Card */}
+        {/* Solar Hijri Card - WITH day name */}
         <div className="date-card flex-1 min-w-[150px]">
           <span className="day-name">{dayName}</span>
           <span className="date-numbers">{shamsiDate}</span>
           <span className="suffix-free">{t.shamsi}</span>
         </div>
         
-        {/* Lunar Hijri Card - pure numbers only 1448/06/26 */}
+        {/* Lunar Hijri Card - PURE NUMBERS ONLY (1448/06/26), NO "B", NO day name */}
         <div className="date-card flex-1 min-w-[150px]">
-          <span className="day-name">{dayName}</span>
           <span className="date-numbers">{hijriDate}</span>
           <span className="suffix-free">{t.hijri}</span>
         </div>
         
-        {/* Gregorian Card */}
+        {/* Gregorian Card - NO day name */}
         <div className="date-card flex-1 min-w-[150px]">
-          <span className="day-name">{dayName}</span>
           <span className="date-numbers">{gregorianDate}</span>
           <span className="suffix-free">{t.gregorian}</span>
         </div>
       </div>
       
-      {/* Separate Live Digital Clock - below the date row, not inside cards */}
+      {/* Separate Live Digital Clock - own badge/card below the date row */}
       <div className="live-clock max-w-xs mx-auto">
         <span className="clock-time">{timeString}</span>
       </div>
@@ -167,28 +160,14 @@ function TripleDates({ dir, t, dates }) {
   );
 }
 
-// ===== QR CODE COMPONENT =====
-function VerificationQRCode() {
-  return (
-    <div className="qr-container">
-      <QRCodeSVG value="https://mudhtms.pages.dev" size={120} level="H" />
-      <div className="mt-2 text-xs text-[#64748B] font-semibold text-center">mudhtms.pages.dev</div>
-    </div>
-  );
-}
-
-// ===== SQUARE QR CODE CARD (Below Login Card) =====
+// ===== SQUARE QR CODE CARD (Below Login Card - Centered Symmetrically) =====
 function SquareQRCode({ t }) {
   return (
-    <div className="square-qr-code mt-4">
-      <div className="flex items-center justify-center gap-2 mb-3">
-        <ShieldCheck size={18} className="text-[#C8A24A]" />
-        <span className={`${t.isRtl ? 'nastaliq' : ''} text-sm font-medium text-[#0F172A]`}>{t.track.title}</span>
+    <div className="square-qr-code mt-6 flex flex-col items-center justify-center text-center">
+      <div className="qr-container mb-3">
+        <QRCodeSVG value="https://mudhtms.pages.dev" size={160} level="H" className="qr-svg" />
       </div>
-      <div className="qr-container">
-        <QRCodeSVG value="https://mudhtms.pages.dev" size={140} level="H" className="qr-svg" />
-      </div>
-      <div className="qr-url">https://mudhtms.pages.dev</div>
+      <div className="qr-url text-sm font-medium text-[#0F172A]">mudhtms.pages.dev</div>
     </div>
   );
 }
@@ -230,7 +209,7 @@ function QuickVerification({ t, onTrack, trackNo, setTrackNo, tracking, trackRes
   );
 }
 
-// ===== OFFICIAL FOOTER COMPONENT (Clean - No Server Status Line) =====
+// ===== OFFICIAL FOOTER COMPONENT (Clean - NO Server Status Line) =====
 function OfficialFooter({ t }) {
   return (
     <footer className="clean-footer">
@@ -371,22 +350,10 @@ export default function App() {
 
   return (
     <div dir={t.dir} className="min-h-screen bg-[#FAF8F2] flex flex-col" style={{ fontFamily: t.isRtl ? "'Noto Nastaliq Urdu', 'Plus Jakarta Sans', Tahoma, serif" : "'Plus Jakarta Sans', Tahoma, sans-serif" }}>
-      {/* ===== TOP-HEADER: DUAL LOGOS + QURANIC HEADER + OFFICIAL TITLES ===== */}
-      <header className="w-full py-4 px-4 sm:px-6 lg:px-8 border-b border-[#C8A24A]/20 bg-white sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="w-1/3 sm:w-auto">
-            <DualLogos dir={t.dir} />
-          </div>
-          <div className="w-1/3 sm:w-auto flex-1">
-            <QuranicHeader dir={t.dir} t={t} />
-          </div>
-          <div className="w-1/3 sm:w-auto">
-            <OfficialTitles t={t} dir={t.dir} />
-          </div>
-        </div>
-      </header>
+      {/* ===== HEADER BANNER: CREAM BG + CORNER LOGOS + CENTERED TITLES ===== */}
+      <HeaderBanner dir={t.dir} t={t} />
 
-      {/* ===== TRIPLE LIVE DATES + DIGITAL CLOCK ===== */}
+      {/* ===== TRIPLE LIVE DATES + SEPARATE DIGITAL CLOCK ===== */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex flex-col items-center">
         <TripleDates t={t} dir={t.dir} dates={dates} />
         
@@ -501,12 +468,12 @@ export default function App() {
             />
           </div>
 
-          {/* ===== SQUARE QR CODE CARD BELOW LOGIN CARD ===== */}
+          {/* ===== SQUARE QR CODE CARD BELOW LOGIN CARD (Centered Symmetrically) ===== */}
           <SquareQRCode t={t} />
         </div>
       </main>
 
-      {/* ===== OFFICIAL FOOTER ===== */}
+      {/* ===== CLEAN OFFICIAL FOOTER (NO Server Status Line) ===== */}
       <OfficialFooter t={t} />
     </div>
   );
