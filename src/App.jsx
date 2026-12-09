@@ -21,25 +21,31 @@ function useLiveDateAndTime() {
     return () => clearInterval(timer);
   }, []);
 
-  const formatPartsAsNumbers = (date, locale, calendar) => {
-    const parts = new Intl.DateTimeFormat(locale, {
-      calendar,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(date);
+  // Format strictly as DD/MM/YYYY (Day / Month / Year) in pure digits
+  const formatDDMMYYYY = (date, calendar) => {
+    try {
+      const parts = new Intl.DateTimeFormat('en-u-ca-' + calendar, {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(date);
 
-    const values = parts
-      .filter((part) => part.type === 'year' || part.type === 'month' || part.type === 'day')
-      .map((part) => part.value.replace(/[^0-9]/g, ''))
-      .filter(Boolean);
+      const day = (parts.find((p) => p.type === 'day')?.value || '').replace(/\D/g, '').padStart(2, '0');
+      const month = (parts.find((p) => p.type === 'month')?.value || '').replace(/\D/g, '').padStart(2, '0');
+      const year = (parts.find((p) => p.type === 'year')?.value || '').replace(/\D/g, '');
 
-    return values.join('/');
+      if (day && month && year) {
+        return `${day}/${month}/${year}`;
+      }
+    } catch {
+      // fallback below
+    }
+    return '';
   };
 
-  const shamsiDate = formatPartsAsNumbers(currentTime, 'fa-AF', 'persian');
-  const hijriDate = formatPartsAsNumbers(currentTime, 'en', 'islamic-umalqura');
-  const gregorianDate = formatPartsAsNumbers(currentTime, 'en-GB', 'gregory');
+  const shamsiDate = formatDDMMYYYY(currentTime, 'persian');
+  const hijriDate = formatDDMMYYYY(currentTime, 'islamic-umalqura');
+  const gregorianDate = formatDDMMYYYY(currentTime, 'gregory');
 
   return {
     shamsiDate,
@@ -83,9 +89,14 @@ function HeaderBanner({ t }) {
     <header className="w-full px-4 py-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         <div className="relative rounded-2xl border border-[#C8A24A]/40 bg-[#FAF6EE] p-4 shadow-sm sm:p-6">
-          <div className="grid grid-cols-[64px_minmax(0,1fr)_64px] items-start gap-3 sm:grid-cols-[80px_minmax(0,1fr)_80px]">
-            <div className="h-16 w-16 overflow-hidden rounded-2xl border border-[#C8A24A]/30 bg-[#FAF6EE] p-1 sm:h-20 sm:w-20">
-              <img src={ieaLogo} alt="Islamic Emirate of Afghanistan" className="h-full w-full object-contain mix-blend-multiply" />
+          <div className="grid grid-cols-[68px_minmax(0,1fr)_68px] items-start gap-3 sm:grid-cols-[84px_minmax(0,1fr)_84px]">
+            {/* Islamic Emirate Emblem - Styled cleanly without black background box */}
+            <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-[#C8A24A]/50 bg-[#F4EDE0] p-1.5 shadow-inner sm:h-20 sm:w-20">
+              <img
+                src={ieaLogo}
+                alt="Islamic Emirate of Afghanistan"
+                className="h-full w-full rounded-full object-contain mix-blend-multiply contrast-125 brightness-110"
+              />
             </div>
 
             <div className="text-center">
@@ -105,8 +116,13 @@ function HeaderBanner({ t }) {
               </p>
             </div>
 
-            <div className="h-16 w-16 overflow-hidden rounded-2xl border border-[#C8A24A]/30 bg-[#FAF6EE] p-1 sm:h-20 sm:w-20">
-              <img src={mudhLogo} alt="MUDH Logo" className="h-full w-full object-contain mix-blend-multiply" />
+            {/* MUDH Logo */}
+            <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-[#C8A24A]/50 bg-[#F4EDE0] p-1.5 shadow-inner sm:h-20 sm:w-20">
+              <img
+                src={mudhLogo}
+                alt="MUDH Logo"
+                className="h-full w-full rounded-full object-contain mix-blend-multiply"
+              />
             </div>
           </div>
         </div>
@@ -122,35 +138,46 @@ function TripleDates({ t, dates }) {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <div className="date-card flex min-h-[82px] flex-col items-center justify-center rounded-xl border border-[#C8A24A]/40 bg-white p-2 text-center shadow-sm sm:p-4">
+        {/* Solar Hijri Card: Weekday + DD/MM/YYYY */}
+        <div className="date-card flex min-h-[96px] flex-col items-center justify-center rounded-xl border border-[#C8A24A]/40 bg-white p-2 text-center shadow-sm sm:p-4">
           <span className="mb-1 text-xs font-bold text-[#C8A24A] sm:text-sm">{weekdayName}</span>
-          <span dir="ltr" className="text-sm font-bold tracking-wide text-[#0F172A] sm:text-lg">{dates.shamsiDate}</span>
+          <span dir="ltr" className="text-sm font-bold tracking-wide text-[#0F172A] sm:text-lg">
+            {dates.shamsiDate}
+          </span>
           <span className="mt-1 text-[11px] font-medium text-[#64748B] sm:text-xs">{t.shamsi}</span>
         </div>
 
-        <div className="date-card flex min-h-[82px] flex-col items-center justify-center rounded-xl border border-[#C8A24A]/40 bg-white p-2 text-center shadow-sm sm:p-4">
-          <span dir="ltr" className="text-sm font-bold tracking-wide text-[#0F172A] sm:text-lg">{dates.hijriDate}</span>
+        {/* Lunar Hijri Card: DD/MM/YYYY */}
+        <div className="date-card flex min-h-[96px] flex-col items-center justify-center rounded-xl border border-[#C8A24A]/40 bg-white p-2 text-center shadow-sm sm:p-4">
+          <span dir="ltr" className="text-sm font-bold tracking-wide text-[#0F172A] sm:text-lg">
+            {dates.hijriDate}
+          </span>
           <span className="mt-1 text-[11px] font-medium text-[#64748B] sm:text-xs">{t.hijri}</span>
         </div>
 
-        <div className="date-card flex min-h-[82px] flex-col items-center justify-center rounded-xl border border-[#C8A24A]/40 bg-white p-2 text-center shadow-sm sm:p-4">
-          <span dir="ltr" className="text-sm font-bold tracking-wide text-[#0F172A] sm:text-lg">{dates.gregorianDate}</span>
+        {/* Gregorian Card: DD/MM/YYYY */}
+        <div className="date-card flex min-h-[96px] flex-col items-center justify-center rounded-xl border border-[#C8A24A]/40 bg-white p-2 text-center shadow-sm sm:p-4">
+          <span dir="ltr" className="text-sm font-bold tracking-wide text-[#0F172A] sm:text-lg">
+            {dates.gregorianDate}
+          </span>
           <span className="mt-1 text-[11px] font-medium text-[#64748B] sm:text-xs">{t.gregorian}</span>
         </div>
       </div>
 
+      {/* Separate Live Digital Clock */}
       <div className="mx-auto max-w-xs rounded-xl border border-[#C8A24A]/50 bg-[#0F172A] px-6 py-2.5 text-center shadow-md">
-        <span dir="ltr" className="font-mono text-xl font-bold tracking-widest text-[#FAF6EE]">{dates.timeString}</span>
+        <span dir="ltr" className="font-mono text-xl font-bold tracking-widest text-[#FAF6EE]">
+          {dates.timeString}
+        </span>
       </div>
     </div>
   );
 }
-
 function SquareQRCode() {
   return (
     <div className="mx-auto mt-6 flex aspect-square w-full max-w-[220px] flex-col items-center justify-center rounded-2xl border border-[#C8A24A]/40 bg-white p-5 text-center shadow-sm">
       <div className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2">
-        <QRCodeSVG value="https://mudhtms.pages.dev" size={160} level="H" />
+        <QRCodeSVG value="https://pages.dev" size={160} level="H" />
       </div>
       <p dir="ltr" className="mt-3 text-sm font-bold tracking-wide text-[#0F172A]">mudhtms.pages.dev</p>
     </div>
@@ -225,7 +252,7 @@ export default function App() {
     const fetchProfile = async () => {
       const { data } = await supabase
         .from('profiles')
-        .select('*, departments(name)')
+        .select('*')
         .eq('id', session.user.id)
         .single();
       if (data) setProfile(data);
@@ -337,13 +364,13 @@ export default function App() {
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     placeholder={t.login.passPlaceholder}
-                    className="input-box w-full pl-10 pr-16 text-left text-base"
+                    className="input-box w-full pl-10 pr-24 text-left text-base"
                   />
                   <Lock size={20} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
                   <button
                     type="button"
                     onClick={() => setShowPassword((visible) => !visible)}
-                    className="pill-gold absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer whitespace-nowrap px-3 py-1 text-xs font-bold"
+                    className="pill-gold absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer whitespace-nowrap px-3 py-1 text-xs font-bold"
                   >
                     {showPassword ? t.login.hideBtn : t.login.showBtn}
                   </button>
