@@ -1,594 +1,412 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  FileText,
-  Plus,
-  Search,
-  LogOut,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
-  Building2,
-  Calendar,
-  RefreshCw,
-  X,
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Lock, Mail } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
+import Dashboard from './MainDash.jsx';
+import { DEFAULT_LANG, LANG_DATA } from './i18n.js';
 import { supabase } from './supabaseClient.js';
 import mudhLogo from '../MUDH LOG.jpg';
 import ieaLogo from '../EMART LOGO.jpg';
 
-const LANG_OPTIONS = [
-  { code: 'ps', label: 'پښتو' },
-  { code: 'dr', label: 'دری' },
-  { code: 'en', label: 'English' },
+const LANGUAGES = [
+  { code: 'ps', nativeLabel: 'پښتو' },
+  { code: 'dr', nativeLabel: 'دری' },
+  { code: 'en', nativeLabel: 'English' },
 ];
 
-const UI_LABELS = {
-  ps: {
-    title: 'د احکامو او مکتوبونو د تعقیب معیاري سیسټم',
-    ministry: 'د کور او ښار جوړولو وزارت',
-    emirate: 'د افغانستان اسلامي امارت',
-    logout: 'وتل',
-    newDoc: 'نوی حکم / مکتوب',
-    refresh: 'تازه کول',
-    searchPlaceholder: 'د مکتوب شمېره، موضوع یا مرجع ولټوئ...',
-    all: 'ټول',
-    pending: 'تر کار لاندې',
-    completed: 'بشپړ شوي',
-    overdue: 'ځنډېدلي',
-    letterNo: 'د مکتوب شمېره',
-    subject: 'موضوع',
-    senderReceiver: 'مرسل / مرسل‌الیه',
-    department: 'اړونده ریاست',
-    dueDate: 'د اجرا وروستۍ نېټه',
-    status: 'حالت',
-    actions: 'اجراآت',
-    save: 'ثبتول',
-    cancel: 'لغوه کول',
-    noDocs: 'هیڅ حکم یا مکتوب ونه موندل شو.',
-    loading: 'معلومات راځي...',
-    markDone: 'بشپړ شو',
-    markPending: 'تر کار لاندې',
-    modalTitle: 'د نوي حکم یا مکتوب ثبتول',
-    notes: 'ملاحظات / لنډیز',
-  },
-  dr: {
-    title: 'سیستم معیاری پیگیری احکام و مکاتیب',
-    ministry: 'وزارت شهرسازی و مسکن',
-    emirate: 'امارت اسلامی افغانستان',
-    logout: 'خروج',
-    newDoc: 'حکم / مکتوب جدید',
-    refresh: 'بروزرسانی',
-    searchPlaceholder: 'جستجوی شماره مکتوب، موضوع یا مرجع...',
-    all: 'همه',
-    pending: 'تحت کار',
-    completed: 'تکمیل شده',
-    overdue: 'تأخیر شده',
-    letterNo: 'شماره مکتوب',
-    subject: 'موضوع',
-    senderReceiver: 'مرسل / مرسل‌الیه',
-    department: 'ریاست مربوطه',
-    dueDate: 'تاریخ نهایی اجرا',
-    status: 'حالت',
-    actions: 'اجراآت',
-    save: 'ثبت کردن',
-    cancel: 'لغو',
-    noDocs: 'هیچ حکم یا مکتوبی یافت نشد.',
-    loading: 'در حال بارگذاری...',
-    markDone: 'تکمیل شد',
-    markPending: 'تحت کار',
-    modalTitle: 'ثبت حکم یا مکتوب جدید',
-    notes: 'ملاحظات / خلاصه',
-  },
-  en: {
-    title: 'Standard Directives & Letters Tracking System',
-    ministry: 'Ministry of Urban Development and Housing',
-    emirate: 'Islamic Emirate of Afghanistan',
-    logout: 'Logout',
-    newDoc: 'New Directive / Letter',
-    refresh: 'Refresh',
-    searchPlaceholder: 'Search by letter number, subject, or entity...',
-    all: 'All',
-    pending: 'In Progress',
-    completed: 'Completed',
-    overdue: 'Overdue',
-    letterNo: 'Letter No.',
-    subject: 'Subject',
-    senderReceiver: 'Sender / Receiver',
-    department: 'Department',
-    dueDate: 'Due Date',
-    status: 'Status',
-    actions: 'Actions',
-    save: 'Save',
-    cancel: 'Cancel',
-    noDocs: 'No directives or letters found.',
-    loading: 'Loading records...',
-    markDone: 'Complete',
-    markPending: 'In Progress',
-    modalTitle: 'Register New Directive / Letter',
-    notes: 'Notes / Summary',
-  },
-};
-export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLang }) {
-  const labels = UI_LABELS[lang] || UI_LABELS.ps;
-  const isRtl = lang === 'ps' || lang === 'dr';
-
-  const [documents, setDocuments] = useState([]);
-  const [departments, setDepartments] = useState([]);
-  const [loadingDocs, setLoadingDocs] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [showModal, setShowModal] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-
-  const [letterNumber, setLetterNumber] = useState('');
-  const [subject, setSubject] = useState('');
-  const [senderReceiver, setSenderReceiver] = useState('');
-  const [departmentId, setDepartmentId] = useState('');
-  const [dueDate, setDueDate] = useState('');
-  const [notes, setNotes] = useState('');
-
-  const fetchDocuments = async () => {
-    setLoadingDocs(true);
-    setErrorMsg('');
-    const { data, error } = await supabase
-      .from('documents')
-      .select('*, departments(name)')
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      setErrorMsg(error.message);
-    } else {
-      setDocuments(data || []);
-    }
-    setLoadingDocs(false);
-  };
-
-  const fetchDepartments = async () => {
-    const { data } = await supabase.from('departments').select('id, name').order('name');
-    if (data) setDepartments(data);
-  };
+function useLiveDateAndTime() {
+  const [currentTime, setCurrentTime] = useState(() => new Date());
 
   useEffect(() => {
-    fetchDocuments();
-    fetchDepartments();
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
   }, []);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  // Format strictly as DD/MM/YYYY (Day / Month / Year) in pure digits
+  const formatDDMMYYYY = (date, calendar) => {
+    try {
+      const parts = new Intl.DateTimeFormat('en-u-ca-' + calendar, {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(date);
 
-  const isDocCompleted = (doc) => {
-    const st = (doc.execution_status || doc.status || '').toLowerCase();
-    return st === 'completed' || st === 'done' || st === 'بشپړ' || st === 'تکمیل';
+      const day = (parts.find((p) => p.type === 'day')?.value || '').replace(/\D/g, '').padStart(2, '0');
+      const month = (parts.find((p) => p.type === 'month')?.value || '').replace(/\D/g, '').padStart(2, '0');
+      const year = (parts.find((p) => p.type === 'year')?.value || '').replace(/\D/g, '');
+
+      if (day && month && year) {
+        return `${day}/${month}/${year}`;
+      }
+    } catch {
+      // fallback below
+    }
+    return '';
   };
 
-  const isDocOverdue = (doc) => {
-    if (isDocCompleted(doc) || !doc.due_date) return false;
-    return doc.due_date < todayStr;
+  const shamsiDate = formatDDMMYYYY(currentTime, 'persian');
+  const hijriDate = formatDDMMYYYY(currentTime, 'islamic-umalqura');
+  const gregorianDate = formatDDMMYYYY(currentTime, 'gregory');
+
+  return {
+    shamsiDate,
+    hijriDate,
+    gregorianDate,
+    timeString: new Intl.DateTimeFormat('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    }).format(currentTime),
   };
+}
 
-  const stats = useMemo(() => {
-    const total = documents.length;
-    const completed = documents.filter(isDocCompleted).length;
-    const overdue = documents.filter(isDocOverdue).length;
-    const pending = total - completed;
-    return { total, pending, completed, overdue };
-  }, [documents]);
+function LanguageSwitcher({ currentLang, onChange }) {
+  return (
+    <div className="pill-gold inline-flex items-center gap-1 rounded-full px-1 py-1" role="group" aria-label="Select language">
+      {LANGUAGES.map(({ code, nativeLabel }, index) => (
+        <React.Fragment key={code}>
+          {index > 0 && <span className="px-1 text-[#C8A24A]" aria-hidden="true">|</span>}
+          <button
+            type="button"
+            onClick={() => onChange(code)}
+            className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-all duration-200 ${
+              currentLang === code
+                ? 'bg-[#0F172A] text-white shadow-md'
+                : 'bg-transparent text-[#1F2937] hover:bg-[#F1F5F9]'
+            }`}
+            aria-pressed={currentLang === code}
+          >
+            {nativeLabel}
+          </button>
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
 
-  const filteredDocs = useMemo(() => {
-    return documents.filter((doc) => {
-      const matchesSearch =
-        !searchTerm.trim() ||
-        (doc.letter_number || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (doc.subject || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (doc.sender_receiver || '').toLowerCase().includes(searchTerm.toLowerCase());
+function HeaderBanner({ t }) {
+  return (
+    <header className="w-full px-4 py-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl">
+        <div className="relative rounded-2xl border border-[#C8A24A]/40 bg-[#FAF6EE] p-4 shadow-sm sm:p-6">
+          <div className="grid grid-cols-[68px_minmax(0,1fr)_68px] items-start gap-3 sm:grid-cols-[84px_minmax(0,1fr)_84px]">
+            {/* Islamic Emirate Emblem - Styled cleanly without black background box */}
+            <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-[#C8A24A]/50 bg-[#F4EDE0] p-1.5 shadow-inner sm:h-20 sm:w-20">
+              <img
+                src={ieaLogo}
+                alt="Islamic Emirate of Afghanistan"
+                className="h-full w-full rounded-full object-contain mix-blend-multiply contrast-125 brightness-110"
+              />
+            </div>
 
-      if (!matchesSearch) return false;
-      if (statusFilter === 'completed') return isDocCompleted(doc);
-      if (statusFilter === 'overdue') return isDocOverdue(doc);
-      if (statusFilter === 'pending') return !isDocCompleted(doc);
-      return true;
+            <div className="text-center">
+              <p className="quranic text-2xl font-bold leading-tight text-[#C8A24A] sm:text-4xl lg:text-5xl">
+                {t.bismillah}
+              </p>
+              <h1 className={`${t.isRtl ? 'nastaliq' : ''} mt-3 text-xl font-bold text-[#0F172A] sm:text-3xl lg:text-4xl`}>
+                {t.emirate}
+              </h1>
+              <div className="pill-gold mx-auto mt-3 max-w-[520px] px-6 py-2.5">
+                <h2 className={`${t.isRtl ? 'nastaliq' : ''} m-0 text-lg font-bold text-[#0F172A] sm:text-2xl`}>
+                  {t.ministry}
+                </h2>
+              </div>
+              <p className={`${t.isRtl ? 'nastaliq' : ''} mt-3 text-sm font-medium text-[#374151] sm:text-lg`}>
+                {t.system}
+              </p>
+            </div>
+
+            {/* MUDH Logo */}
+            <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-[#C8A24A]/50 bg-[#F4EDE0] p-1.5 shadow-inner sm:h-20 sm:w-20">
+              <img
+                src={mudhLogo}
+                alt="MUDH Logo"
+                className="h-full w-full rounded-full object-contain mix-blend-multiply"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function TripleDates({ t, dates }) {
+  const weekdayLocale = t.langCode === 'ps' ? 'ps-AF' : t.langCode === 'dr' ? 'fa-AF' : 'en-US';
+  const weekdayName = new Intl.DateTimeFormat(weekdayLocale, { weekday: 'long' }).format(new Date());
+
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-4">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        {/* Solar Hijri Card: Weekday + DD/MM/YYYY */}
+        <div className="date-card flex min-h-[96px] flex-col items-center justify-center rounded-xl border border-[#C8A24A]/40 bg-white p-2 text-center shadow-sm sm:p-4">
+          <span className="mb-1 text-xs font-bold text-[#C8A24A] sm:text-sm">{weekdayName}</span>
+          <span dir="ltr" className="text-sm font-bold tracking-wide text-[#0F172A] sm:text-lg">
+            {dates.shamsiDate}
+          </span>
+          <span className="mt-1 text-[11px] font-medium text-[#64748B] sm:text-xs">{t.shamsi}</span>
+        </div>
+
+        {/* Lunar Hijri Card: DD/MM/YYYY */}
+        <div className="date-card flex min-h-[96px] flex-col items-center justify-center rounded-xl border border-[#C8A24A]/40 bg-white p-2 text-center shadow-sm sm:p-4">
+          <span dir="ltr" className="text-sm font-bold tracking-wide text-[#0F172A] sm:text-lg">
+            {dates.hijriDate}
+          </span>
+          <span className="mt-1 text-[11px] font-medium text-[#64748B] sm:text-xs">{t.hijri}</span>
+        </div>
+
+        {/* Gregorian Card: DD/MM/YYYY */}
+        <div className="date-card flex min-h-[96px] flex-col items-center justify-center rounded-xl border border-[#C8A24A]/40 bg-white p-2 text-center shadow-sm sm:p-4">
+          <span dir="ltr" className="text-sm font-bold tracking-wide text-[#0F172A] sm:text-lg">
+            {dates.gregorianDate}
+          </span>
+          <span className="mt-1 text-[11px] font-medium text-[#64748B] sm:text-xs">{t.gregorian}</span>
+        </div>
+      </div>
+
+      {/* Separate Live Digital Clock */}
+      <div className="mx-auto max-w-xs rounded-xl border border-[#C8A24A]/50 bg-[#0F172A] px-6 py-2.5 text-center shadow-md">
+        <span dir="ltr" className="font-mono text-xl font-bold tracking-widest text-[#FAF6EE]">
+          {dates.timeString}
+        </span>
+      </div>
+    </div>
+  );
+}
+function SquareQRCode() {
+  return (
+    <div className="mx-auto mt-6 flex aspect-square w-full max-w-[220px] flex-col items-center justify-center rounded-2xl border border-[#C8A24A]/40 bg-white p-5 text-center shadow-sm">
+      <div className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2">
+        <QRCodeSVG value="https://pages.dev" size={160} level="H" />
+      </div>
+      <p dir="ltr" className="mt-3 text-sm font-bold tracking-wide text-[#0F172A]">mudhtms.pages.dev</p>
+    </div>
+  );
+}
+
+function OfficialFooter({ t }) {
+  return (
+    <footer className="mt-10 w-full border-t border-[#C8A24A]/30 bg-[#FAF6EE] px-4 py-6 text-center">
+      <div className="mx-auto max-w-5xl space-y-2">
+        <p className={`${t.isRtl ? 'nastaliq' : ''} text-sm font-bold text-[#0F172A] sm:text-base`}>
+          {t.langCode === 'ps' ? t.footer.author_ps : t.langCode === 'dr' ? t.footer.author_dr : t.footer.author_en}
+        </p>
+        <div className="mx-auto my-2 h-0.5 w-24 bg-[#C8A24A]/40" />
+        <p className={`${t.isRtl ? 'nastaliq' : ''} text-xs font-medium text-[#475569] sm:text-sm`}>
+          {t.langCode === 'ps' ? t.footer.address_ps : t.langCode === 'dr' ? t.footer.address_dr : t.footer.address_en}
+        </p>
+        <p className="text-xs font-semibold text-[#C8A24A]">
+          <a href="mailto:mudh@gov.af" className="hover:underline">mudh@gov.af</a>
+        </p>
+      </div>
+    </footer>
+  );
+}
+
+export default function App() {
+  const [lang, setLang] = useState(() => localStorage.getItem('mudh_lang') || DEFAULT_LANG);
+  const t = LANG_DATA[lang] || LANG_DATA[DEFAULT_LANG];
+  const [session, setSession] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [email, setEmail] = useState(() => localStorage.getItem('mudh_saved_email') || '');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [error, setError] = useState('');
+  const dates = useLiveDateAndTime();
+
+  useEffect(() => {
+    localStorage.setItem('mudh_lang', lang);
+    document.documentElement.dir = t.dir;
+    document.documentElement.lang = t.langCode;
+  }, [lang, t.dir, t.langCode]);
+
+  useEffect(() => {
+    let active = true;
+
+    supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
+      if (active) {
+        setSession(currentSession);
+        setLoading(false);
+      }
     });
-  }, [documents, searchTerm, statusFilter]);
 
-  const handleCreateDocument = async (e) => {
-    e.preventDefault();
-    if (!letterNumber.trim() || !subject.trim()) return;
-    setSaving(true);
-    setErrorMsg('');
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, currentSession) => {
+      if (active) setSession(currentSession);
+    });
 
-    const payload = {
-      letter_number: letterNumber.trim(),
-      subject: subject.trim(),
-      sender_receiver: senderReceiver.trim() || null,
-      department_id: departmentId || null,
-      due_date: dueDate || null,
-      notes: notes.trim() || null,
-      status: 'pending',
-      execution_status: 'pending',
-      created_by: user?.id || null,
+    return () => {
+      active = false;
+      subscription.unsubscribe();
     };
+  }, []);
 
-    const { error } = await supabase.from('documents').insert([payload]);
-    setSaving(false);
-
-    if (error) {
-      setErrorMsg(error.message);
+  useEffect(() => {
+    if (!session?.user) {
+      setProfile(null);
       return;
     }
 
-    setLetterNumber('');
-    setSubject('');
-    setSenderReceiver('');
-    setDepartmentId('');
-    setDueDate('');
-    setNotes('');
-    setShowModal(false);
-    fetchDocuments();
+    const fetchProfile = async () => {
+      const { data } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', session.user.id)
+        .single();
+      if (data) setProfile(data);
+    };
+
+    fetchProfile();
+  }, [session]);
+
+  const handleLogin = async (event) => {
+    event.preventDefault();
+    setAuthLoading(true);
+    setError('');
+
+    if (rememberMe) localStorage.setItem('mudh_saved_email', email);
+    else localStorage.removeItem('mudh_saved_email');
+
+    const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+    if (authError) setError(t.login.error);
+    setAuthLoading(false);
   };
 
-  const handleToggleStatus = async (doc) => {
-    const nextStatus = isDocCompleted(doc) ? 'pending' : 'completed';
-    const { error } = await supabase
-      .from('documents')
-      .update({ status: nextStatus, execution_status: nextStatus })
-      .eq('id', doc.id);
+  if (loading) {
+    return (
+      <div dir={t.dir} className="flex min-h-screen items-center justify-center bg-[#FAF8F2]">
+        <div className="text-center">
+          <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-[#C8A24A] border-t-transparent" />
+          <p className="font-medium text-[#0F172A]">{t.common.loading}</p>
+        </div>
+      </div>
+    );
+  }
 
-    if (!error) {
-      setDocuments((prev) =>
-        prev.map((item) =>
-          item.id === doc.id ? { ...item, status: nextStatus, execution_status: nextStatus } : item
-        )
-      );
-    }
-  };
+  if (session) {
+    return (
+      <Dashboard
+        user={session.user}
+        profile={profile}
+        onLogout={async () => {
+          await supabase.auth.signOut();
+          setSession(null);
+          setProfile(null);
+        }}
+        lang={lang}
+        setLang={setLang}
+        t={t}
+      />
+    );
+  }
+
   return (
     <div
-      dir={isRtl ? 'rtl' : 'ltr'}
-      className="min-h-screen bg-[#FAF8F2] text-[#0F172A]"
-      style={{
-        fontFamily: isRtl
-          ? "'Noto Nastaliq Urdu', 'Plus Jakarta Sans', Tahoma, serif"
-          : "'Plus Jakarta Sans', Tahoma, sans-serif",
-      }}
+      dir={t.dir}
+      className="flex min-h-screen flex-col bg-[#FAF8F2]"
+      style={{ fontFamily: t.isRtl ? "'Noto Nastaliq Urdu', 'Plus Jakarta Sans', Tahoma, serif" : "'Plus Jakarta Sans', Tahoma, sans-serif" }}
     >
-      <header className="border-b border-[#C8A24A]/40 bg-[#FAF6EE] px-4 py-4 shadow-sm sm:px-6">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <img
-              src={ieaLogo}
-              alt="IEA"
-              className="h-12 w-12 rounded-xl border border-[#C8A24A]/30 bg-[#FAF6EE] object-contain p-1 mix-blend-multiply"
-            />
-            <div>
-              <p className="text-xs font-bold text-[#C8A24A]">{labels.emirate}</p>
-              <h1 className="text-base font-bold text-[#0F172A] sm:text-lg">{labels.ministry}</h1>
-              <p className="text-xs text-[#475569]">{labels.title}</p>
-            </div>
-            <img
-              src={mudhLogo}
-              alt="MUDH"
-              className="hidden h-12 w-12 rounded-xl border border-[#C8A24A]/30 bg-[#FAF6EE] object-contain p-1 mix-blend-multiply sm:block"
-            />
+      <HeaderBanner t={t} />
+
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center px-4 py-6 sm:px-6 lg:px-8">
+        <TripleDates t={t} dates={dates} />
+
+        <div className="mt-8 w-full max-w-md">
+          <div className="mb-4 flex justify-center">
+            <LanguageSwitcher currentLang={lang} onChange={setLang} />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-full border border-[#C8A24A]/50 bg-white p-1">
-              {LANG_OPTIONS.map((item) => (
+          <div className="card-gold p-6 sm:p-8">
+            <h2 className={`${t.isRtl ? 'nastaliq' : ''} mb-6 text-center text-xl font-bold text-[#0F172A] sm:text-2xl`}>
+              {t.login.heading}
+            </h2>
+
+            {error && (
+              <div className="mb-4 rounded-lg bg-red-50 p-3 text-center text-sm font-medium text-red-800" role="alert">
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleLogin} className="space-y-5" noValidate>
+              <div>
+                <label htmlFor="email" className={`${t.isRtl ? 'nastaliq' : ''} mb-1.5 block text-sm font-medium text-[#374151]`}>
+                  {t.login.emailLabel}
+                </label>
+                <div className="relative">
+                  <input
+                    id="email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    dir="ltr"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder={t.login.emailPlaceholder}
+                    className="input-box w-full pl-10 pr-4 text-left text-base"
+                  />
+                  <Mail size={20} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="password" className={`${t.isRtl ? 'nastaliq' : ''} mb-1.5 block text-sm font-medium text-[#374151]`}>
+                  {t.login.passLabel}
+                </label>
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    autoComplete="current-password"
+                    dir="ltr"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder={t.login.passPlaceholder}
+                    className="input-box w-full pl-10 pr-24 text-left text-base"
+                  />
+                  <Lock size={20} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    className="pill-gold absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer whitespace-nowrap px-3 py-1 text-xs font-bold"
+                  >
+                    {showPassword ? t.login.hideBtn : t.login.showBtn}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-col items-start justify-between gap-3 text-sm sm:flex-row sm:items-center">
+                <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-[#374151]">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(event) => setRememberMe(event.target.checked)}
+                    className="h-4 w-4 rounded border-[#CBD5E1] text-[#C8A24A]"
+                  />
+                  <span className={t.isRtl ? 'nastaliq' : ''}>{t.login.remember}</span>
+                </label>
                 <button
-                  key={item.code}
                   type="button"
-                  onClick={() => setLang && setLang(item.code)}
-                  className={`rounded-full px-3 py-1 text-xs font-bold transition ${
-                    lang === item.code ? 'bg-[#0F172A] text-white' : 'text-[#334155] hover:bg-slate-100'
-                  }`}
+                  onClick={() => alert(t.login.forgotAlert)}
+                  className="whitespace-nowrap font-medium text-[#0F172A] underline hover:text-[#C8A24A]"
                 >
-                  {item.label}
+                  {t.login.forgot}
                 </button>
-              ))}
-            </div>
+              </div>
 
-            <button
-              type="button"
-              onClick={onLogout}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-red-700 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-red-800"
-            >
-              <LogOut size={15} />
-              <span>{labels.logout}</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm font-semibold text-[#334155]">
-            {profile?.full_name || user?.email}
-            {profile?.departments?.name ? ` — ${profile.departments.name}` : ''}
+              <button type="submit" disabled={authLoading} className="btn-navy w-full py-3 text-base font-bold">
+                {authLoading ? t.login.submitting : t.login.submitBtn}
+              </button>
+            </form>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={fetchDocuments}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#C8A24A]/50 bg-white px-3.5 py-2 text-xs font-bold text-[#0F172A] hover:bg-[#FAF6EE]"
-            >
-              <RefreshCw size={15} />
-              <span>{labels.refresh}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowModal(true)}
-              className="btn-navy inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-sm"
-            >
-              <Plus size={16} />
-              <span>{labels.newDoc}</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <button
-            type="button"
-            onClick={() => setStatusFilter('all')}
-            className={`rounded-2xl border p-4 text-start shadow-sm transition ${
-              statusFilter === 'all' ? 'border-[#0F172A] bg-white ring-2 ring-[#0F172A]/20' : 'border-[#C8A24A]/40 bg-white'
-            }`}
-          >
-            <div className="flex items-center justify-between text-xs font-semibold text-[#64748B]">
-              <span>{labels.all}</span>
-              <FileText size={16} className="text-[#C8A24A]" />
-            </div>
-            <div className="mt-2 text-2xl font-bold text-[#0F172A]">{stats.total}</div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStatusFilter('pending')}
-            className={`rounded-2xl border p-4 text-start shadow-sm transition ${
-              statusFilter === 'pending' ? 'border-amber-600 bg-white ring-2 ring-amber-500/20' : 'border-[#C8A24A]/40 bg-white'
-            }`}
-          >
-            <div className="flex items-center justify-between text-xs font-semibold text-[#64748B]">
-              <span>{labels.pending}</span>
-              <Clock size={16} className="text-amber-600" />
-            </div>
-            <div className="mt-2 text-2xl font-bold text-amber-700">{stats.pending}</div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStatusFilter('completed')}
-            className={`rounded-2xl border p-4 text-start shadow-sm transition ${
-              statusFilter === 'completed' ? 'border-emerald-600 bg-white ring-2 ring-emerald-500/20' : 'border-[#C8A24A]/40 bg-white'
-            }`}
-          >
-            <div className="flex items-center justify-between text-xs font-semibold text-[#64748B]">
-              <span>{labels.completed}</span>
-              <CheckCircle2 size={16} className="text-emerald-600" />
-            </div>
-            <div className="mt-2 text-2xl font-bold text-emerald-700">{stats.completed}</div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStatusFilter('overdue')}
-            className={`rounded-2xl border p-4 text-start shadow-sm transition ${
-              statusFilter === 'overdue' ? 'border-red-600 bg-white ring-2 ring-red-500/20' : 'border-[#C8A24A]/40 bg-white'
-            }`}
-          >
-            <div className="flex items-center justify-between text-xs font-semibold text-[#64748B]">
-              <span>{labels.overdue}</span>
-              <AlertTriangle size={16} className="text-red-600" />
-            </div>
-            <div className="mt-2 text-2xl font-bold text-red-700">{stats.overdue}</div>
-          </button>
-        </div>
-
-        <div className="relative mb-5">
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder={labels.searchPlaceholder}
-            className="input-box w-full rounded-xl border border-[#C8A24A]/40 bg-white py-3 ps-10 pe-4 text-sm shadow-sm"
-          />
-          <Search size={18} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
-        </div>
-
-        {errorMsg && (
-          <div className="mb-4 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">
-            {errorMsg}
-          </div>
-        )}
-        <div className="overflow-hidden rounded-2xl border border-[#C8A24A]/40 bg-white shadow-sm">
-          {loadingDocs ? (
-            <div className="p-10 text-center text-sm font-medium text-[#64748B]">{labels.loading}</div>
-          ) : filteredDocs.length === 0 ? (
-            <div className="p-10 text-center text-sm font-medium text-[#64748B]">{labels.noDocs}</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-start text-sm">
-                <thead>
-                  <tr className="border-b border-[#C8A24A]/30 bg-[#FAF6EE] text-xs font-bold text-[#0F172A]">
-                    <th className="px-4 py-3.5 text-start">{labels.letterNo}</th>
-                    <th className="px-4 py-3.5 text-start">{labels.subject}</th>
-                    <th className="px-4 py-3.5 text-start">{labels.senderReceiver}</th>
-                    <th className="px-4 py-3.5 text-start">{labels.department}</th>
-                    <th className="px-4 py-3.5 text-start">{labels.dueDate}</th>
-                    <th className="px-4 py-3.5 text-start">{labels.status}</th>
-                    <th className="px-4 py-3.5 text-start">{labels.actions}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredDocs.map((doc) => {
-                    const completed = isDocCompleted(doc);
-                    const overdue = isDocOverdue(doc);
-                    return (
-                      <tr key={doc.id} className="hover:bg-[#FAF8F2]">
-                        <td className="whitespace-nowrap px-4 py-3 font-bold text-[#0F172A]">
-                          {doc.letter_number}
-                        </td>
-                        <td className="px-4 py-3 font-medium text-[#1E293B]">{doc.subject}</td>
-                        <td className="px-4 py-3 text-xs text-[#475569]">{doc.sender_receiver || '—'}</td>
-                        <td className="px-4 py-3 text-xs text-[#475569]">
-                          <span className="inline-flex items-center gap-1">
-                            <Building2 size={13} className="text-[#C8A24A]" />
-                            {doc.departments?.name || '—'}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-xs text-[#475569]">
-                          <span dir="ltr" className="inline-flex items-center gap-1">
-                            <Calendar size={13} className="text-[#C8A24A]" />
-                            {doc.due_date || '—'}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3">
-                          {completed ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">
-                              <CheckCircle2 size={13} />
-                              {labels.completed}
-                            </span>
-                          ) : overdue ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-800">
-                              <AlertTriangle size={13} />
-                              {labels.overdue}
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
-                              <Clock size={13} />
-                              {labels.pending}
-                            </span>
-                          )}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleStatus(doc)}
-                            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                              completed
-                                ? 'bg-slate-200 text-[#0F172A] hover:bg-slate-300'
-                                : 'bg-emerald-700 text-white hover:bg-emerald-800'
-                            }`}
-                          >
-                            {completed ? labels.markPending : labels.markDone}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <SquareQRCode />
         </div>
       </main>
 
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-[#C8A24A] bg-white p-6 shadow-xl">
-            <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-lg font-bold text-[#0F172A]">{labels.modalTitle}</h2>
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateDocument} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-xs font-bold text-[#334155]">{labels.letterNo} *</label>
-                <input
-                  type="text"
-                  required
-                  value={letterNumber}
-                  onChange={(e) => setLetterNumber(e.target.value)}
-                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-bold text-[#334155]">{labels.subject} *</label>
-                <input
-                  type="text"
-                  required
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-[#334155]">{labels.senderReceiver}</label>
-                  <input
-                    type="text"
-                    value={senderReceiver}
-                    onChange={(e) => setSenderReceiver(e.target.value)}
-                    className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-[#334155]">{labels.department}</label>
-                  <select
-                    value={departmentId}
-                    onChange={(e) => setDepartmentId(e.target.value)}
-                    className="input-box w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-                  >
-                    <option value="">—</option>
-                    {departments.map((dept) => (
-                      <option key={dept.id} value={dept.id}>
-                        {dept.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-bold text-[#334155]">{labels.dueDate}</label>
-                <input
-                  type="date"
-                  dir="ltr"
-                  value={dueDate}
-                  onChange={(e) => setDueDate(e.target.value)}
-                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-bold text-[#334155]">{labels.notes}</label>
-                <textarea
-                  rows={3}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                >
-                  {labels.cancel}
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="btn-navy rounded-xl px-5 py-2 text-xs font-bold text-white"
-                >
-                  {saving ? labels.loading : labels.save}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <OfficialFooter t={t} />
     </div>
   );
 }
