@@ -1,3 +1,4 @@
+import UserManagement from './UserManagement.jsx';
 import React, { useEffect, useState } from 'react';
 import {
   ShieldAlert,
@@ -143,6 +144,7 @@ export default function SuperAdminPanel({ lang = 'ps', onDocsChanged }) {
           <span>{lang === 'ps' ? 'تازه کول' : lang === 'dr' ? 'بروزرسانی' : 'Refresh'}</span>
         </button>
       </div>
+<UserManagement lang={lang} onUserCreated={fetchAll} />
 
       <div className="rounded-2xl border border-[#C8A24A]/50 bg-white p-5 shadow-sm">
         <h3 className="mb-3 text-sm font-extrabold text-[#0F172A]">
