@@ -10,11 +10,13 @@ import {
   Scale,
   Calendar,
   RefreshCw,
+  GitBranch,
 } from 'lucide-react';
 import { supabase } from './supabaseClient.js';
 import DashHeader from './components/DashHeader.jsx';
 import DashStats from './components/DashStats.jsx';
 import DocModal from './components/DocModal.jsx';
+import DocTrackingModal from './components/DocTrackingModal.jsx';
 
 const UI_LABELS = {
   ps: {
@@ -38,7 +40,8 @@ const UI_LABELS = {
     department: 'اړونده ریاست',
     dueDate: 'د اجرا وروستۍ نېټه',
     status: 'حالت',
-    actions: 'حالت بدلول',
+    actions: 'تعقیب او حالت',
+    trackBtn: 'تعقیب / راجع',
     save: 'ثبتول',
     cancel: 'لغوه کول',
     noDocs: 'هیڅ حکم یا مکتوب ونه موندل شو.',
@@ -67,7 +70,8 @@ const UI_LABELS = {
     department: 'ریاست مربوطه',
     dueDate: 'تاریخ نهایی اجرا',
     status: 'حالت',
-    actions: 'تغییر وضعیت',
+    actions: 'پیگیری و وضعیت',
+    trackBtn: 'پیگیری / ارجاع',
     save: 'ثبت کردن',
     cancel: 'لغو',
     noDocs: 'هیچ حکم یا مکتوبی یافت نشد.',
@@ -96,7 +100,8 @@ const UI_LABELS = {
     department: 'Department',
     dueDate: 'Due Date',
     status: 'Status',
-    actions: 'Update Status',
+    actions: 'Track & Status',
+    trackBtn: 'Track / Route',
     save: 'Save',
     cancel: 'Cancel',
     noDocs: 'No directives or letters found.',
@@ -115,6 +120,7 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [showModal, setShowModal] = useState(false);
+  const [trackingDoc, setTrackingDoc] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
 
   const fetchDocuments = async () => {
@@ -191,6 +197,7 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
       return classifyStatus(doc) === statusFilter;
     });
   }, [documents, searchTerm, statusFilter]);
+
   const handleStatusChange = async (docId, newStatus) => {
     const { error } = await supabase
       .from('documents')
@@ -205,7 +212,6 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
       );
     }
   };
-
   const renderStatusBadge = (cat) => {
     const map = {
       in_progress: { text: labels.inProgress, cls: 'bg-sky-100 text-sky-800', Icon: Clock },
@@ -286,6 +292,7 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
             {errorMsg}
           </div>
         )}
+
         <div className="overflow-hidden rounded-2xl border border-[#C8A24A]/40 bg-white shadow-sm">
           {loadingDocs ? (
             <div className="p-10 text-center text-sm font-medium text-[#64748B]">{labels.loading}</div>
@@ -310,9 +317,23 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
                     return (
                       <tr key={doc.id} className="hover:bg-[#FAF8F2]">
                         <td className="whitespace-nowrap px-4 py-3 font-bold text-[#0F172A]">
-                          {doc.letter_number}
+                          <button
+                            type="button"
+                            onClick={() => setTrackingDoc(doc)}
+                            className="text-start font-extrabold text-[#B8892E] underline hover:text-[#0F172A]"
+                          >
+                            {doc.letter_number}
+                          </button>
                         </td>
-                        <td className="px-4 py-3 font-medium text-[#1E293B]">{doc.subject}</td>
+                        <td className="px-4 py-3 font-medium text-[#1E293B]">
+                          <button
+                            type="button"
+                            onClick={() => setTrackingDoc(doc)}
+                            className="text-start hover:underline"
+                          >
+                            {doc.subject}
+                          </button>
+                        </td>
                         <td className="px-4 py-3 text-xs text-[#475569]">{doc.sender_receiver || '—'}</td>
                         <td className="whitespace-nowrap px-4 py-3 text-xs text-[#475569]">
                           <span dir="ltr" className="inline-flex items-center gap-1">
@@ -322,18 +343,28 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
                         </td>
                         <td className="whitespace-nowrap px-4 py-3">{renderStatusBadge(cat)}</td>
                         <td className="whitespace-nowrap px-4 py-3">
-                          <select
-                            value={cat}
-                            onChange={(e) => handleStatusChange(doc.id, e.target.value)}
-                            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-[#0F172A]"
-                          >
-                            <option value="in_progress">{labels.inProgress}</option>
-                            <option value="due_soon">{labels.dueSoon}</option>
-                            <option value="overdue">{labels.overdue}</option>
-                            <option value="completed_ontime">{labels.completedOnTime}</option>
-                            <option value="completed_delayed">{labels.completedDelayed}</option>
-                            <option value="suspended">{labels.suspended}</option>
-                          </select>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setTrackingDoc(doc)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#0F172A] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800"
+                            >
+                              <GitBranch size={13} />
+                              <span>{labels.trackBtn}</span>
+                            </button>
+                            <select
+                              value={cat}
+                              onChange={(e) => handleStatusChange(doc.id, e.target.value)}
+                              className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-[#0F172A]"
+                            >
+                              <option value="in_progress">{labels.inProgress}</option>
+                              <option value="due_soon">{labels.dueSoon}</option>
+                              <option value="overdue">{labels.overdue}</option>
+                              <option value="completed_ontime">{labels.completedOnTime}</option>
+                              <option value="completed_delayed">{labels.completedDelayed}</option>
+                              <option value="suspended">{labels.suspended}</option>
+                            </select>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -352,6 +383,15 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
         departments={departments}
         user={user}
         labels={labels}
+      />
+
+      <DocTrackingModal
+        doc={trackingDoc}
+        onClose={() => setTrackingDoc(null)}
+        onUpdated={fetchDocuments}
+        user={user}
+        profile={profile}
+        lang={lang}
       />
     </div>
   );
