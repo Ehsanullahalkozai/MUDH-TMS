@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, Mail } from 'lucide-react';
+import { Lock, Mail, Clock } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import Dashboard from './MainDash.jsx';
 import { DEFAULT_LANG, LANG_DATA } from './i18n.js';
@@ -13,6 +13,60 @@ const LANGUAGES = [
   { code: 'en', nativeLabel: 'English' },
 ];
 
+const WEEKDAYS = {
+  ps: ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه', 'شنبه'],
+  dr: ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه', 'شنبه'],
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+};
+
+function TransparentLogo({ src, alt, className = '', isDarkBgLogo = false }) {
+  const [cleanSrc, setCleanSrc] = useState(src);
+
+  useEffect(() => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imageData.data;
+
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+
+          if (isDarkBgLogo) {
+            const brightness = (r + g + b) / 3;
+            if (brightness < 65) {
+              data[i + 3] = 0;
+            } else {
+              data[i] = 28;
+              data[i + 1] = 36;
+              data[i + 2] = 52;
+              data[i + 3] = Math.min(255, Math.round((brightness - 55) * 1.4));
+            }
+          } else {
+            if (r > 235 && g > 235 && b > 235) {
+              data[i + 3] = 0;
+            }
+          }
+        }
+        ctx.putImageData(imageData, 0, 0);
+        setCleanSrc(canvas.toDataURL('image/png'));
+      } catch {
+        setCleanSrc(src);
+      }
+    };
+    img.src = src;
+  }, [src, isDarkBgLogo]);
+
+  return <img src={cleanSrc} alt={alt} className={className} />;
+}
 function useLiveDateAndTime() {
   const [currentTime, setCurrentTime] = useState(() => new Date());
 
@@ -21,7 +75,6 @@ function useLiveDateAndTime() {
     return () => clearInterval(timer);
   }, []);
 
-  // Format strictly as DD/MM/YYYY (Day / Month / Year) in pure digits
   const formatDDMMYYYY = (date, calendar) => {
     try {
       const parts = new Intl.DateTimeFormat('en-u-ca-' + calendar, {
@@ -38,19 +91,16 @@ function useLiveDateAndTime() {
         return `${day}/${month}/${year}`;
       }
     } catch {
-      // fallback below
+      // fallback
     }
     return '';
   };
 
-  const shamsiDate = formatDDMMYYYY(currentTime, 'persian');
-  const hijriDate = formatDDMMYYYY(currentTime, 'islamic-umalqura');
-  const gregorianDate = formatDDMMYYYY(currentTime, 'gregory');
-
   return {
-    shamsiDate,
-    hijriDate,
-    gregorianDate,
+    dayIndex: currentTime.getDay(),
+    shamsiDate: formatDDMMYYYY(currentTime, 'persian'),
+    hijriDate: formatDDMMYYYY(currentTime, 'islamic-umalqura'),
+    gregorianDate: formatDDMMYYYY(currentTime, 'gregory'),
     timeString: new Intl.DateTimeFormat('en-US', {
       hour: '2-digit',
       minute: '2-digit',
@@ -62,24 +112,28 @@ function useLiveDateAndTime() {
 
 function LanguageSwitcher({ currentLang, onChange }) {
   return (
-    <div className="pill-gold inline-flex items-center gap-1 rounded-full px-1 py-1" role="group" aria-label="Select language">
-      {LANGUAGES.map(({ code, nativeLabel }, index) => (
-        <React.Fragment key={code}>
-          {index > 0 && <span className="px-1 text-[#C8A24A]" aria-hidden="true">|</span>}
+    <div className="inline-flex flex-wrap items-center justify-center gap-3 py-1" role="group" aria-label="Select language">
+      {LANGUAGES.map(({ code, nativeLabel }) => {
+        const active = currentLang === code;
+        return (
           <button
+            key={code}
             type="button"
             onClick={() => onChange(code)}
-            className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-all duration-200 ${
-              currentLang === code
-                ? 'bg-[#0F172A] text-white shadow-md'
-                : 'bg-transparent text-[#1F2937] hover:bg-[#F1F5F9]'
+            style={{
+              clipPath: 'polygon(14% 0%, 86% 0%, 100% 50%, 86% 100%, 14% 100%, 0% 50%)',
+            }}
+            className={`px-6 py-2 text-sm font-bold tracking-wide transition-all duration-200 cursor-pointer ${
+              active
+                ? 'bg-gradient-to-r from-[#B8892E] via-[#D4AF37] to-[#B8892E] text-[#0F172A] shadow-md scale-105'
+                : 'bg-[#FAF6EE] text-[#1E293B] hover:bg-[#EFE6D2]'
             }`}
-            aria-pressed={currentLang === code}
+            aria-pressed={active}
           >
             {nativeLabel}
           </button>
-        </React.Fragment>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -89,13 +143,13 @@ function HeaderBanner({ t }) {
     <header className="w-full px-4 py-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         <div className="relative rounded-2xl border border-[#C8A24A]/40 bg-[#FAF6EE] p-4 shadow-sm sm:p-6">
-          <div className="grid grid-cols-[68px_minmax(0,1fr)_68px] items-start gap-3 sm:grid-cols-[84px_minmax(0,1fr)_84px]">
-            {/* Islamic Emirate Emblem - Styled cleanly without black background box */}
-            <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-[#C8A24A]/50 bg-[#F4EDE0] p-1.5 shadow-inner sm:h-20 sm:w-20">
-              <img
+          <div className="grid grid-cols-[72px_minmax(0,1fr)_72px] items-start gap-2 sm:grid-cols-[92px_minmax(0,1fr)_92px]">
+            <div className="flex h-16 w-16 items-center justify-center sm:h-22 sm:w-22">
+              <TransparentLogo
                 src={ieaLogo}
                 alt="Islamic Emirate of Afghanistan"
-                className="h-full w-full rounded-full object-contain mix-blend-multiply contrast-125 brightness-110"
+                isDarkBgLogo={true}
+                className="h-full w-full object-contain"
               />
             </div>
 
@@ -116,12 +170,12 @@ function HeaderBanner({ t }) {
               </p>
             </div>
 
-            {/* MUDH Logo */}
-            <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-[#C8A24A]/50 bg-[#F4EDE0] p-1.5 shadow-inner sm:h-20 sm:w-20">
-              <img
+            <div className="flex h-16 w-16 items-center justify-center sm:h-22 sm:w-22">
+              <TransparentLogo
                 src={mudhLogo}
                 alt="MUDH Logo"
-                className="h-full w-full rounded-full object-contain mix-blend-multiply"
+                isDarkBgLogo={false}
+                className="h-full w-full object-contain"
               />
             </div>
           </div>
@@ -130,49 +184,60 @@ function HeaderBanner({ t }) {
     </header>
   );
 }
-
 function TripleDates({ t, dates }) {
-  const weekdayLocale = t.langCode === 'ps' ? 'ps-AF' : t.langCode === 'dr' ? 'fa-AF' : 'en-US';
-  const weekdayName = new Intl.DateTimeFormat(weekdayLocale, { weekday: 'long' }).format(new Date());
+  const weekdayList = WEEKDAYS[t.langCode] || WEEKDAYS.ps;
+  const weekdayName = weekdayList[dates.dayIndex] || '';
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        {/* Solar Hijri Card: Weekday + DD/MM/YYYY */}
-        <div className="date-card flex min-h-[96px] flex-col items-center justify-center rounded-xl border border-[#C8A24A]/40 bg-white p-2 text-center shadow-sm sm:p-4">
-          <span className="mb-1 text-xs font-bold text-[#C8A24A] sm:text-sm">{weekdayName}</span>
-          <span dir="ltr" className="text-sm font-bold tracking-wide text-[#0F172A] sm:text-lg">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <div className="relative flex min-h-[86px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-[#C8A24A]/60 bg-gradient-to-b from-[#FFFDF7] to-[#F9F1DF] p-2.5 text-center shadow-sm sm:p-4">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#B8892E] via-[#E5C158] to-[#B8892E]" />
+          <span className="mb-1 text-xs font-extrabold tracking-wide text-[#9A6B16] sm:text-sm">
+            {weekdayName}
+          </span>
+          <span
+            dir="ltr"
+            className="font-mono text-sm font-extrabold tracking-wider text-[#B45309] sm:text-xl"
+          >
             {dates.shamsiDate}
           </span>
-          <span className="mt-1 text-[11px] font-medium text-[#64748B] sm:text-xs">{t.shamsi}</span>
         </div>
 
-        {/* Lunar Hijri Card: DD/MM/YYYY */}
-        <div className="date-card flex min-h-[96px] flex-col items-center justify-center rounded-xl border border-[#C8A24A]/40 bg-white p-2 text-center shadow-sm sm:p-4">
-          <span dir="ltr" className="text-sm font-bold tracking-wide text-[#0F172A] sm:text-lg">
+        <div className="relative flex min-h-[86px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-emerald-600/35 bg-gradient-to-b from-[#F7FDFB] to-[#EBF7F2] p-2.5 text-center shadow-sm sm:p-4">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-700 via-emerald-500 to-emerald-700" />
+          <span
+            dir="ltr"
+            className="font-mono text-sm font-extrabold tracking-wider text-emerald-800 sm:text-xl"
+          >
             {dates.hijriDate}
           </span>
-          <span className="mt-1 text-[11px] font-medium text-[#64748B] sm:text-xs">{t.hijri}</span>
         </div>
 
-        {/* Gregorian Card: DD/MM/YYYY */}
-        <div className="date-card flex min-h-[96px] flex-col items-center justify-center rounded-xl border border-[#C8A24A]/40 bg-white p-2 text-center shadow-sm sm:p-4">
-          <span dir="ltr" className="text-sm font-bold tracking-wide text-[#0F172A] sm:text-lg">
+        <div className="relative flex min-h-[86px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-sky-700/35 bg-gradient-to-b from-[#F7FBFF] to-[#EBF3FA] p-2.5 text-center shadow-sm sm:p-4">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-800 via-sky-500 to-sky-800" />
+          <span
+            dir="ltr"
+            className="font-mono text-sm font-extrabold tracking-wider text-sky-900 sm:text-xl"
+          >
             {dates.gregorianDate}
           </span>
-          <span className="mt-1 text-[11px] font-medium text-[#64748B] sm:text-xs">{t.gregorian}</span>
         </div>
       </div>
 
-      {/* Separate Live Digital Clock */}
-      <div className="mx-auto max-w-xs rounded-xl border border-[#C8A24A]/50 bg-[#0F172A] px-6 py-2.5 text-center shadow-md">
-        <span dir="ltr" className="font-mono text-xl font-bold tracking-widest text-[#FAF6EE]">
+      <div className="mx-auto flex max-w-xs items-center justify-center gap-2.5 rounded-full border border-[#C8A24A]/70 bg-gradient-to-r from-[#FAF4E4] via-[#FFFDF8] to-[#FAF4E4] px-6 py-2.5 text-center shadow-sm">
+        <Clock size={18} className="text-[#B8892E] shrink-0" />
+        <span
+          dir="ltr"
+          className="font-mono text-lg font-extrabold tracking-widest text-[#8C6214] sm:text-xl"
+        >
           {dates.timeString}
         </span>
       </div>
     </div>
   );
 }
+
 function SquareQRCode() {
   return (
     <div className="mx-auto mt-6 flex aspect-square w-full max-w-[220px] flex-col items-center justify-center rounded-2xl border border-[#C8A24A]/40 bg-white p-5 text-center shadow-sm">
@@ -202,7 +267,6 @@ function OfficialFooter({ t }) {
     </footer>
   );
 }
-
 export default function App() {
   const [lang, setLang] = useState(() => localStorage.getItem('mudh_lang') || DEFAULT_LANG);
   const t = LANG_DATA[lang] || LANG_DATA[DEFAULT_LANG];
@@ -314,7 +378,7 @@ export default function App() {
         <TripleDates t={t} dates={dates} />
 
         <div className="mt-8 w-full max-w-md">
-          <div className="mb-4 flex justify-center">
+          <div className="mb-5 flex justify-center">
             <LanguageSwitcher currentLang={lang} onChange={setLang} />
           </div>
 
