@@ -31,7 +31,7 @@ function useLiveDateAndTime() {
 
     const values = parts
       .filter((part) => part.type === 'year' || part.type === 'month' || part.type === 'day')
-      .map((part) => part.value.replace(/[^0-9۰-۹]/g, ''))
+      .map((part) => part.value.replace(/[^0-9]/g, ''))
       .filter(Boolean);
 
     return values.join('/');
@@ -81,7 +81,7 @@ function LanguageSwitcher({ currentLang, onChange }) {
 function HeaderBanner({ t }) {
   return (
     <header className="w-full px-4 py-4 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-6xl">
         <div className="relative rounded-2xl border border-[#C8A24A]/40 bg-[#FAF6EE] p-4 shadow-sm sm:p-6">
           <div className="grid grid-cols-[64px_minmax(0,1fr)_64px] items-start gap-3 sm:grid-cols-[80px_minmax(0,1fr)_80px]">
             <div className="h-16 w-16 overflow-hidden rounded-2xl border border-[#C8A24A]/30 bg-[#FAF6EE] p-1 sm:h-20 sm:w-20">
@@ -125,7 +125,7 @@ function TripleDates({ t, dates }) {
         <div className="date-card flex min-h-[82px] flex-col items-center justify-center rounded-xl border border-[#C8A24A]/40 bg-white p-2 text-center shadow-sm sm:p-4">
           <span className="mb-1 text-xs font-bold text-[#C8A24A] sm:text-sm">{weekdayName}</span>
           <span dir="ltr" className="text-sm font-bold tracking-wide text-[#0F172A] sm:text-lg">{dates.shamsiDate}</span>
-          <span class="mt-1 text-[11px] font-medium text-[#64748B] sm:text-xs">{t.shamsi}</span>
+          <span className="mt-1 text-[11px] font-medium text-[#64748B] sm:text-xs">{t.shamsi}</span>
         </div>
 
         <div className="date-card flex min-h-[82px] flex-col items-center justify-center rounded-xl border border-[#C8A24A]/40 bg-white p-2 text-center shadow-sm sm:p-4">
@@ -383,4 +383,3 @@ export default function App() {
     </div>
   );
 }
-
