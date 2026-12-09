@@ -1,36 +1,111 @@
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import { X, Calculator, Upload } from 'lucide-react';
 import { supabase } from '../supabaseClient.js';
+import { MUDH_ORGANOGRAM, DOC_TYPES_LIST } from '../data/mudhOrganogram.js';
+import { calculateAutoEstimatedDays } from '../utils/timeEngine.js';
 
-export default function DocModal({ isOpen, onClose, onSaved, departments, user, labels }) {
+export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }) {
+  const isRtl = lang === 'ps' || lang === 'dr';
+
+  const [docType, setDocType] = useState('حکم مقام عالی / وزارت');
   const [letterNumber, setLetterNumber] = useState('');
+  const [docDate, setDocDate] = useState('');
+  const [arrivalDate, setArrivalDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [senderEntity, setSenderEntity] = useState('');
   const [subject, setSubject] = useState('');
-  const [senderReceiver, setSenderReceiver] = useState('');
-  const [departmentId, setDepartmentId] = useState('');
+  const [ministerDirective, setMinisterDirective] = useState('');
+  const [decreeNumber, setDecreeNumber] = useState('');
+  const [decreeDate, setDecreeDate] = useState('');
+  const [sentDate, setSentDate] = useState('');
+  const [repNominatedDate, setRepNominatedDate] = useState('');
+
+  const [sectorId, setSectorId] = useState(MUDH_ORGANOGRAM[0]?.id || '');
+  const [targetDirectorate, setTargetDirectorate] = useState(MUDH_ORGANOGRAM[0]?.units[0]?.ps || '');
+
+  const [deadlineSource, setDeadlineSource] = useState('minister');
+  const [complexity, setComplexity] = useState('medium');
+  const [areaSqm, setAreaSqm] = useState('');
+  const [estimatedDays, setEstimatedDays] = useState(10);
   const [dueDate, setDueDate] = useState('');
-  const [status, setStatus] = useState('in_progress');
   const [notes, setNotes] = useState('');
+  const [scanFile, setScanFile] = useState(null);
+
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   if (!isOpen) return null;
 
+  const selectedSector = MUDH_ORGANOGRAM.find((s) => s.id === sectorId) || MUDH_ORGANOGRAM[0];
+
+  const handleSectorChange = (newId) => {
+    setSectorId(newId);
+    const found = MUDH_ORGANOGRAM.find((s) => s.id === newId);
+    if (found && found.units.length > 0) {
+      setTargetDirectorate(found.units[0][lang] || found.units[0].ps);
+    }
+  };
+
+  const handleAutoEstimate = () => {
+    const days = calculateAutoEstimatedDays({ complexity, areaSqm, docType });
+    setEstimatedDays(days);
+    const base = sentDate || arrivalDate || new Date().toISOString().split('T')[0];
+    const d = new Date(base);
+    d.setDate(d.getDate() + days);
+    setDueDate(d.toISOString().split('T')[0]);
+  };
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!letterNumber.trim() || !subject.trim()) return;
-
     setSaving(true);
     setErrorMsg('');
 
+    let decreeScanUrl = null;
+    const initialScans = [];
+
+    if (scanFile) {
+      const ext = scanFile.name.split('.').pop();
+      const path = `decrees/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from('documents_scans')
+        .upload(path, scanFile);
+      if (!upErr) {
+        const { data: pub } = supabase.storage.from('documents_scans').getPublicUrl(path);
+        decreeScanUrl = pub?.publicUrl || null;
+        if (decreeScanUrl) {
+          initialScans.push({
+            step: 1,
+            label: lang === 'ps' ? 'لومړی سکن (حکم/سند)' : 'اسکن اول (حکم/سند)',
+            url: decreeScanUrl,
+            uploaded_at: new Date().toISOString(),
+          });
+        }
+      }
+    }
+
     const payload = {
+      doc_type: docType,
       letter_number: letterNumber.trim(),
+      doc_date: docDate || null,
+      arrival_date: arrivalDate || null,
+      ministry_request: senderEntity.trim() || null,
       subject: subject.trim(),
-      sender_receiver: senderReceiver.trim() || null,
-      department_id: departmentId || null,
+      minister_directive: ministerDirective.trim() || null,
+      decree_number: decreeNumber.trim() || null,
+      decree_date: decreeDate || null,
+      sent_date: sentDate || null,
+      rep_nominated_date: repNominatedDate || null,
+      sender_receiver: targetDirectorate,
+      current_stage: lang === 'ps' ? 'تر کار لاندې' : lang === 'dr' ? 'در حال اجرا' : 'In Execution',
+      deadline_source: deadlineSource,
+      project_complexity: complexity,
+      project_area_sqm: Number(areaSqm) || 0,
+      estimated_days: Number(estimatedDays) || 10,
       due_date: dueDate || null,
       notes: notes.trim() || null,
-      status: status,
-      execution_status: status,
+      decree_scan_url: decreeScanUrl,
+      stage_scans: initialScans,
+      status: 'in_progress',
+      execution_status: 'in_progress',
       created_by: user?.id || null,
     };
 
@@ -42,159 +117,222 @@ export default function DocModal({ isOpen, onClose, onSaved, departments, user, 
       return;
     }
 
-    setLetterNumber('');
-    setSubject('');
-    setSenderReceiver('');
-    setDepartmentId('');
-    setDueDate('');
-    setStatus('in_progress');
-    setNotes('');
     onSaved();
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-[#C8A24A] bg-white p-6 shadow-xl">
-        <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
-          <h2 className="text-lg font-bold text-[#0F172A]">{labels.modalTitle}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
-          >
-            <X size={20} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-3 sm:p-5">
+      <div
+        dir={isRtl ? 'rtl' : 'ltr'}
+        className="my-auto max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl border-2 border-[#C8A24A] bg-[#FAF8F2] p-5 shadow-2xl"
+      >
+        <div className="mb-4 flex items-center justify-between border-b border-[#C8A24A]/40 pb-3">
+          <h2 className="text-lg font-extrabold text-[#0F172A]">
+            {lang === 'ps'
+              ? 'د نوي حکم یا رسمي سند ثبتول (MUDH-TMS)'
+              : lang === 'dr'
+              ? 'ثبت حکم یا سند رسمی جدید (MUDH-TMS)'
+              : 'Register New Directive / Official Document'}
+          </h2>
+          <button type="button" onClick={onClose} className="rounded-xl bg-slate-200 p-1.5 text-slate-700">
+            <X size={18} />
           </button>
         </div>
 
         {errorMsg && (
-          <div className="mb-3 rounded-xl bg-red-50 p-2.5 text-xs font-bold text-red-700">
-            {errorMsg}
-          </div>
+          <div className="mb-3 rounded-xl bg-red-50 p-3 text-xs font-bold text-red-700">{errorMsg}</div>
         )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#334155]">
-                {labels.letterNo} *
+              <label className="mb-1 block font-bold text-slate-700">
+                {lang === 'ps' ? 'د سند ډول *' : lang === 'dr' ? 'نوع سند *' : 'Document Type *'}
+              </label>
+              <select
+                value={docType}
+                onChange={(e) => setDocType(e.target.value)}
+                className="input-box w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold"
+              >
+                {DOC_TYPES_LIST.map((dt, idx) => (
+                  <option key={idx} value={dt[lang] || dt.ps}>
+                    {dt[lang] || dt.ps}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">
+                {lang === 'ps' ? 'د سند شمېره *' : lang === 'dr' ? 'شماره سند *' : 'Document No. *'}
               </label>
               <input
                 type="text"
                 required
                 value={letterNumber}
                 onChange={(e) => setLetterNumber(e.target.value)}
-                className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 font-bold"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#334155]">
-                {labels.status}
+              <label className="mb-1 block font-bold text-slate-700">
+                {lang === 'ps' ? 'د سند نېټه' : lang === 'dr' ? 'تاریخ سند' : 'Document Date'}
               </label>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
-                className="input-box w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
-              >
-                <option value="in_progress">{labels.inProgress}</option>
-                <option value="due_soon">{labels.dueSoon}</option>
-                <option value="overdue">{labels.overdue}</option>
-                <option value="completed_ontime">{labels.completedOnTime}</option>
-                <option value="completed_delayed">{labels.completedDelayed}</option>
-                <option value="suspended">{labels.suspended}</option>
-              </select>
+              <input
+                type="date"
+                dir="ltr"
+                value={docDate}
+                onChange={(e) => setDocDate(e.target.value)}
+                className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
+              />
             </div>
-          </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[#334155]">
-              {labels.subject} *
-            </label>
-            <input
-              type="text"
-              required
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-            />
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">
+                {lang === 'ps' ? 'د مواصلت نېټه' : lang === 'dr' ? 'تاریخ مواصلت' : 'Arrival Date'}
+              </label>
+              <input
+                type="date"
+                dir="ltr"
+                value={arrivalDate}
+                onChange={(e) => setArrivalDate(e.target.value)}
+                className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#334155]">
-                {labels.senderReceiver}
+              <label className="mb-1 block font-bold text-slate-700">
+                {lang === 'ps' ? 'مرجع ارسال‌کننده' : lang === 'dr' ? 'مرجع ارسال‌کننده' : 'Sending Entity'}
               </label>
               <input
                 type="text"
-                value={senderReceiver}
-                onChange={(e) => setSenderReceiver(e.target.value)}
-                className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                value={senderEntity}
+                onChange={(e) => setSenderEntity(e.target.value)}
+                className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#334155]">
-                {labels.department}
+              <label className="mb-1 block font-bold text-slate-700">
+                {lang === 'ps' ? 'درخواست از مقام وزارت / موضوع *' : lang === 'dr' ? 'درخواست از مقام وزارت / موضوع *' : 'Subject / Request *'}
               </label>
-              <select
-                value={departmentId}
-                onChange={(e) => setDepartmentId(e.target.value)}
-                className="input-box w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-              >
-                <option value="">—</option>
-                {departments.map((dept) => (
-                  <option key={dept.id} value={dept.id}>
-                    {dept.name}
-                  </option>
-                ))}
-              </select>
+              <input
+                type="text"
+                required
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 font-bold"
+              />
             </div>
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[#334155]">
-              {labels.dueDate}
-            </label>
-            <input
-              type="date"
-              dir="ltr"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
+          <div className="rounded-xl border border-[#C8A24A]/50 bg-white p-3.5">
+            <p className="mb-2 font-extrabold text-[#B8892E]">
+              {lang === 'ps'
+                ? 'د وزارت مقام حکم / هدایت او اړونده ریاست ته لېږد'
+                : lang === 'dr'
+                ? 'حکم / هدایت مقام وزارت و ارجاع به ریاست مربوطه'
+                : 'Minister Directive & Directorate Assignment'}
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="sm:col-span-3">
+                <label className="mb-1 block font-bold text-slate-700">
+                  {lang === 'ps' ? 'حکم یا هدایت مقام وزارت' : lang === 'dr' ? 'حکم یا هدایت مقام وزارت' : 'Minister Directive Text'}
+                </label>
+                <input
+                  type="text"
+                  value={ministerDirective}
+                  onChange={(e) => setMinisterDirective(e.target.value)}
+                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
+                />
+              </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[#334155]">
-              {labels.notes}
-            </label>
-            <textarea
-              rows={3}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
+              <div>
+                <label className="mb-1 block font-bold text-slate-700">
+                  {lang === 'ps' ? 'نمبر حکم' : lang === 'dr' ? 'نمبر حکم' : 'Decree No.'}
+                </label>
+                <input
+                  type="text"
+                  value={decreeNumber}
+                  onChange={(e) => setDecreeNumber(e.target.value)}
+                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 font-bold"
+                />
+              </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
-            >
-              {labels.cancel}
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="btn-navy rounded-xl px-5 py-2 text-xs font-bold text-white"
-            >
-              {saving ? labels.loading : labels.save}
-            </button>
+              <div>
+                <label className="mb-1 block font-bold text-slate-700">
+                  {lang === 'ps' ? 'تاریخ حکم' : lang === 'dr' ? 'تاریخ حکم' : 'Decree Date'}
+                </label>
+                <input
+                  type="date"
+                  dir="ltr"
+                  value={decreeDate}
+                  onChange={(e) => setDecreeDate(e.target.value)}
+                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block font-bold text-slate-700">
+                  {lang === 'ps' ? 'تاریخ ارسال حکم' : lang === 'dr' ? 'تاریخ ارسال حکم' : 'Sent Date'}
+                </label>
+                <input
+                  type="date"
+                  dir="ltr"
+                  value={sentDate}
+                  onChange={(e) => setSentDate(e.target.value)}
+                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block font-bold text-slate-700">
+                  {lang === 'ps' ? 'معینیت / اړونده برخه' : lang === 'dr' ? 'معینیت / بخش مربوطه' : 'Deputy / Sector'}
+                </label>
+                <select
+                  value={sectorId}
+                  onChange={(e) => handleSectorChange(e.target.value)}
+                  className="input-box w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold"
+                >
+                  {MUDH_ORGANOGRAM.map((sec) => (
+                    <option key={sec.id} value={sec.id}>
+                      {sec[lang] || sec.ps}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-bold text-slate-700">
+                  {lang === 'ps' ? 'مرجع که به آن حکم ارسال شده' : lang === 'dr' ? 'مرجع که به آن حکم ارسال شده' : 'Assigned Directorate'}
+                </label>
+                <select
+                  value={targetDirectorate}
+                  onChange={(e) => setTargetDirectorate(e.target.value)}
+                  className="input-box w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold"
+                >
+                  {(selectedSector?.units || []).map((u, idx) => (
+                    <option key={idx} value={u[lang] || u.ps}>
+                      {u[lang] || u.ps}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-bold text-slate-700">
+                  {lang === 'ps' ? 'د نماینده د معرفي نېټه (SLA: 2d)' : lang === 'dr' ? 'تاریخ معرفی نماینده (SLA: 2d)' : 'Rep Nominated Date (2d SLA)'}
+                </label>
+                <input
+                  type="date"
+                  dir="ltr"
+                  value={repNominatedDate}
+                  onChange={(e) => setRepNominatedDate(e.target.value)}
+                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
+                />
+              </div>
+            </div>
           </div>
-        </form>
-      </div>
-    </div>
-  );
-}
