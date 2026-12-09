@@ -336,3 +336,140 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
               </div>
             </div>
           </div>
+          <div className="rounded-xl border border-[#C8A24A]/50 bg-white p-3.5">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="font-extrabold text-[#0F172A]">
+                {lang === 'ps'
+                  ? 'د وخت مدیریت او ضرب‌الاجل ټاکل (۴ معیارونه)'
+                  : lang === 'dr'
+                  ? 'مدیریت زمان و تعیین ضرب‌الاجل (۴ معیار)'
+                  : 'Time Management & Deadline Estimation'}
+              </p>
+              <button
+                type="button"
+                onClick={handleAutoEstimate}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#0F172A] px-3 py-1.5 text-xs font-bold text-[#E5C158]"
+              >
+                <Calculator size={13} />
+                <span>
+                  {lang === 'ps'
+                    ? 'اوتومات محاسبه (مساحت او مغلقیت)'
+                    : lang === 'dr'
+                    ? 'محاسبه اتومات (مساحت و مغلقیت)'
+                    : 'Auto-Estimate Days'}
+                </span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+              <div>
+                <label className="mb-1 block font-bold text-slate-700">
+                  {lang === 'ps' ? 'د ضرب‌الاجل مرجع' : lang === 'dr' ? 'مرجع تعیین ضرب‌الاجل' : 'Deadline Source'}
+                </label>
+                <select
+                  value={deadlineSource}
+                  onChange={(e) => setDeadlineSource(e.target.value)}
+                  className="input-box w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold"
+                >
+                  <option value="minister">{lang === 'ps' ? '۱. د وزیر صاحب حکم' : '۱. حکم مقام وزارت'}</option>
+                  <option value="tracking_team">{lang === 'ps' ? '۲. د تعقیب ټیم' : '۲. تیم تعقیب و پیگیری'}</option>
+                  <option value="directorate">{lang === 'ps' ? '۳. اړونده ریاست (تخصص)' : '۳. ریاست مربوطه (تخصص)'}</option>
+                  <option value="auto_system">{lang === 'ps' ? '۴. اوتومات تخنیکي وړاندوینه' : '۴. پیش‌بینی اتومات سیستم'}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-bold text-slate-700">
+                  {lang === 'ps' ? 'د پروژې مغلقیت' : lang === 'dr' ? 'مغلقیت پروژه' : 'Complexity'}
+                </label>
+                <select
+                  value={complexity}
+                  onChange={(e) => setComplexity(e.target.value)}
+                  className="input-box w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
+                >
+                  <option value="low">{lang === 'ps' ? 'ساده (Low)' : 'ساده (Low)'}</option>
+                  <option value="medium">{lang === 'ps' ? 'متوسط (Medium)' : 'متوسط (Medium)'}</option>
+                  <option value="high">{lang === 'ps' ? 'مغلق / لوی (High)' : 'مغلق / بزرگ (High)'}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-bold text-slate-700">
+                  {lang === 'ps' ? 'مساحت (m² اختیاري)' : lang === 'dr' ? 'مساحت (متر مربع)' : 'Area (sqm)'}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={areaSqm}
+                  onChange={(e) => setAreaSqm(e.target.value)}
+                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block font-bold text-slate-700">
+                  {lang === 'ps' ? 'تخمیني موده (ورځې)' : lang === 'dr' ? 'مدت تخمینی (روز)' : 'Estimated Days'}
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={estimatedDays}
+                  onChange={(e) => setEstimatedDays(e.target.value)}
+                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 font-bold"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">
+                {lang === 'ps' ? 'د اجرا وروستۍ نېټه (Due Date)' : lang === 'dr' ? 'تاریخ نهایی تکمیل' : 'Target Due Date'}
+              </label>
+              <input
+                type="date"
+                dir="ltr"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">
+                {lang === 'ps' ? 'سکن حکم مقام وزارت (PDF / انځور)' : lang === 'dr' ? 'اسکن حکم مقام وزارت (PDF / عکس)' : 'Decree Scan (PDF / Image)'}
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#C8A24A] bg-white px-3 py-2 font-bold text-[#0F172A]">
+                <Upload size={15} className="text-[#B8892E]" />
+                <span className="truncate">{scanFile ? scanFile.name : lang === 'ps' ? 'د فایل انتخاب...' : 'انتخاب فایل...'}</span>
+                <input
+                  type="file"
+                  accept="image/*,.pdf"
+                  className="hidden"
+                  onChange={(e) => setScanFile(e.target.files?.[0] || null)}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700"
+            >
+              {lang === 'ps' ? 'لغوه کول' : lang === 'dr' ? 'لغو' : 'Cancel'}
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="btn-navy rounded-xl px-6 py-2 text-xs font-extrabold text-white"
+            >
+              {saving ? '...' : lang === 'ps' ? 'ثبتول' : lang === 'dr' ? 'ثبت کردن' : 'Save'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
