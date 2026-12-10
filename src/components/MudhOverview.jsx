@@ -37,10 +37,18 @@ export default function MudhOverview({
   const filteredByPeriod = documents.filter((d) => {
     if (periodFilter === 'all' || !d.created_at) return true;
     const diffDays = (now.getTime() - new Date(d.created_at).getTime()) / (1000 * 60 * 60 * 24);
-    if (periodFilter === 'today') return diffDays <= 1;
-    if (periodFilter === '7d') return diffDays <= 7;
-    if (periodFilter === '30d') return diffDays <= 30;
-    return true;
+    const maxDaysMap = {
+      today: 1,
+      '7d': 7,
+      '8d': 8,
+      '1m': 30,
+      '2m': 60,
+      '3m': 90,
+      '6m': 180,
+      '1y': 365,
+    };
+    const limit = maxDaysMap[periodFilter];
+    return limit ? diffDays <= limit : true;
   });
 
   const isDecree = (d) =>
@@ -154,9 +162,14 @@ export default function MudhOverview({
           onChange={(e) => setPeriodFilter(e.target.value)}
           className="rounded-xl border border-slate-300 bg-[#FAF8F2] px-4 py-2 text-xs font-extrabold text-[#0F172A] shadow-xs"
         >
-          <option value="7d">{lang === 'ps' ? 'وروستۍ ۷ ورځې' : lang === 'dr' ? '۷ روز گذشته' : 'Last 7 Days'}</option>
           <option value="today">{lang === 'ps' ? 'نن ورځ' : lang === 'dr' ? 'امروز' : 'Today'}</option>
-          <option value="30d">{lang === 'ps' ? 'وروستۍ ۳۰ ورځې' : lang === 'dr' ? '۳۰ روز گذشته' : 'Last 30 Days'}</option>
+          <option value="7d">{lang === 'ps' ? '۷ ورځې' : lang === 'dr' ? '۷ روز گذشته' : '7 Days'}</option>
+          <option value="8d">{lang === 'ps' ? '۸ ورځې' : lang === 'dr' ? '۸ روز گذشته' : '8 Days'}</option>
+          <option value="1m">{lang === 'ps' ? '۱ میاشت' : lang === 'dr' ? '۱ ماه گذشته' : '1 Month'}</option>
+          <option value="2m">{lang === 'ps' ? '۲ میاشتې' : lang === 'dr' ? '۲ ماه گذشته' : '2 Months'}</option>
+          <option value="3m">{lang === 'ps' ? '۳ میاشتې' : lang === 'dr' ? '۳ ماه گذشته' : '3 Months'}</option>
+          <option value="6m">{lang === 'ps' ? '۶ میاشتې' : lang === 'dr' ? '۶ ماه گذشته' : '6 Months'}</option>
+          <option value="1y">{lang === 'ps' ? '۱ کال' : lang === 'dr' ? '۱ سال گذشته' : '1 Year'}</option>
           <option value="all">{lang === 'ps' ? 'ټول وخت' : lang === 'dr' ? 'همه زمان‌ها' : 'All Time'}</option>
         </select>
       </div>
