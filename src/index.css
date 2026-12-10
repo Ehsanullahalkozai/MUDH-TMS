@@ -1282,3 +1282,32 @@ select,
     background: white;
   }
 }
+/* 3D Jewel (Diamond & Sapphire/Ruby) Button Styling */
+.btn-navy {
+  background: linear-gradient(180deg, #1E3A8A 0%, #0F172A 55%, #090D16 100%) !important;
+  border: 1px solid #C8A24A !important;
+  box-shadow: 0 5px 0 #050811, 0 8px 18px rgba(15, 23, 42, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.35) !important;
+  transition: all 0.15s ease !important;
+}
+.btn-navy:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+.btn-navy:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #050811, 0 4px 10px rgba(15, 23, 42, 0.25) !important;
+}
+
+/* Prevent Show/Hide password button from overlapping password text in RTL/LTR */
+input[type="password"],
+input[type="text"][autocomplete="current-password"] {
+  padding-inline-end: 4.5rem !important;
+}
+
+/* Compact, clean Remember Me checkbox */
+input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 4px !important;
+  accent-color: #B8892E !important;
+}
