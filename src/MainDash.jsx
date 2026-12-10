@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Plus,
   Search,
   CheckCircle2,
   Clock,
@@ -10,9 +9,8 @@ import {
   Scale,
   RefreshCw,
   GitBranch,
-  ShieldAlert,
-  LayoutDashboard,
   Trash2,
+  FileText,
 } from 'lucide-react';
 import { supabase } from './supabaseClient.js';
 import DashHeader from './components/DashHeader.jsx';
@@ -21,7 +19,6 @@ import DocModal from './components/DocModal.jsx';
 import DocTrackingModal from './components/DocTrackingModal.jsx';
 import SuperAdminPanel from './components/SuperAdminPanel.jsx';
 import MudhOverview from './components/MudhOverview.jsx';
-import MudhUtilityBar from './components/MudhUtilityBar.jsx';
 import { analyzeDocumentTime } from './utils/timeEngine.js';
 
 const SUPER_ADMIN_EMAILS = ['alkozai.ahsan@gmail.com', 'alkozai.ehsan@gmail.com'];
@@ -35,7 +32,7 @@ const UI_LABELS = {
     newDoc: 'نوی حکم / مکتوب',
     refresh: 'تازه کول',
     searchPlaceholder: 'د مکتوب شمېره، موضوع، حکم یا مرجع ولټوئ...',
-    all: 'ټول احکام',
+    all: 'ټول اسناد',
     inProgress: 'تر کار لاندې',
     dueSoon: 'ضرب‌الاجل ته نږدې (<48h)',
     overdue: 'ځنډېدلي',
@@ -45,7 +42,7 @@ const UI_LABELS = {
     status: 'حالت',
     save: 'ثبتول',
     cancel: 'لغوه کول',
-    noDocs: 'هیڅ حکم یا مکتوب ونه موندل شو.',
+    noDocs: 'په دې برخه کې هیڅ سند ونه موندل شو.',
     loading: 'معلومات راځي...',
   },
   dr: {
@@ -56,7 +53,7 @@ const UI_LABELS = {
     newDoc: 'حکم / مکتوب جدید',
     refresh: 'بروزرسانی',
     searchPlaceholder: 'جستجوی شماره مکتوب، موضوع، حکم یا مرجع...',
-    all: 'همه احکام',
+    all: 'همه اسناد',
     inProgress: 'تحت کار',
     dueSoon: 'نزدیک به ضرب‌الاجل (<48h)',
     overdue: 'تأخیر شده',
@@ -66,7 +63,7 @@ const UI_LABELS = {
     status: 'حالت',
     save: 'ثبت کردن',
     cancel: 'لغو',
-    noDocs: 'هیچ حکم یا مکتوبی یافت نشد.',
+    noDocs: 'در این بخش هیچ سندی یافت نشد.',
     loading: 'در حال بارگذاری...',
   },
   en: {
@@ -77,7 +74,7 @@ const UI_LABELS = {
     newDoc: 'New Directive / Letter',
     refresh: 'Refresh',
     searchPlaceholder: 'Search by letter number, subject, decree, or entity...',
-    all: 'All Directives',
+    all: 'All Records',
     inProgress: 'In Progress',
     dueSoon: 'Due Soon (<48h)',
     overdue: 'Overdue',
@@ -87,10 +84,11 @@ const UI_LABELS = {
     status: 'Status',
     save: 'Save',
     cancel: 'Cancel',
-    noDocs: 'No directives or letters found.',
+    noDocs: 'No records found in this section.',
     loading: 'Loading records...',
   },
 };
+
 export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLang }) {
   const labels = UI_LABELS[lang] || UI_LABELS.ps;
   const isRtl = lang === 'ps' || lang === 'dr';
@@ -104,7 +102,8 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
       ? profile?.full_name_en || 'Ehsanullah Alokozai'
       : profile?.full_name || 'احسان الله الکوزی';
 
-  const [viewMode, setViewMode] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState('overview');
+  const [isSuperAdminView, setIsSuperAdminView] = useState(false);
   const [documents, setDocuments] = useState([]);
   const [routingMap, setRoutingMap] = useState({});
   const [loadingDocs, setLoadingDocs] = useState(true);
@@ -114,7 +113,6 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
   const [trackingDoc, setTrackingDoc] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [securityBanner, setSecurityBanner] = useState('');
-
   useEffect(() => {
     if (profile && profile.is_active === false && !isSuperAdmin) {
       onLogout();
@@ -181,6 +179,7 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
   useEffect(() => {
     fetchDocuments();
   }, []);
+
   const classifyStatus = (doc) => {
     const raw = (doc.execution_status || doc.status || '').toLowerCase();
     if (raw === 'suspended' || raw === 'legal_review') return 'suspended';
@@ -222,8 +221,20 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
     return counts;
   }, [documents, routingMap]);
 
+  const matchesActiveTab = (doc) => {
+    const dt = (doc.doc_type || '').toLowerCase();
+    if (activeTab === 'incoming') return dt.includes('مکتوب');
+    if (activeTab === 'outgoing') return dt.includes('قرارداد') || dt.includes('راپور') || dt.includes('ګزارش');
+    if (activeTab === 'proposals') return dt.includes('پیشنهاد') || dt.includes('وړانديز') || dt.includes('غوښتنلیک') || dt.includes('درخواستی');
+    if (activeTab === 'inquiries') return dt.includes('استعلام');
+    if (activeTab === 'decrees') return dt.includes('حکم') || dt.includes('مصوبه') || !dt;
+    return true;
+  };
+
   const filteredDocs = useMemo(() => {
     return documents.filter((doc) => {
+      if (!matchesActiveTab(doc)) return false;
+
       const q = searchTerm.toLowerCase();
       const matchesSearch =
         !q.trim() ||
@@ -237,8 +248,7 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
       if (statusFilter === 'all') return true;
       return classifyStatus(doc) === statusFilter;
     });
-  }, [documents, routingMap, searchTerm, statusFilter]);
-
+  }, [documents, routingMap, searchTerm, statusFilter, activeTab]);
   const handleStatusChange = async (docId, newStatus) => {
     const isNowComplete = newStatus === 'completed_ontime' || newStatus === 'completed_delayed';
     const updateData = {
@@ -305,10 +315,17 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
       </span>
     );
   };
+
+  const handleSelectTab = (tabId) => {
+    setIsSuperAdminView(false);
+    setActiveTab(tabId);
+    setStatusFilter('all');
+  };
+
   return (
     <div
       dir={isRtl ? 'rtl' : 'ltr'}
-      className="min-h-screen bg-[#FAF8F2] text-[#0F172A]"
+      className="min-h-screen bg-[#F1F5F9] text-[#0F172A]"
       style={{
         fontFamily: isRtl
           ? "'Noto Nastaliq Urdu', 'Plus Jakarta Sans', Tahoma, serif"
@@ -322,329 +339,158 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
         userName={displayUserName}
         isSuperAdmin={isSuperAdmin}
         onLogout={onLogout}
+        activeTab={activeTab}
+        setActiveTab={handleSelectTab}
+        urgentCount={stats.overdue + stats.dueSoon}
+        onNewDoc={() => setShowModal(true)}
+        onOpenSuperAdmin={() => setIsSuperAdminView((v) => !v)}
+        isSuperAdminView={isSuperAdminView}
       />
 
-      <main className="mx-auto max-w-[1440px] px-3 py-6 sm:px-6">
+      <main className="mx-auto max-w-[1440px] px-3 py-5 sm:px-6">
         {securityBanner && (
           <div className="mb-4 rounded-xl border border-amber-400 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-900">
             {securityBanner}
           </div>
         )}
 
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setViewMode('dashboard')}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition ${
-                viewMode === 'dashboard'
-                  ? 'bg-[#0F172A] text-white shadow-sm'
-                  : 'border border-[#C8A24A]/50 bg-white text-[#0F172A]'
-              }`}
-            >
-              <LayoutDashboard size={15} />
-              <span>
-                {lang === 'ps'
-                  ? 'عمومي ډشبورډ (MUDH-TMS)'
-                  : lang === 'dr'
-                  ? 'داشبورد عمومی (MUDH-TMS)'
-                  : 'General Dashboard (MUDH-TMS)'}
-              </span>
-            </button>
-
-            {isSuperAdmin && (
-              <button
-                type="button"
-                onClick={() => setViewMode('super_admin')}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition ${
-                  viewMode === 'super_admin'
-                    ? 'bg-gradient-to-r from-[#B8892E] to-[#D4AF37] text-[#0F172A] shadow-sm'
-                    : 'border-2 border-[#C8A24A] bg-white text-[#0F172A]'
-                }`}
-              >
-                <ShieldAlert size={15} />
-                <span>
-                  {lang === 'ps'
-                    ? 'د سوپر ادمین کنټرول پینل'
-                    : lang === 'dr'
-                    ? 'پنل کنترول سوپر ادمین'
-                    : 'Super Admin Control Panel'}
-                </span>
-              </button>
-            )}
-          </div>
-
-          {viewMode === 'dashboard' && (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={fetchDocuments}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#C8A24A]/50 bg-white px-3.5 py-2 text-xs font-bold text-[#0F172A] hover:bg-[#FAF6EE]"
-              >
-                <RefreshCw size={15} />
-                <span>{labels.refresh}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowModal(true)}
-                className="btn-navy inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-sm"
-              >
-                <Plus size={16} />
-                <span>{labels.newDoc}</span>
-              </button>
-            </div>
-          )}
-        </div>
-
-        {viewMode === 'super_admin' && isSuperAdmin ? (
+        {isSuperAdminView && isSuperAdmin ? (
           <SuperAdminPanel lang={lang} onDocsChanged={fetchDocuments} />
         ) : (
           <>
-            <MudhUtilityBar
-              documents={documents}
-              userName={displayUserName}
-              lang={lang}
-              setLang={setLang}
-              onSelectCategory={(k) => setStatusFilter(k === 'overdue' ? 'overdue' : 'all')}
-            />
-
-            <MudhOverview
-              documents={documents}
-              userName={displayUserName}
-              lang={lang}
-              onFilterSelect={setStatusFilter}
-            />
-
-            <DashStats
-              stats={stats}
-              statusFilter={statusFilter}
-              setStatusFilter={setStatusFilter}
-              labels={labels}
-            />
-
-            <div className="relative mb-5">
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder={labels.searchPlaceholder}
-                className="input-box w-full rounded-xl border border-[#C8A24A]/40 bg-white py-3 ps-10 pe-4 text-sm shadow-sm"
+            {activeTab === 'overview' && (
+              <MudhOverview
+                documents={documents}
+                userName={displayUserName}
+                lang={lang}
+                onFilterSelect={(f) => {
+                  setStatusFilter(f);
+                  setActiveTab('reports');
+                }}
               />
-              <Search size={18} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
-            </div>
-
-            {errorMsg && (
-              <div className="mb-4 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">
-                {errorMsg}
-              </div>
             )}
-            <div className="overflow-hidden rounded-2xl border border-[#C8A24A]/50 bg-white shadow-sm">
-              {loadingDocs ? (
-                <div className="p-10 text-center text-sm font-medium text-[#64748B]">{labels.loading}</div>
-              ) : filteredDocs.length === 0 ? (
-                <div className="p-10 text-center text-sm font-medium text-[#64748B]">{labels.noDocs}</div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[1380px] border-collapse text-start text-xs">
-                    <thead>
-                      <tr className="border-b border-[#C8A24A]/40 bg-[#FAF6EE] font-extrabold text-[#0F172A]">
-                        <th className="px-3 py-3 text-start"># / شماره</th>
-                        <th className="px-3 py-3 text-start">مرجع ارسال‌کننده</th>
-                        <th className="px-3 py-3 text-start">نوع سند</th>
-                        <th className="px-3 py-3 text-start">تاریخ سند و مواصلت</th>
-                        <th className="px-3 py-3 text-start">درخواست از مقام وزارت</th>
-                        <th className="px-3 py-3 text-start">حکم / هدایت مقام وزارت</th>
-                        <th className="px-3 py-3 text-start">نمبر و تاریخ حکم</th>
-                        <th className="px-3 py-3 text-start">تاریخ ارسال و مرجع ارسال‌شده</th>
-                        <th className="px-3 py-3 text-start">اجراآت و مرحله فعلی</th>
-                        <th className="px-3 py-3 text-start">سکن مراحل (1,2,3...)</th>
-                        <th className="px-3 py-3 text-start">مدیریت زمان و تشخیص تأخیر</th>
-                        <th className="px-3 py-3 text-start">عملیات</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200">
-                      {filteredDocs.map((doc, idx) => {
-                        const cat = classifyStatus(doc);
-                        const steps = routingMap[doc.id] || [];
-                        const tInfo = analyzeDocumentTime(doc, steps);
-                        const scans = Array.isArray(doc.stage_scans) ? doc.stage_scans : [];
 
-                        return (
-                          <tr key={doc.id} className="align-top hover:bg-[#FAF8F2]">
-                            <td className="whitespace-nowrap px-3 py-3 font-extrabold text-[#0F172A]">
-                              <div>{idx + 1}</div>
-                              <button
-                                type="button"
-                                onClick={() => setTrackingDoc(doc)}
-                                className="mt-0.5 font-mono text-[#B8892E] underline"
-                              >
-                                {doc.letter_number}
-                              </button>
-                            </td>
+            {activeTab !== 'overview' && (
+              <>
+                <DashStats
+                  stats={stats}
+                  statusFilter={statusFilter}
+                  setStatusFilter={setStatusFilter}
+                  labels={labels}
+                />
 
-                            <td className="px-3 py-3 font-semibold text-slate-700">
-                              {doc.ministry_request || '—'}
-                            </td>
+                <div className="mb-4 flex flex-wrap items-center gap-2.5">
+                  <div className="relative flex-1 min-w-[240px]">
+                    <input
+                      type="text"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      placeholder={labels.searchPlaceholder}
+                      className="input-box w-full rounded-xl border border-slate-300 bg-white py-2.5 ps-10 pe-4 text-sm shadow-xs"
+                    />
+                    <Search size={18} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+                  </div>
 
-                            <td className="whitespace-nowrap px-3 py-3">
-                              <span className="rounded-lg bg-slate-100 px-2 py-1 font-bold text-slate-800">
-                                {doc.doc_type || 'مکتوب رسمي'}
-                              </span>
-                            </td>
-
-                            <td dir="ltr" className="whitespace-nowrap px-3 py-3 text-start font-mono text-[11px] text-slate-600">
-                              <div>سند: {doc.doc_date || '—'}</div>
-                              <div className="font-bold text-[#0F172A]">مواصلت: {doc.arrival_date || '—'}</div>
-                            </td>
-
-                            <td className="max-w-[200px] px-3 py-3 font-bold text-[#0F172A]">
-                              <button type="button" onClick={() => setTrackingDoc(doc)} className="text-start hover:underline">
-                                {doc.subject}
-                              </button>
-                            </td>
-
-                            <td className="max-w-[200px] px-3 py-3 text-slate-700">
-                              {doc.minister_directive || '—'}
-                            </td>
-
-                            <td className="whitespace-nowrap px-3 py-3 font-semibold text-[#0F172A]">
-                              <div>نمبر: {doc.decree_number || '—'}</div>
-                              <div dir="ltr" className="text-start font-mono text-[11px] text-slate-600">
-                                {doc.decree_date || '—'}
-                              </div>
-                            </td>
-
-                            <td className="px-3 py-3">
-                              <div className="font-bold text-emerald-900">{doc.sender_receiver || '—'}</div>
-                              <div dir="ltr" className="mt-0.5 text-start font-mono text-[11px] text-slate-600">
-                                ارسال: {doc.sent_date || '—'}
-                              </div>
-                              {doc.rep_nominated_date && (
-                                <div dir="ltr" className="mt-0.5 text-start font-mono text-[11px] text-slate-700">
-                                  نماینده: {doc.rep_nominated_date}
-                                  {tInfo.repDelayDays > 0 && (
-                                    <span className="ms-1 rounded bg-red-100 px-1.5 py-0.5 font-extrabold text-red-700">
-                                      +{tInfo.repDelayDays} روز تأخیر
-                                    </span>
-                                  )}
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-3 py-3">
-                              <div>{renderStatusBadge(cat)}</div>
-                              <div className="mt-1 font-bold text-[#0F172A]">
-                                {doc.current_stage || '—'}
-                              </div>
-                              {doc.completion_date && (
-                                <div dir="ltr" className="mt-1 inline-block rounded bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-extrabold text-emerald-800">
-                                  تحقق: {doc.completion_date}
-                                </div>
-                              )}
-                              {doc.delay_reason && (
-                                <div className="mt-1 rounded bg-red-50 p-1.5 text-[11px] font-semibold text-red-800">
-                                  علت تأخیر: {doc.delay_reason}
-                                </div>
-                              )}
-                            </td>
-
-                            <td className="px-3 py-3">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                {scans.length === 0 ? (
-                                  <span className="text-slate-400">—</span>
-                                ) : (
-                                  scans.map((sc, sIdx) => (
-                                    <a
-                                      key={sIdx}
-                                      href={sc.url}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      title={sc.label || `مرحله ${sIdx + 1}`}
-                                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 font-mono text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700"
-                                    >
-                                      {sc.step || sIdx + 1}
-                                    </a>
-                                  ))
-                                )}
-                              </div>
-                            </td>
-
-                            <td className="whitespace-nowrap px-3 py-3">
-                              <div dir="ltr" className="text-start font-mono text-[11px] font-bold text-slate-700">
-                                {doc.due_date ? `Due: ${doc.due_date}` : '—'}
-                              </div>
-                              {tInfo.isDelayed ? (
-                                <span className="mt-1 inline-block rounded bg-red-100 px-2 py-0.5 text-[11px] font-extrabold text-red-800">
-                                  +{tInfo.delayDays} روز تأخیر
-                                </span>
-                              ) : (
-                                <span className="mt-1 inline-block rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
-                                  عادي / به موقع
-                                </span>
-                              )}
-                            </td>
-
-                            <td className="whitespace-nowrap px-3 py-3">
-                              <div className="flex flex-col gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => setTrackingDoc(doc)}
-                                  className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#0F172A] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800"
-                                >
-                                  <GitBranch size={13} />
-                                  <span>{lang === 'ps' ? 'تعقیب / مراحل' : lang === 'dr' ? 'پیگیری / مراحل' : 'Track'}</span>
-                                </button>
-
-                                <select
-                                  value={cat}
-                                  onChange={(e) => handleStatusChange(doc.id, e.target.value)}
-                                  className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-slate-800"
-                                >
-                                  <option value="in_progress">{labels.inProgress}</option>
-                                  <option value="due_soon">{labels.dueSoon}</option>
-                                  <option value="overdue">{labels.overdue}</option>
-                                  <option value="completed_ontime">{labels.completedOnTime}</option>
-                                  <option value="completed_delayed">{labels.completedDelayed}</option>
-                                  <option value="suspended">{labels.suspended}</option>
-                                </select>
-
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteOrRequest(doc)}
-                                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-bold text-red-700 hover:bg-red-100"
-                                >
-                                  <Trash2 size={12} />
-                                  <span>{lang === 'ps' ? 'حذف' : lang === 'dr' ? 'حذف' : 'Delete'}</span>
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                  <button
+                    type="button"
+                    onClick={fetchDocuments}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-[#0F172A] shadow-xs hover:bg-slate-50"
+                  >
+                    <RefreshCw size={15} />
+                    <span>{labels.refresh}</span>
+                  </button>
                 </div>
-              )}
-            </div>
-          </>
-        )}
-      </main>
 
-      <DocModal
-        isOpen={showModal}
-        onClose={() => setShowModal(false)}
-        onSaved={fetchDocuments}
-        user={user}
-        lang={lang}
-      />
+                {errorMsg && (
+                  <div className="mb-4 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">
+                    {errorMsg}
+                  </div>
+                )}
 
-      {trackingDoc && (
-        <DocTrackingModal
-          doc={trackingDoc}
-          onClose={() => setTrackingDoc(null)}
-          onUpdated={fetchDocuments}
-          lang={lang}
-        />
-      )}
-    </div>
-  );
-}
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                  {loadingDocs ? (
+                    <div className="p-10 text-center text-sm font-medium text-[#64748B]">{labels.loading}</div>
+                  ) : filteredDocs.length === 0 ? (
+                    <div className="p-10 text-center text-sm font-medium text-[#64748B]">{labels.noDocs}</div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[1380px] border-collapse text-start text-xs">
+                        <thead>
+                          <tr className="border-b border-slate-200 bg-[#F8FAFC] font-extrabold text-[#0B3A70]">
+                            <th className="px-3 py-3 text-start"># / شماره</th>
+                            <th className="px-3 py-3 text-start">مرجع ارسال‌کننده</th>
+                            <th className="px-3 py-3 text-start">نوع سند</th>
+                            <th className="px-3 py-3 text-start">تاریخ سند و مواصلت</th>
+                            <th className="px-3 py-3 text-start">موضوع</th>
+                            <th className="px-3 py-3 text-start">حکم / هدایت مقام وزارت</th>
+                            <th className="px-3 py-3 text-start">نمبر و تاریخ حکم</th>
+                            <th className="px-3 py-3 text-start">تاریخ ارسال و مرجع ارسال‌شده</th>
+                            <th className="px-3 py-3 text-start">اجراآت و مرحله فعلی</th>
+                            <th className="px-3 py-3 text-start">سکن مراحل</th>
+                            <th className="px-3 py-3 text-start">مدیریت زمان و تأخیر</th>
+                            <th className="px-3 py-3 text-start">عملیات</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200">
+                          {filteredDocs.map((doc, idx) => {
+                            const cat = classifyStatus(doc);
+                            const steps = routingMap[doc.id] || [];
+                            const tInfo = analyzeDocumentTime(doc, steps);
+                            const scans = Array.isArray(doc.stage_scans) ? doc.stage_scans : [];
+
+                            return (
+                              <tr key={doc.id} className="align-top hover:bg-slate-50">
+                                <td className="whitespace-nowrap px-3 py-3 font-extrabold text-[#0F172A]">
+                                  <div>{idx + 1}</div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setTrackingDoc(doc)}
+                                    className="mt-0.5 font-mono text-[#0B3A70] underline"
+                                  >
+                                    {doc.letter_number}
+                                  </button>
+                                </td>
+
+                                <td className="px-3 py-3 font-semibold text-slate-700">
+                                  {doc.ministry_request || '—'}
+                                </td>
+
+                                <td className="whitespace-nowrap px-3 py-3">
+                                  <span className="rounded-lg bg-slate-100 px-2 py-1 font-bold text-slate-800">
+                                    {doc.doc_type || 'مکتوب رسمي'}
+                                  </span>
+                                </td>
+
+                                <td dir="ltr" className="whitespace-nowrap px-3 py-3 text-start font-mono text-[11px] text-slate-600">
+                                  <div>سند: {doc.doc_date || '—'}</div>
+                                  <div className="font-bold text-[#0F172A]">مواصلت: {doc.arrival_date || '—'}</div>
+                                </td>
+
+                                <td className="max-w-[200px] px-3 py-3 font-bold text-[#0F172A]">
+                                  <button type="button" onClick={() => setTrackingDoc(doc)} className="text-start hover:underline">
+                                    {doc.subject}
+                                  </button>
+                                </td>
+
+                                <td className="max-w-[200px] px-3 py-3 text-slate-700">
+                                  {doc.minister_directive || '—'}
+                                </td>
+
+                                <td className="whitespace-nowrap px-3 py-3 font-semibold text-[#0F172A]">
+                                  <div>نمبر: {doc.decree_number || '—'}</div>
+                                  <div dir="ltr" className="text-start font-mono text-[11px] text-slate-600">
+                                    {doc.decree_date || '—'}
+                                  </div>
+                                </td>
+
+                                <td className="px-3 py-3">
+                                  <div className="font-bold text-emerald-900">{doc.sender_receiver || '—'}</div>
+                                  <div dir="ltr" className="mt-0.5 text-start font-mono text-[11px] text-slate-600">
+                                    ارسال: {doc.sent_date || '—'}
+                                  </div>
+                                  {doc.rep_nominated_date && (
+                                    <div dir="ltr" className="mt-0.5 text-start font-mono text-[11px] text-slate-700">
+                                      نماینده: {doc.rep_nominated_date}
+                                    </div>
+                                  )}
+                                </td>
