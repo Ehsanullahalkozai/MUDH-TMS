@@ -21,6 +21,7 @@ import DocModal from './components/DocModal.jsx';
 import DocTrackingModal from './components/DocTrackingModal.jsx';
 import SuperAdminPanel from './components/SuperAdminPanel.jsx';
 import MudhOverview from './components/MudhOverview.jsx';
+import MudhUtilityBar from './components/MudhUtilityBar.jsx';
 import { analyzeDocumentTime } from './utils/timeEngine.js';
 
 const SUPER_ADMIN_EMAILS = ['alkozai.ahsan@gmail.com', 'alkozai.ehsan@gmail.com'];
@@ -90,6 +91,7 @@ const UI_LABELS = {
     loading: 'Loading records...',
   },
 };
+
 export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLang }) {
   const labels = UI_LABELS[lang] || UI_LABELS.ps;
   const isRtl = lang === 'ps' || lang === 'dr';
@@ -113,7 +115,6 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
   const [trackingDoc, setTrackingDoc] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [securityBanner, setSecurityBanner] = useState('');
-
   useEffect(() => {
     if (profile && profile.is_active === false && !isSuperAdmin) {
       onLogout();
@@ -199,6 +200,7 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
     }
     return 'in_progress';
   };
+
   const stats = useMemo(() => {
     const counts = {
       total: documents.length,
@@ -399,6 +401,14 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
           <SuperAdminPanel lang={lang} onDocsChanged={fetchDocuments} />
         ) : (
           <>
+            <MudhUtilityBar
+              documents={documents}
+              userName={displayUserName}
+              lang={lang}
+              setLang={setLang}
+              onSelectCategory={(k) => setStatusFilter(k === 'overdue' ? 'overdue' : 'all')}
+            />
+
             <MudhOverview
               documents={documents}
               userName={displayUserName}
@@ -512,6 +522,7 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
                                 ارسال: {doc.sent_date || '—'}
                               </div>
                               {doc.rep_nominated_date && (
+                              {doc.rep_nominated_date && (
                                 <div dir="ltr" className="mt-0.5 text-start font-mono text-[11px] text-slate-700">
                                   نماینده: {doc.rep_nominated_date}
                                   {tInfo.repDelayDays > 0 && (
@@ -561,51 +572,36 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
                               </div>
                             </td>
 
-                            <td className="min-w-[210px] px-3 py-3">
-                              {tInfo.isCompleted ? (
-                                <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-2 text-[11px] text-emerald-900">
-                                  <div className="font-extrabold">
-                                    تکمیل شد ({tInfo.elapsedDays} روز)
-                                  </div>
-                                  <div>پلان تخمینی: {tInfo.plannedDays} روز</div>
-                                </div>
+                            <td className="whitespace-nowrap px-3 py-3">
+                              <div dir="ltr" className="text-start font-mono text-[11px] font-bold text-slate-700">
+                                {doc.due_date ? `Due: ${doc.due_date}` : '—'}
+                              </div>
+                              {tInfo.isDelayed ? (
+                                <span className="mt-1 inline-block rounded bg-red-100 px-2 py-0.5 text-[11px] font-extrabold text-red-800">
+                                  +{tInfo.delayDays} روز تأخیر
+                                </span>
                               ) : (
-                                <div
-                                  className={`rounded-xl border p-2 text-[11px] ${
-                                    tInfo.isDelayed
-                                      ? 'border-red-300 bg-red-50 text-red-900'
-                                      : 'border-sky-200 bg-sky-50 text-sky-900'
-                                  }`}
-                                >
-                                  <div className="font-extrabold">
-                                    جریان تا امروز: {tInfo.elapsedDays} روز / پلان: {tInfo.plannedDays} روز
-                                  </div>
-                                  {tInfo.isDelayed && (
-                                    <div className="mt-0.5 font-extrabold text-red-700">
-                                      تأخیر: {tInfo.delayDays} روز
-                                    </div>
-                                  )}
-                                  <div className="mt-1 border-t border-black/10 pt-1 font-semibold">
-                                    بیشترین توقف: {tInfo.bottleneckLabel}
-                                  </div>
-                                </div>
+                                <span className="mt-1 inline-block rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                                  عادي / به موقع
+                                </span>
                               )}
                             </td>
 
                             <td className="whitespace-nowrap px-3 py-3">
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex flex-col gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => setTrackingDoc(doc)}
-                                  className="inline-flex items-center gap-1 rounded-lg bg-[#0F172A] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800"
+                                  className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#0F172A] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800"
                                 >
                                   <GitBranch size={13} />
-                                  <span>تعقیب / راجع</span>
+                                  <span>{lang === 'ps' ? 'تعقیب / مراحل' : lang === 'dr' ? 'پیگیری / مراحل' : 'Track'}</span>
                                 </button>
+
                                 <select
                                   value={cat}
                                   onChange={(e) => handleStatusChange(doc.id, e.target.value)}
-                                  className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-[#0F172A]"
+                                  className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-slate-800"
                                 >
                                   <option value="in_progress">{labels.inProgress}</option>
                                   <option value="due_soon">{labels.dueSoon}</option>
@@ -614,13 +610,14 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
                                   <option value="completed_delayed">{labels.completedDelayed}</option>
                                   <option value="suspended">{labels.suspended}</option>
                                 </select>
+
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteOrRequest(doc)}
-                                  title={isSuperAdmin ? 'Delete' : 'Request Super Admin Approval to Delete'}
-                                  className="rounded-lg bg-red-50 p-1.5 text-red-700 hover:bg-red-100"
+                                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-bold text-red-700 hover:bg-red-100"
                                 >
-                                  <Trash2 size={14} />
+                                  <Trash2 size={12} />
+                                  <span>{lang === 'ps' ? 'حذف' : lang === 'dr' ? 'حذف' : 'Delete'}</span>
                                 </button>
                               </div>
                             </td>
@@ -644,14 +641,14 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
         lang={lang}
       />
 
-      <DocTrackingModal
-        doc={trackingDoc}
-        onClose={() => setTrackingDoc(null)}
-        onUpdated={fetchDocuments}
-        user={user}
-        profile={profile}
-        lang={lang}
-      />
+      {trackingDoc && (
+        <DocTrackingModal
+          doc={trackingDoc}
+          onClose={() => setTrackingDoc(null)}
+          onUpdated={fetchDocuments}
+          lang={lang}
+        />
+      )}
     </div>
   );
 }
