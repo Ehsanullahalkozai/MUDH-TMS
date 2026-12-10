@@ -19,6 +19,59 @@ import {
   Bell,
 } from 'lucide-react';
 
+const SHAMSI_MONTHS = [
+  '۱- حمل', '۲- ثور', '۳- جوزا', '۴- سرطان', '۵- اسد', '۶- سنبله',
+  '۷- میزان', '۸- عقرب', '۹- قوس', '۱۰- جدی', '۱۱- دلو', '۱۲- حوت',
+];
+
+const QAMARI_MONTHS = [
+  '۱- محرم', '۲- صفر', '۳- ربیع‌الاول', '۴- ربیع‌الثانی', '۵- جمادی‌الاول', '۶- جمادی‌الثانی',
+  '۷- رجب', '۸- شعبان', '۹- رمضان', '۱۰- شوال', '۱۱- ذی‌القعده', '۱۲- ذی‌الحجه',
+];
+
+const WEEKDAYS_LOCAL = {
+  Sunday: 'یکشنبه',
+  Monday: 'دوشنبه',
+  Tuesday: 'سه‌شنبه',
+  Wednesday: 'چهارشنبه',
+  Thursday: 'پنجشنبه',
+  Friday: 'جمعه',
+  Saturday: 'شنبه',
+};
+
+function formatCalendarWithNum(dateObj, calType) {
+  try {
+    const locale =
+      calType === 'shamsi'
+        ? 'en-US-u-ca-persian'
+        : calType === 'qamari_official'
+        ? 'en-US-u-ca-islamic-umalqura'
+        : 'en-US-u-ca-islamic-civil';
+
+    const parts = new Intl.DateTimeFormat(locale, {
+      timeZone: 'Asia/Kabul',
+      weekday: 'long',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+    }).formatToParts(dateObj);
+
+    const wkEn = parts.find((p) => p.type === 'weekday')?.value || '';
+    const y = parts.find((p) => p.type === 'year')?.value || '';
+    const m = parseInt(parts.find((p) => p.type === 'month')?.value || '1', 10);
+    const d = parts.find((p) => p.type === 'day')?.value || '';
+    const wkLocal = WEEKDAYS_LOCAL[wkEn] || wkEn;
+    const mName =
+      calType === 'shamsi'
+        ? SHAMSI_MONTHS[m - 1] || m
+        : QAMARI_MONTHS[m - 1] || m;
+
+    return `${wkLocal}، ${d} (${mName}) ${y}`;
+  } catch {
+    return '';
+  }
+}
+
 export default function MudhOverview({
   documents = [],
   userName = 'احسان الله الکوزی',
@@ -40,17 +93,20 @@ export default function MudhOverview({
     const maxDaysMap = {
       today: 1,
       '7d': 7,
-      '8d': 8,
+      '14d': 14,
       '1m': 30,
       '2m': 60,
       '3m': 90,
       '6m': 180,
       '1y': 365,
+      '2y': 730,
+      '3y': 1095,
+      '4y': 1460,
+      '5y': 1825,
     };
     const limit = maxDaysMap[periodFilter];
     return limit ? diffDays <= limit : true;
   });
-
   const isDecree = (d) =>
     (d.doc_type || '').includes('حکم') || (d.doc_type || '').includes('مصوبه') || !d.doc_type;
   const isIncoming = (d) =>
@@ -91,33 +147,9 @@ export default function MudhOverview({
     day: 'numeric',
   });
 
-  let shamsiStr = gregorianStr;
-  let hijriOfficialStr = gregorianStr;
-  let hijriCivilStr = gregorianStr;
-  try {
-    shamsiStr = new Intl.DateTimeFormat('fa-AF-u-ca-persian', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    }).format(now);
-  } catch {}
-  try {
-    hijriOfficialStr = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    }).format(now);
-  } catch {}
-  try {
-    hijriCivilStr = new Intl.DateTimeFormat('en-US-u-ca-islamic-civil', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    }).format(now);
-  } catch {}
+  const shamsiStr = formatCalendarWithNum(now, 'shamsi') || gregorianStr;
+  const hijriOfficialStr = formatCalendarWithNum(now, 'qamari_official') || gregorianStr;
+  const hijriCivilStr = formatCalendarWithNum(now, 'qamari_civil') || gregorianStr;
 
   const StatusTile = ({ title, count, bgHex, icon: Icon, filterKey }) => (
     <button
@@ -137,6 +169,7 @@ export default function MudhOverview({
       </div>
     </button>
   );
+
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="mb-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#C8A24A]/50 bg-white p-4 shadow-sm">
@@ -164,16 +197,19 @@ export default function MudhOverview({
         >
           <option value="today">{lang === 'ps' ? 'نن ورځ' : lang === 'dr' ? 'امروز' : 'Today'}</option>
           <option value="7d">{lang === 'ps' ? '۷ ورځې' : lang === 'dr' ? '۷ روز گذشته' : '7 Days'}</option>
-          <option value="8d">{lang === 'ps' ? '۸ ورځې' : lang === 'dr' ? '۸ روز گذشته' : '8 Days'}</option>
+          <option value="14d">{lang === 'ps' ? '۱۴ ورځې' : lang === 'dr' ? '۱۴ روز گذشته' : '14 Days'}</option>
           <option value="1m">{lang === 'ps' ? '۱ میاشت' : lang === 'dr' ? '۱ ماه گذشته' : '1 Month'}</option>
           <option value="2m">{lang === 'ps' ? '۲ میاشتې' : lang === 'dr' ? '۲ ماه گذشته' : '2 Months'}</option>
           <option value="3m">{lang === 'ps' ? '۳ میاشتې' : lang === 'dr' ? '۳ ماه گذشته' : '3 Months'}</option>
           <option value="6m">{lang === 'ps' ? '۶ میاشتې' : lang === 'dr' ? '۶ ماه گذشته' : '6 Months'}</option>
           <option value="1y">{lang === 'ps' ? '۱ کال' : lang === 'dr' ? '۱ سال گذشته' : '1 Year'}</option>
+          <option value="2y">{lang === 'ps' ? '۲ کاله' : lang === 'dr' ? '۲ سال گذشته' : '2 Years'}</option>
+          <option value="3y">{lang === 'ps' ? '۳ کاله' : lang === 'dr' ? '۳ سال گذشته' : '3 Years'}</option>
+          <option value="4y">{lang === 'ps' ? '۴ کاله' : lang === 'dr' ? '۴ سال گذشته' : '4 Years'}</option>
+          <option value="5y">{lang === 'ps' ? '۵ کاله' : lang === 'dr' ? '۵ سال گذشته' : '5 Years'}</option>
           <option value="all">{lang === 'ps' ? 'ټول وخت' : lang === 'dr' ? 'همه زمان‌ها' : 'All Time'}</option>
         </select>
       </div>
-
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <div className="flex items-center justify-between rounded-2xl border border-[#C8A24A]/40 bg-white p-3.5 shadow-sm">
           <div>
@@ -261,7 +297,7 @@ export default function MudhOverview({
             <div className="text-[11px] font-bold text-slate-400">
               {lang === 'ps' ? 'مدني هجري قمري' : lang === 'dr' ? 'هجری قمری مدنی' : 'Civil Lunar Hijri'}
             </div>
-            <div dir="ltr" className="mt-1 text-start text-xs font-extrabold text-[#0F172A]">
+            <div className="mt-1 text-xs font-extrabold text-[#0F172A]">
               {hijriCivilStr}
             </div>
             <div className="text-[11px] text-slate-500">
@@ -273,6 +309,7 @@ export default function MudhOverview({
           </div>
         </div>
       </div>
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <button
           type="button"
@@ -338,7 +375,6 @@ export default function MudhOverview({
           </div>
         </button>
       </div>
-
       <div className="rounded-2xl border border-[#C8A24A]/50 bg-white p-4 shadow-sm">
         <div className="mb-3 flex items-center gap-2 border-b border-slate-100 pb-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
@@ -405,6 +441,7 @@ export default function MudhOverview({
           </button>
         </div>
       </div>
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-[#C8A24A]/50 bg-white p-4 shadow-sm">
           <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
@@ -481,7 +518,7 @@ export default function MudhOverview({
                 {lang === 'ps' ? 'وړاندیزونه او استعلامونه' : lang === 'dr' ? 'پیشنهادها و استعلام‌ها' : 'Proposals & Inquiries'}
               </h3>
               <p className="text-[11px] text-slate-500">
-                {lang === 'ps' ? 'د پیشنهادونو او استعلامونو مدیریت' : lang === 'dr' ? 'مدیریت پیشنهادها و استعلام‌ها' : 'Proposals & inquiries tracking'}
+                {lang === 'ps' ? 'د وړاندیزونو او استعلامونو څار' : lang === 'dr' ? 'پیگیری پیشنهادها و استعلام‌ها' : 'Proposals tracking'}
               </p>
             </div>
             <span className="rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-extrabold text-purple-800">
@@ -489,12 +526,10 @@ export default function MudhOverview({
             </span>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <StatusTile title={lang === 'ps' ? 'د تایید په انتظار' : 'منتظر تاییدی'} count={proposalsList.filter((d) => !d.completion_date).length} bgHex="#0284C7" icon={Hourglass} filterKey="in_progress" />
-            <StatusTile title={lang === 'ps' ? 'د امضا په انتظار' : 'منتظر امضا'} count={0} bgHex="#16A34A" icon={FileSignature} filterKey="in_progress" />
-            <StatusTile title={lang === 'ps' ? 'د منظوري په انتظار' : 'منتظر منظوری'} count={0} bgHex="#EAB308" icon={Clock} filterKey="in_progress" />
-            <StatusTile title={lang === 'ps' ? 'منظور شوي' : 'منظور شده'} count={proposalsList.filter((d) => Boolean(d.completion_date)).length} bgHex="#06B6D4" icon={CheckCircle2} filterKey="completed_ontime" />
-            <StatusTile title={lang === 'ps' ? 'نهایي او ځواب شوي' : 'نهایی / جواب شده'} count={proposalsList.filter((d) => Boolean(d.completion_date)).length} bgHex="#10B981" icon={CheckCircle2} filterKey="completed_ontime" />
-            <StatusTile title={lang === 'ps' ? 'لغوه شوي' : 'لغو شده'} count={0} bgHex="#DC2626" icon={XCircle} filterKey="suspended" />
+            <StatusTile title={lang === 'ps' ? 'تر غور لاندې' : 'تحت بررسی'} count={proposalsList.filter((d) => !d.completion_date).length} bgHex="#0284C7" icon={Clock} filterKey="in_progress" />
+            <StatusTile title={lang === 'ps' ? 'منظور شوي' : 'منظور شده'} count={proposalsList.filter((d) => Boolean(d.completion_date)).length} bgHex="#16A34A" icon={CheckCircle2} filterKey="completed_ontime" />
+            <StatusTile title={lang === 'ps' ? 'تعدیل یا نظر غوښتنه' : 'نیازمند اصلاح'} count={proposalsList.filter((d) => d.status === 'suspended').length} bgHex="#D97706" icon={History} filterKey="suspended" />
+            <StatusTile title={lang === 'ps' ? 'رد شوي' : 'رد شده'} count={0} bgHex="#DC2626" icon={XCircle} filterKey="overdue" />
           </div>
         </div>
       </div>
