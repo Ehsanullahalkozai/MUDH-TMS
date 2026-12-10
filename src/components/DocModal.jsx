@@ -1,20 +1,35 @@
 import React, { useState } from 'react';
-import { X, Calculator, Upload, Calendar } from 'lucide-react';
+import { X, Calculator, Upload, Calendar, FileCheck2, CornerDownLeft } from 'lucide-react';
 import { supabase } from '../supabaseClient.js';
-import { MUDH_ORGANOGRAM, DOC_TYPES_LIST } from '../data/mudhOrganogram.js';
+import { MUDH_ORGANOGRAM } from '../data/mudhOrganogram.js';
 import { calculateAutoEstimatedDays } from '../utils/timeEngine.js';
 import MultiDateInput from './MultiDateInput.jsx';
+
+const CUSTOM_DOC_TYPES = [
+  { ps: 'حکم', dr: 'حکم', en: 'Decree' },
+  { ps: 'مصوبه', dr: 'مصوبه', en: 'Resolution' },
+  { ps: 'شفاهی حکم', dr: 'حکم شفاهی', en: 'Verbal Directive' },
+  { ps: 'مکتوب', dr: 'مکتوب', en: 'Official Letter' },
+  { ps: 'وړانديز', dr: 'پیشنهاد', en: 'Proposal' },
+  { ps: 'راپور', dr: 'گزارش', en: 'Report' },
+  { ps: 'غوښتنلیک', dr: 'درخواستی / عریضه', en: 'Application / Petition' },
+  { ps: 'نور', dr: 'سایر موارد', en: 'Other' },
+];
 
 export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }) {
   const isRtl = lang === 'ps' || lang === 'dr';
 
   const [calType, setCalType] = useState('shamsi');
-  const [docType, setDocType] = useState('حکم مقام عالی / وزارت');
+  const [docType, setDocType] = useState('حکم');
   const [letterNumber, setLetterNumber] = useState('');
   const [docDate, setDocDate] = useState('');
-  const [arrivalDate, setArrivalDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [senderEntity, setSenderEntity] = useState('');
   const [subject, setSubject] = useState('');
+  const [initialGuidance, setInitialGuidance] = useState('');
+  const [arrivalDate, setArrivalDate] = useState(() => new Date().toISOString().split('T')[0]);
+
+  const [referralMode, setReferralMode] = useState('new_decree');
+  const [ministryRequest, setMinistryRequest] = useState('');
   const [ministerDirective, setMinisterDirective] = useState('');
   const [decreeNumber, setDecreeNumber] = useState('');
   const [decreeDate, setDecreeDate] = useState('');
@@ -29,7 +44,6 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
   const [areaSqm, setAreaSqm] = useState('');
   const [estimatedDays, setEstimatedDays] = useState(10);
   const [dueDate, setDueDate] = useState('');
-  const [notes, setNotes] = useState('');
   const [scanFile, setScanFile] = useState(null);
 
   const [saving, setSaving] = useState(false);
@@ -55,7 +69,6 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
     d.setDate(d.getDate() + days);
     setDueDate(d.toISOString().split('T')[0]);
   };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!letterNumber.trim() || !subject.trim()) return;
@@ -85,15 +98,29 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
       }
     }
 
+    const modeTag =
+      referralMode === 'back_referral'
+        ? lang === 'ps'
+          ? '[په همدې مکتوب کې مستقیم راجع شوی]'
+          : '[ارجاع مستقیم در پشت همین مکتوب]'
+        : '';
+
+    const combinedRequest = [senderEntity.trim(), ministryRequest.trim(), modeTag]
+      .filter(Boolean)
+      .join(' | ');
+
     const payload = {
       doc_type: docType,
       letter_number: letterNumber.trim(),
       doc_date: docDate || null,
       arrival_date: arrivalDate || null,
-      ministry_request: senderEntity.trim() || null,
+      ministry_request: combinedRequest || null,
       subject: subject.trim(),
       minister_directive: ministerDirective.trim() || null,
-      decree_number: decreeNumber.trim() || null,
+      decree_number:
+        referralMode === 'back_referral'
+          ? letterNumber.trim()
+          : decreeNumber.trim() || null,
       decree_date: decreeDate || null,
       sent_date: sentDate || null,
       rep_nominated_date: repNominatedDate || null,
@@ -104,7 +131,7 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
       project_area_sqm: Number(areaSqm) || 0,
       estimated_days: Number(estimatedDays) || 10,
       due_date: dueDate || null,
-      notes: notes.trim() || null,
+      notes: initialGuidance.trim() || null,
       decree_scan_url: decreeScanUrl,
       stage_scans: initialScans,
       status: 'in_progress',
@@ -123,6 +150,7 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
     onSaved();
     onClose();
   };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-3 sm:p-5">
       <div
@@ -181,14 +209,14 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <div>
               <label className="mb-1 block font-bold text-slate-700">
-                {lang === 'ps' ? 'د سند ډول *' : lang === 'dr' ? 'نوع سند *' : 'Document Type *'}
+                {lang === 'ps' ? '۱. د سند ډول *' : lang === 'dr' ? '۱. نوع سند *' : '1. Document Type *'}
               </label>
               <select
                 value={docType}
                 onChange={(e) => setDocType(e.target.value)}
                 className="input-box w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold"
               >
-                {DOC_TYPES_LIST.map((dt, idx) => (
+                {CUSTOM_DOC_TYPES.map((dt, idx) => (
                   <option key={idx} value={dt[lang] || dt.ps}>
                     {dt[lang] || dt.ps}
                   </option>
@@ -198,7 +226,7 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
 
             <div>
               <label className="mb-1 block font-bold text-slate-700">
-                {lang === 'ps' ? 'د سند شمېره *' : lang === 'dr' ? 'شماره سند *' : 'Document No. *'}
+                {lang === 'ps' ? '۲. د سند شمېره *' : lang === 'dr' ? '۲. شماره سند *' : '2. Document No. *'}
               </label>
               <input
                 type="text"
@@ -211,23 +239,14 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
 
             <div>
               <label className="mb-1 block font-bold text-slate-700">
-                {lang === 'ps' ? 'د سند نېټه' : lang === 'dr' ? 'تاریخ سند' : 'Document Date'}
+                {lang === 'ps' ? '۳. د سند نېټه' : lang === 'dr' ? '۳. تاریخ سند' : '3. Document Date'}
               </label>
               <MultiDateInput value={docDate} onChange={setDocDate} calType={calType} lang={lang} />
             </div>
 
             <div>
               <label className="mb-1 block font-bold text-slate-700">
-                {lang === 'ps' ? 'د مواصلت نېټه' : lang === 'dr' ? 'تاریخ مواصلت' : 'Arrival Date'}
-              </label>
-              <MultiDateInput value={arrivalDate} onChange={setArrivalDate} calType={calType} lang={lang} />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block font-bold text-slate-700">
-                {lang === 'ps' ? 'مرجع ارسال‌کننده' : lang === 'dr' ? 'مرجع ارسال‌کننده' : 'Sending Entity'}
+                {lang === 'ps' ? '۴. استوونکې اداره' : lang === 'dr' ? '۴. مرجع ارسال‌کننده' : '4. Sending Entity'}
               </label>
               <input
                 type="text"
@@ -236,10 +255,12 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
                 className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
               />
             </div>
+          </div>
 
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1 block font-bold text-slate-700">
-                {lang === 'ps' ? 'درخواست از مقام وزارت / موضوع *' : lang === 'dr' ? 'درخواست از مقام وزارت / موضوع *' : 'Subject / Request *'}
+                {lang === 'ps' ? '۵. موضوع *' : lang === 'dr' ? '۵. موضوع *' : '5. Subject *'}
               </label>
               <input
                 type="text"
@@ -249,17 +270,94 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
                 className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 font-bold"
               />
             </div>
-          </div>
 
-          <div className="rounded-xl border border-[#C8A24A]/50 bg-white p-3.5">
-            <p className="mb-2 font-extrabold text-[#B8892E]">
-              {lang === 'ps'
-                ? 'د وزارت مقام حکم / هدایت او اړونده ریاست ته لېږد'
-                : lang === 'dr'
-                ? 'حکم / هدایت مقام وزارت و ارجاع به ریاست مربوطه'
-                : 'Minister Directive & Directorate Assignment'}
-            </p>
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">
+                {lang === 'ps' ? '۶. هدایت' : lang === 'dr' ? '۶. هدایت' : '6. Guidance'}
+              </label>
+              <input
+                type="text"
+                value={initialGuidance}
+                onChange={(e) => setInitialGuidance(e.target.value)}
+                className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">
+                {lang === 'ps' ? '۷. د مواصلت نېټه' : lang === 'dr' ? '۷. تاریخ مواصلت' : '7. Arrival Date'}
+              </label>
+              <MultiDateInput value={arrivalDate} onChange={setArrivalDate} calType={calType} lang={lang} />
+            </div>
+          </div>
+          <div className="rounded-xl border border-[#C8A24A]/60 bg-white p-3.5 shadow-xs">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <p className="font-extrabold text-[#B8892E]">
+                {lang === 'ps'
+                  ? 'د وزارت مقام حکم / هدایت او اړونده ریاست ته لېږد'
+                  : lang === 'dr'
+                  ? 'حکم / هدایت مقام وزارت و ارجاع به ریاست مربوطه'
+                  : 'Minister Directive & Directorate Assignment'}
+              </p>
+
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setReferralMode('new_decree')}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                    referralMode === 'new_decree'
+                      ? 'bg-[#0F172A] text-[#E5C158]'
+                      : 'border border-slate-300 bg-slate-50 text-slate-700'
+                  }`}
+                >
+                  <FileCheck2 size={13} />
+                  <span>
+                    {lang === 'ps'
+                      ? 'نوی مستقل حکم (له نوي نمبر سره)'
+                      : lang === 'dr'
+                      ? 'حکم مستقل جدید (با نمبر و تاریخ جدید)'
+                      : 'New Independent Decree'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setReferralMode('back_referral')}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                    referralMode === 'back_referral'
+                      ? 'bg-[#0F172A] text-[#E5C158]'
+                      : 'border border-slate-300 bg-slate-50 text-slate-700'
+                  }`}
+                >
+                  <CornerDownLeft size={13} />
+                  <span>
+                    {lang === 'ps'
+                      ? 'په همدې مکتوب کې مستقیم ارجاع (بې له نوي نمبر)'
+                      : lang === 'dr'
+                      ? 'ارجاع مستقیم در پشت همین سند (با حفظ نمبر قبلی)'
+                      : 'Direct Back-of-Letter Referral'}
+                  </span>
+                </button>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="sm:col-span-3">
+                <label className="mb-1 block font-bold text-slate-700">
+                  {lang === 'ps'
+                    ? 'درخواست از مقام وزارت'
+                    : lang === 'dr'
+                    ? 'درخواست از مقام وزارت'
+                    : 'Request from Ministry Leadership'}
+                </label>
+                <input
+                  type="text"
+                  value={ministryRequest}
+                  onChange={(e) => setMinistryRequest(e.target.value)}
+                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
+                />
+              </div>
+
               <div className="sm:col-span-3">
                 <label className="mb-1 block font-bold text-slate-700">
                   {lang === 'ps' ? 'حکم یا هدایت مقام وزارت' : lang === 'dr' ? 'حکم یا هدایت مقام وزارت' : 'Minister Directive Text'}
@@ -272,31 +370,46 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
                 />
               </div>
 
-              <div>
-                <label className="mb-1 block font-bold text-slate-700">
-                  {lang === 'ps' ? 'نمبر حکم' : lang === 'dr' ? 'نمبر حکم' : 'Decree No.'}
-                </label>
-                <input
-                  type="text"
-                  value={decreeNumber}
-                  onChange={(e) => setDecreeNumber(e.target.value)}
-                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 font-bold"
-                />
-              </div>
+              {referralMode === 'new_decree' ? (
+                <div>
+                  <label className="mb-1 block font-bold text-slate-700">
+                    {lang === 'ps' ? 'نمبر حکم جدید' : lang === 'dr' ? 'نمبر حکم جدید' : 'New Decree No.'}
+                  </label>
+                  <input
+                    type="text"
+                    value={decreeNumber}
+                    onChange={(e) => setDecreeNumber(e.target.value)}
+                    className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 font-bold"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="mb-1 block font-bold text-slate-500">
+                    {lang === 'ps' ? 'نمبر سند (حفظ شوی)' : lang === 'dr' ? 'نمبر سند اولیه (حفظ شده)' : 'Original No. (Preserved)'}
+                  </label>
+                  <input
+                    type="text"
+                    disabled
+                    value={letterNumber || '---'}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 font-bold text-slate-500"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="mb-1 block font-bold text-slate-700">
-                  {lang === 'ps' ? 'تاریخ حکم' : lang === 'dr' ? 'تاریخ حکم' : 'Decree Date'}
+                  {lang === 'ps' ? 'تاریخ حکم / ارجاع' : lang === 'dr' ? 'تاریخ حکم / ارجاع' : 'Decree / Referral Date'}
                 </label>
                 <MultiDateInput value={decreeDate} onChange={setDecreeDate} calType={calType} lang={lang} />
               </div>
 
               <div>
                 <label className="mb-1 block font-bold text-slate-700">
-                  {lang === 'ps' ? 'تاریخ ارسال حکم' : lang === 'dr' ? 'تاریخ ارسال حکم' : 'Sent Date'}
+                  {lang === 'ps' ? 'تاریخ ارسال به مرجع' : lang === 'dr' ? 'تاریخ ارسال به مرجع' : 'Sent Date'}
                 </label>
                 <MultiDateInput value={sentDate} onChange={setSentDate} calType={calType} lang={lang} />
               </div>
+
               <div>
                 <label className="mb-1 block font-bold text-slate-700">
                   {lang === 'ps' ? 'معینیت / اړونده برخه' : lang === 'dr' ? 'معینیت / بخش مربوطه' : 'Deputy / Sector'}
