@@ -3,6 +3,7 @@ import { X, Calculator, Upload } from 'lucide-react';
 import { supabase } from '../supabaseClient.js';
 import { MUDH_ORGANOGRAM, DOC_TYPES_LIST } from '../data/mudhOrganogram.js';
 import { calculateAutoEstimatedDays } from '../utils/timeEngine.js';
+import MultiDateInput from './MultiDateInput.jsx';
 
 export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }) {
   const isRtl = lang === 'ps' || lang === 'dr';
@@ -53,6 +54,7 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
     d.setDate(d.getDate() + days);
     setDueDate(d.toISOString().split('T')[0]);
   };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!letterNumber.trim() || !subject.trim()) return;
@@ -120,7 +122,6 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
     onSaved();
     onClose();
   };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-3 sm:p-5">
       <div
@@ -143,8 +144,9 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
         {errorMsg && (
           <div className="mb-3 rounded-xl bg-red-50 p-3 text-xs font-bold text-red-700">{errorMsg}</div>
         )}
+
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block font-bold text-slate-700">
                 {lang === 'ps' ? 'د سند ډول *' : lang === 'dr' ? 'نوع سند *' : 'Document Type *'}
@@ -179,26 +181,14 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
               <label className="mb-1 block font-bold text-slate-700">
                 {lang === 'ps' ? 'د سند نېټه' : lang === 'dr' ? 'تاریخ سند' : 'Document Date'}
               </label>
-              <input
-                type="date"
-                dir="ltr"
-                value={docDate}
-                onChange={(e) => setDocDate(e.target.value)}
-                className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
-              />
+              <MultiDateInput value={docDate} onChange={setDocDate} lang={lang} />
             </div>
 
             <div>
               <label className="mb-1 block font-bold text-slate-700">
                 {lang === 'ps' ? 'د مواصلت نېټه' : lang === 'dr' ? 'تاریخ مواصلت' : 'Arrival Date'}
               </label>
-              <input
-                type="date"
-                dir="ltr"
-                value={arrivalDate}
-                onChange={(e) => setArrivalDate(e.target.value)}
-                className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
-              />
+              <MultiDateInput value={arrivalDate} onChange={setArrivalDate} lang={lang} />
             </div>
           </div>
 
@@ -237,8 +227,8 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
                 ? 'حکم / هدایت مقام وزارت و ارجاع به ریاست مربوطه'
                 : 'Minister Directive & Directorate Assignment'}
             </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="sm:col-span-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
                 <label className="mb-1 block font-bold text-slate-700">
                   {lang === 'ps' ? 'حکم یا هدایت مقام وزارت' : lang === 'dr' ? 'حکم یا هدایت مقام وزارت' : 'Minister Directive Text'}
                 </label>
@@ -266,28 +256,22 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
                 <label className="mb-1 block font-bold text-slate-700">
                   {lang === 'ps' ? 'تاریخ حکم' : lang === 'dr' ? 'تاریخ حکم' : 'Decree Date'}
                 </label>
-                <input
-                  type="date"
-                  dir="ltr"
-                  value={decreeDate}
-                  onChange={(e) => setDecreeDate(e.target.value)}
-                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
-                />
+                <MultiDateInput value={decreeDate} onChange={setDecreeDate} lang={lang} />
               </div>
 
               <div>
                 <label className="mb-1 block font-bold text-slate-700">
                   {lang === 'ps' ? 'تاریخ ارسال حکم' : lang === 'dr' ? 'تاریخ ارسال حکم' : 'Sent Date'}
                 </label>
-                <input
-                  type="date"
-                  dir="ltr"
-                  value={sentDate}
-                  onChange={(e) => setSentDate(e.target.value)}
-                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
-                />
+                <MultiDateInput value={sentDate} onChange={setSentDate} lang={lang} />
               </div>
 
+              <div>
+                <label className="mb-1 block font-bold text-slate-700">
+                  {lang === 'ps' ? 'د نماینده د معرفي نېټه (SLA: 2d)' : lang === 'dr' ? 'تاریخ معرفی نماینده (SLA: 2d)' : 'Rep Nominated Date (2d SLA)'}
+                </label>
+                <MultiDateInput value={repNominatedDate} onChange={setRepNominatedDate} lang={lang} />
+              </div>
               <div>
                 <label className="mb-1 block font-bold text-slate-700">
                   {lang === 'ps' ? 'معینیت / اړونده برخه' : lang === 'dr' ? 'معینیت / بخش مربوطه' : 'Deputy / Sector'}
@@ -321,21 +305,9 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
                   ))}
                 </select>
               </div>
-
-              <div>
-                <label className="mb-1 block font-bold text-slate-700">
-                  {lang === 'ps' ? 'د نماینده د معرفي نېټه (SLA: 2d)' : lang === 'dr' ? 'تاریخ معرفی نماینده (SLA: 2d)' : 'Rep Nominated Date (2d SLA)'}
-                </label>
-                <input
-                  type="date"
-                  dir="ltr"
-                  value={repNominatedDate}
-                  onChange={(e) => setRepNominatedDate(e.target.value)}
-                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
-                />
-              </div>
             </div>
           </div>
+
           <div className="rounded-xl border border-[#C8A24A]/50 bg-white p-3.5">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <p className="font-extrabold text-[#0F172A]">
@@ -426,20 +398,14 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
               <label className="mb-1 block font-bold text-slate-700">
                 {lang === 'ps' ? 'د اجرا وروستۍ نېټه (Due Date)' : lang === 'dr' ? 'تاریخ نهایی تکمیل' : 'Target Due Date'}
               </label>
-              <input
-                type="date"
-                dir="ltr"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
-              />
+              <MultiDateInput value={dueDate} onChange={setDueDate} lang={lang} />
             </div>
 
             <div>
               <label className="mb-1 block font-bold text-slate-700">
                 {lang === 'ps' ? 'سکن حکم مقام وزارت (PDF / انځور)' : lang === 'dr' ? 'اسکن حکم مقام وزارت (PDF / عکس)' : 'Decree Scan (PDF / Image)'}
               </label>
-              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#C8A24A] bg-white px-3 py-2 font-bold text-[#0F172A]">
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#C8A24A] bg-white px-3 py-3 font-bold text-[#0F172A]">
                 <Upload size={15} className="text-[#B8892E]" />
                 <span className="truncate">{scanFile ? scanFile.name : lang === 'ps' ? 'د فایل انتخاب...' : 'انتخاب فایل...'}</span>
                 <input
