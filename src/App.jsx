@@ -4,9 +4,8 @@ import { QRCodeSVG } from 'qrcode.react';
 import Dashboard from './MainDash.jsx';
 import { DEFAULT_LANG, LANG_DATA } from './i18n.js';
 import { supabase } from './supabaseClient.js';
-import mudhLogo from '../MUDH LOG.jpg';
-import ieaLogo from '../EMART LOGO.jpg';
-
+import mudhLogo from '../MUDH LOGO.jpg';
+import ieaLogo from '../EMARAT LOGO.webp';
 const LANGUAGES = [
   { code: 'ps', nativeLabel: 'پښتو' },
   { code: 'dr', nativeLabel: 'دری' },
