@@ -494,3 +494,32 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
                                     </div>
                                   )}
                                 </td>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </main>
+
+      <DocModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        onSaved={fetchDocuments}
+        user={user}
+        lang={lang}
+      />
+
+      {trackingDoc && (
+        <DocTrackingModal
+          doc={trackingDoc}
+          onClose={() => setTrackingDoc(null)}
+          onUpdated={fetchDocuments}
+          user={user}
+          lang={lang}
+        />
+      )}
+    </div>
+  );
+}
