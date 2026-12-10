@@ -20,6 +20,7 @@ import DashStats from './components/DashStats.jsx';
 import DocModal from './components/DocModal.jsx';
 import DocTrackingModal from './components/DocTrackingModal.jsx';
 import SuperAdminPanel from './components/SuperAdminPanel.jsx';
+import MudhOverview from './components/MudhOverview.jsx';
 import { analyzeDocumentTime } from './utils/timeEngine.js';
 
 const SUPER_ADMIN_EMAILS = ['alkozai.ahsan@gmail.com', 'alkozai.ehsan@gmail.com'];
@@ -398,6 +399,13 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
           <SuperAdminPanel lang={lang} onDocsChanged={fetchDocuments} />
         ) : (
           <>
+            <MudhOverview
+              documents={documents}
+              userName={displayUserName}
+              lang={lang}
+              onFilterSelect={setStatusFilter}
+            />
+
             <DashStats
               stats={stats}
               statusFilter={statusFilter}
@@ -422,7 +430,6 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
               </div>
             )}
 
-            {/* Official 18-Column Ministry Directives & Time Management Table */}
             <div className="overflow-hidden rounded-2xl border border-[#C8A24A]/50 bg-white shadow-sm">
               {loadingDocs ? (
                 <div className="p-10 text-center text-sm font-medium text-[#64748B]">{labels.loading}</div>
@@ -456,7 +463,6 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
 
                         return (
                           <tr key={doc.id} className="align-top hover:bg-[#FAF8F2]">
-                            {/* 1. شماره */}
                             <td className="whitespace-nowrap px-3 py-3 font-extrabold text-[#0F172A]">
                               <div>{idx + 1}</div>
                               <button
@@ -468,37 +474,31 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
                               </button>
                             </td>
 
-                            {/* 2. مرجع ارسال کننده */}
                             <td className="px-3 py-3 font-semibold text-slate-700">
                               {doc.ministry_request || '—'}
                             </td>
 
-                            {/* 3. نوع سند */}
                             <td className="whitespace-nowrap px-3 py-3">
                               <span className="rounded-lg bg-slate-100 px-2 py-1 font-bold text-slate-800">
                                 {doc.doc_type || 'مکتوب رسمي'}
                               </span>
                             </td>
 
-                            {/* 4. تاریخ سند و مواصلت */}
                             <td dir="ltr" className="whitespace-nowrap px-3 py-3 text-start font-mono text-[11px] text-slate-600">
                               <div>سند: {doc.doc_date || '—'}</div>
                               <div className="font-bold text-[#0F172A]">مواصلت: {doc.arrival_date || '—'}</div>
                             </td>
 
-                            {/* 5. درخواست از مقام وزارت */}
                             <td className="max-w-[200px] px-3 py-3 font-bold text-[#0F172A]">
                               <button type="button" onClick={() => setTrackingDoc(doc)} className="text-start hover:underline">
                                 {doc.subject}
                               </button>
                             </td>
 
-                            {/* 6. حکم یا هدایت مقام وزارت */}
                             <td className="max-w-[200px] px-3 py-3 text-slate-700">
                               {doc.minister_directive || '—'}
                             </td>
 
-                            {/* 7. نمبر و تاریخ حکم */}
                             <td className="whitespace-nowrap px-3 py-3 font-semibold text-[#0F172A]">
                               <div>نمبر: {doc.decree_number || '—'}</div>
                               <div dir="ltr" className="text-start font-mono text-[11px] text-slate-600">
@@ -506,7 +506,6 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
                               </div>
                             </td>
 
-                            {/* 8. تاریخ ارسال و مرجع ارسال شده + معرفی نماینده */}
                             <td className="px-3 py-3">
                               <div className="font-bold text-emerald-900">{doc.sender_receiver || '—'}</div>
                               <div dir="ltr" className="mt-0.5 text-start font-mono text-[11px] text-slate-600">
@@ -524,7 +523,6 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
                               )}
                             </td>
 
-                            {/* 9. مرحله فعلی / تحقق / علت تأخیر */}
                             <td className="px-3 py-3">
                               <div>{renderStatusBadge(cat)}</div>
                               <div className="mt-1 font-bold text-[#0F172A]">
@@ -542,7 +540,6 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
                               )}
                             </td>
 
-                            {/* 10. سکن حکم و سکن مراحل در یک سل (1, 2, 3...) */}
                             <td className="px-3 py-3">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 {scans.length === 0 ? (
@@ -564,7 +561,6 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
                               </div>
                             </td>
 
-                            {/* 11. مدیریت زمان و تشخیص بیشترین توقف */}
                             <td className="min-w-[210px] px-3 py-3">
                               {tInfo.isCompleted ? (
                                 <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-2 text-[11px] text-emerald-900">
@@ -596,7 +592,6 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
                               )}
                             </td>
 
-                            {/* 12. عملیات */}
                             <td className="whitespace-nowrap px-3 py-3">
                               <div className="flex items-center gap-1.5">
                                 <button
