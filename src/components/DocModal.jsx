@@ -23,7 +23,6 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
   const [decreeNumber, setDecreeNumber] = useState('');
   const [decreeDate, setDecreeDate] = useState('');
   const [sentDate, setSentDate] = useState('');
-  const [repNominatedDate, setRepNominatedDate] = useState('');
   const [sectorId, setSectorId] = useState(MUDH_ORGANOGRAM[0]?.id || '');
   const [targetDirectorate, setTargetDirectorate] = useState(MUDH_ORGANOGRAM[0]?.units[0]?.ps || '');
   const [deadlineSource, setDeadlineSource] = useState('minister');
@@ -66,7 +65,14 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
       if (!upErr) {
         const { data: pub } = supabase.storage.from('documents_scans').getPublicUrl(path);
         decreeScanUrl = pub?.publicUrl || null;
-        if (decreeScanUrl) initialScans.push({ step: 1, label: 'لومړی سکن', url: decreeScanUrl, uploaded_at: new Date().toISOString() });
+        if (decreeScanUrl) {
+          initialScans.push({
+            step: 1,
+            label: lang === 'ps' ? 'لومړی سکن' : 'اسکن اول',
+            url: decreeScanUrl,
+            uploaded_at: new Date().toISOString(),
+          });
+        }
       }
     }
 
@@ -84,7 +90,7 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
       decree_number: docScope === 'external' ? letterNumber.trim() : decreeNumber.trim() || null,
       decree_date: decreeDate || null,
       sent_date: sentDate || null,
-      rep_nominated_date: repNominatedDate || null,
+      rep_nominated_date: null,
       sender_receiver: targetDirectorate,
       current_stage: lang === 'ps' ? 'تر کار لاندې' : 'در حال اجرا',
       deadline_source: deadlineSource,
@@ -137,6 +143,7 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
         </div>
 
         {errorMsg && <div className="mb-3 rounded-xl bg-red-50 p-3 text-xs font-bold text-red-700">{errorMsg}</div>}
+
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div className="rounded-xl border border-[#C8A24A]/50 bg-white p-3.5">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
@@ -179,14 +186,14 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
             <p className="mb-2.5 font-extrabold text-[#B8892E]">
               {lang === 'ps' ? 'د وزارت مقام حکم / هدایت او اړونده ریاست ته لېږد' : 'حکم / هدایت مقام وزارت و ارجاع به ریاست مربوطه'}
             </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {docScope === 'internal' && (
-                <div className="sm:col-span-3">
+                <div className="sm:col-span-2">
                   <label className="mb-1 block font-bold">درخواست از مقام وزارت</label>
                   <input type="text" value={ministryRequest} onChange={(e) => setMinistryRequest(e.target.value)} className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold" />
                 </div>
               )}
-              <div className="sm:col-span-3">
+              <div className="sm:col-span-2">
                 <label className="mb-1 block font-bold">حکم یا هدایت مقام وزارت</label>
                 <input type="text" value={ministerDirective} onChange={(e) => setMinisterDirective(e.target.value)} className="input-box w-full rounded-xl border border-slate-300 px-3 py-2" />
               </div>
@@ -216,12 +223,9 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
                   {(selectedSector?.units || []).map((u, idx) => <option key={idx} value={u[lang] || u.ps}>{u[lang] || u.ps}</option>)}
                 </select>
               </div>
-              <div>
-                <label className="mb-1 block font-bold">د نماینده د معرفي نېټه (SLA: 2d)</label>
-                <MultiDateInput value={repNominatedDate} onChange={setRepNominatedDate} calType={calType} lang={lang} />
-              </div>
             </div>
           </div>
+
           <div className="rounded-xl border border-[#C8A24A]/50 bg-white p-3.5">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <p className="font-extrabold text-[#0F172A]">د وخت مدیریت او ضرب‌الاجل ټاکل</p>
