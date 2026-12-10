@@ -596,3 +596,83 @@ export default function DocModal({ isOpen, onClose, onSaved, user, lang = 'ps' }
     </div>
   );
 }
+                  <option value="low">{lang === 'ps' ? 'ساده (Low)' : 'ساده (Low)'}</option>
+                  <option value="medium">{lang === 'ps' ? 'متوسط (Medium)' : 'متوسط (Medium)'}</option>
+                  <option value="high">{lang === 'ps' ? 'مغلق / لوی (High)' : 'مغلق / بزرگ (High)'}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-bold text-slate-700">
+                  {lang === 'ps' ? 'مساحت (m² اختیاري)' : lang === 'dr' ? 'مساحت (متر مربع)' : 'Area (sqm)'}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={areaSqm}
+                  onChange={(e) => setAreaSqm(e.target.value)}
+                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block font-bold text-slate-700">
+                  {lang === 'ps' ? 'تخمیني موده (ورځې)' : lang === 'dr' ? 'مدت تخمینی (روز)' : 'Estimated Days'}
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={estimatedDays}
+                  onChange={(e) => setEstimatedDays(e.target.value)}
+                  className="input-box w-full rounded-xl border border-slate-300 px-3 py-2 font-bold"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">
+                {lang === 'ps' ? 'د اجرا وروستۍ نېټه (Due Date)' : lang === 'dr' ? 'تاریخ نهایی تکمیل' : 'Target Due Date'}
+              </label>
+              <MultiDateInput value={dueDate} onChange={setDueDate} calType={calType} lang={lang} />
+            </div>
+
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">
+                {lang === 'ps' ? 'سکن حکم مقام وزارت (PDF / انځور)' : lang === 'dr' ? 'اسکن حکم مقام وزارت (PDF / عکس)' : 'Decree Scan (PDF / Image)'}
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#C8A24A] bg-white px-3 py-2 font-bold text-[#0F172A]">
+                <Upload size={15} className="text-[#B8892E]" />
+                <span className="truncate">{scanFile ? scanFile.name : lang === 'ps' ? 'د فایل انتخاب...' : 'انتخاب فایل...'}</span>
+                <input
+                  type="file"
+                  accept="image/*,.pdf"
+                  className="hidden"
+                  onChange={(e) => setScanFile(e.target.files?.[0] || null)}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700"
+            >
+              {lang === 'ps' ? 'لغوه کول' : lang === 'dr' ? 'لغو' : 'Cancel'}
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="btn-navy rounded-xl px-6 py-2 text-xs font-extrabold text-white"
+            >
+              {saving ? '...' : lang === 'ps' ? 'ثبتول' : lang === 'dr' ? 'ثبت کردن' : 'Save'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
