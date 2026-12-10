@@ -91,7 +91,6 @@ const UI_LABELS = {
     loading: 'Loading records...',
   },
 };
-
 export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLang }) {
   const labels = UI_LABELS[lang] || UI_LABELS.ps;
   const isRtl = lang === 'ps' || lang === 'dr';
@@ -115,6 +114,7 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
   const [trackingDoc, setTrackingDoc] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [securityBanner, setSecurityBanner] = useState('');
+
   useEffect(() => {
     if (profile && profile.is_active === false && !isSuperAdmin) {
       onLogout();
@@ -181,7 +181,6 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
   useEffect(() => {
     fetchDocuments();
   }, []);
-
   const classifyStatus = (doc) => {
     const raw = (doc.execution_status || doc.status || '').toLowerCase();
     if (raw === 'suspended' || raw === 'legal_review') return 'suspended';
@@ -439,7 +438,6 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
                 {errorMsg}
               </div>
             )}
-
             <div className="overflow-hidden rounded-2xl border border-[#C8A24A]/50 bg-white shadow-sm">
               {loadingDocs ? (
                 <div className="p-10 text-center text-sm font-medium text-[#64748B]">{labels.loading}</div>
@@ -522,7 +520,6 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
                                 ارسال: {doc.sent_date || '—'}
                               </div>
                               {doc.rep_nominated_date && (
-                              {doc.rep_nominated_date && (
                                 <div dir="ltr" className="mt-0.5 text-start font-mono text-[11px] text-slate-700">
                                   نماینده: {doc.rep_nominated_date}
                                   {tInfo.repDelayDays > 0 && (
@@ -533,7 +530,6 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
                                 </div>
                               )}
                             </td>
-
                             <td className="px-3 py-3">
                               <div>{renderStatusBadge(cat)}</div>
                               <div className="mt-1 font-bold text-[#0F172A]">
