@@ -1311,3 +1311,23 @@ input[type="checkbox"] {
   border-radius: 4px !important;
   accent-color: #B8892E !important;
 }
+/* Fix Show/Hide button position so it NEVER covers password text */
+input[type="password"],
+input[type="text"][placeholder*="•"],
+input[type="text"][value*="Afghan"] {
+  padding-left: 2.5rem !important;
+  padding-right: 5.2rem !important;
+  direction: ltr !important;
+  text-align: left !important;
+}
+
+/* Small, clean 3D golden Remember Password checkbox */
+input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  border-radius: 5px !important;
+  accent-color: #B8892E !important;
+  box-shadow: 0 2px 4px rgba(184, 137, 46, 0.35) !important;
+}
