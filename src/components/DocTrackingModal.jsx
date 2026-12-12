@@ -136,7 +136,6 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
     await fetchHistory();
     if (onUpdated) onUpdated();
   };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-2 sm:p-4">
       <div dir={isRtl ? 'rtl' : 'ltr'} className="my-auto max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-slate-300 bg-[#F1F5F9] shadow-2xl">
@@ -291,7 +290,6 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
                 </tbody>
               </table>
             </div>
-
             {showAddRow && (
               <form onSubmit={handleForward} className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -343,10 +341,6 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs text-xs">
             <h3 className="mb-2.5 font-extrabold text-slate-700">د فعالیتونو تاریخچه</h3>
             <div className="space-y-2 border-s-2 border-slate-200 ps-3">
-              {history.map((h) => (
-                <div key={h.id} className="text-slate-700">
-                  <div className="font-bold text-slate-900">{h.digital_signature}</div>
-                  <div>{h.from_entity} ➔ <span className="font-bold text-[#0B3A70]">{h.to_entity}</span> ({h.routing_type})</div>
               {history.map((h) => (
                 <div key={h.id} className="text-slate-700">
                   <div className="font-bold text-slate-900">{h.digital_signature}</div>
