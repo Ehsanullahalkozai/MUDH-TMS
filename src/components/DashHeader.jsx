@@ -8,8 +8,8 @@ import {
   FilePlus2,
   ShieldAlert,
 } from 'lucide-react';
-import mudhLogo from '../../MUDH LOG.jpg';
-import ieaLogo from '../../EMART LOGO.jpg';
+import mudhLogo from '../../MUDH LOGO.jpg';
+import ieaLogo from '../../EMARAT LOGO.webp';
 
 const NAV_TABS = [
   { id: 'overview', ps: 'د معلوماتو صفحه', dr: 'صفحه معلومات', en: 'Overview' },
