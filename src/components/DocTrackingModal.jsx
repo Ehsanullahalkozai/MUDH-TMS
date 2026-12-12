@@ -14,8 +14,8 @@ import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from '../supabaseClient.js';
 import { MUDH_ORGANOGRAM } from '../data/mudhOrganogram.js';
 import { analyzeDocumentTime } from '../utils/timeEngine.js';
-import mudhLogo from '../../MUDH LOG.jpg';
-import ieaLogo from '../../EMART LOGO.jpg';
+import mudhLogo from '../../MUDH LOGO.jpg';
+import ieaLogo from '../../EMARAT LOGO.webp';
 
 const WORKFLOW_STAGES = [
   { id: 'draft', ps: 'مسوده', dr: 'پیش‌نویس', en: 'Draft' },
