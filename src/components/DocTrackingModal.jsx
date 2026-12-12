@@ -35,7 +35,6 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
   const [isAchieved, setIsAchieved] = useState(Boolean(doc?.completion_date));
   const [completionDate, setCompletionDate] = useState(doc?.completion_date || new Date().toISOString().split('T')[0]);
   const [stageScanFile, setStageScanFile] = useState(null);
-
   const selectedSector = MUDH_ORGANOGRAM.find((s) => s.id === sectorId) || MUDH_ORGANOGRAM[0];
 
   const handleSectorChange = (newId) => {
@@ -68,6 +67,7 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
   const timeInfo = analyzeDocumentTime(doc, history, lang);
   const trackingCode = doc.qr_code_hash || `MUDH-${String(doc.letter_number || '001')}`;
   const isUrgent = doc.project_complexity === 'high';
+
   const handleStageClick = async (st) => {
     setActiveStage(st.id);
     const isFinal = st.id === 'finalized' || st.id === 'answered';
@@ -80,7 +80,6 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
     }).eq('id', doc.id);
     if (onUpdated) onUpdated();
   };
-
   const handleForward = async (e) => {
     e.preventDefault();
     setSubmitting(true);
@@ -290,6 +289,7 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
                 </tbody>
               </table>
             </div>
+
             {showAddRow && (
               <form onSubmit={handleForward} className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -344,12 +344,8 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
               {history.map((h) => (
                 <div key={h.id} className="text-slate-700">
                   <div className="font-bold text-slate-900">{h.digital_signature}</div>
-                  <div>
-                    {h.from_entity} ➔ <span className="font-bold text-[#0B3A70]">{h.to_entity}</span> ({h.routing_type})
-                  </div>
-                  <div dir="ltr" className="text-start font-mono text-[10px] text-slate-400">
-                    {new Date(h.created_at).toLocaleString()}
-                  </div>
+                  <div>{h.from_entity} ➔ <span className="font-bold text-[#0B3A70]">{h.to_entity}</span> ({h.routing_type})</div>
+                  <div dir="ltr" className="text-start font-mono text-[10px] text-slate-400">{new Date(h.created_at).toLocaleString()}</div>
                 </div>
               ))}
               <div className="text-slate-600">
