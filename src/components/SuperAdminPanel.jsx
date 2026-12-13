@@ -1,342 +1,287 @@
-import UserManagement from './UserManagement.jsx';
 import React, { useEffect, useState } from 'react';
-import {
-  ShieldAlert,
-  UserCheck,
-  UserX,
-  CheckCircle2,
-  XCircle,
-  Lock,
-  RefreshCw,
-  ShieldCheck,
-} from 'lucide-react';
+import { UserPlus, Trash2, RefreshCw, ShieldCheck, Eye, Mail, Lock } from 'lucide-react';
 import { supabase } from '../supabaseClient.js';
+import { MUDH_ORGANOGRAM } from '../data/mudhOrganogram.js';
+import InternationalPhoneInput from './InternationalPhoneInput.jsx';
 
-export default function SuperAdminPanel({ lang = 'ps', onDocsChanged }) {
-  const isRtl = lang === 'ps' || lang === 'dr';
-  const [profiles, setProfiles] = useState([]);
-  const [approvals, setApprovals] = useState([]);
-  const [auditLogs, setAuditLogs] = useState([]);
+export default function SuperAdminPanel({ lang = 'ps', onImpersonateUser }) {
+  const isPs = lang === 'ps';
+  const isRtl = isPs || lang === 'dr';
+
+  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [msg, setMsg] = useState({ type: '', text: '' });
 
-  const fetchAll = async () => {
+  const [fullName, setFullName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [positionTitle, setPositionTitle] = useState('');
+  const [phone, setPhone] = useState('');
+  const [sectorId, setSectorId] = useState(MUDH_ORGANOGRAM[0]?.id || '');
+  const [department, setDepartment] = useState(MUDH_ORGANOGRAM[0]?.units[0]?.ps || '');
+  const [email, setEmail] = useState('');
+  const [tempPassword, setTempPassword] = useState('12345678');
+  const [role, setRole] = useState('officer');
+
+  const selectedSector = MUDH_ORGANOGRAM.find((s) => s.id === sectorId) || MUDH_ORGANOGRAM[0];
+
+  const handleSectorChange = (newId) => {
+    setSectorId(newId);
+    const sec = MUDH_ORGANOGRAM.find((s) => s.id === newId);
+    if (sec?.units?.length) setDepartment(sec.units[0][lang] || sec.units[0].ps);
+  };
+
+  const fetchUsers = async () => {
     setLoading(true);
-    const { data: profData } = await supabase
-      .from('profiles')
-      .select('*')
-      .order('created_at', { ascending: true });
-    if (profData) setProfiles(profData);
-
-    const { data: appData } = await supabase
-      .from('super_admin_approvals')
-      .select('*')
-      .order('created_at', { ascending: false });
-    if (appData) setApprovals(appData);
-
-    const { data: logData } = await supabase
-      .from('security_audit_logs')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(25);
-    if (logData) setAuditLogs(logData);
-
+    const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
+    if (data) setUsers(data);
     setLoading(false);
   };
 
   useEffect(() => {
-    fetchAll();
+    fetchUsers();
   }, []);
 
-  const handleRoleChange = async (prof, nextRole) => {
-    if (prof.is_protected) return;
-    await supabase.from('profiles').update({ role: nextRole }).eq('id', prof.id);
-    await supabase.from('security_audit_logs').insert([
-      {
-        actor_email: 'Super Admin',
-        action: 'CHANGE_ROLE',
-        target_table: 'profiles',
-        target_id: prof.email,
-        details: `Role changed to ${nextRole}`,
-        user_agent: navigator.userAgent,
+  const handleCreateUser = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setMsg({ type: '', text: '' });
+
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password: tempPassword,
+      options: {
+        data: {
+          full_name: fullName.trim(),
+          last_name: lastName.trim(),
+          position_title: positionTitle.trim(),
+          phone: phone.trim(),
+          sector: selectedSector ? selectedSector[lang] || selectedSector.ps : '',
+          department,
+          role,
+        },
       },
-    ]);
-    fetchAll();
-  };
+    });
 
-  const handleToggleActive = async (prof) => {
-    if (prof.is_protected) return;
-    const nextState = prof.is_active === false;
-    await supabase.from('profiles').update({ is_active: nextState }).eq('id', prof.id);
-    await supabase.from('security_audit_logs').insert([
-      {
-        actor_email: 'Super Admin',
-        action: nextState ? 'ACTIVATE_USER' : 'BLOCK_USER',
-        target_table: 'profiles',
-        target_id: prof.email,
-        details: `Account status set to ${nextState ? 'Active' : 'Blocked'}`,
-        user_agent: navigator.userAgent,
-      },
-    ]);
-    fetchAll();
-  };
-
-  const handleApprovalDecision = async (reqItem, decision) => {
-    await supabase
-      .from('super_admin_approvals')
-      .update({ status: decision, reviewed_at: new Date().toISOString() })
-      .eq('id', reqItem.id);
-
-    if (decision === 'approved' && reqItem.target_doc_id) {
-      if (reqItem.action_type === 'delete') {
-        await supabase.from('documents').delete().eq('id', reqItem.target_doc_id);
-      } else if (reqItem.action_type === 'cancel') {
-        await supabase
-          .from('documents')
-          .update({ status: 'suspended', execution_status: 'suspended' })
-          .eq('id', reqItem.target_doc_id);
-      }
-      if (onDocsChanged) onDocsChanged();
+    if (error) {
+      setMsg({ type: 'error', text: error.message });
+      setSubmitting(false);
+      return;
     }
 
-    await supabase.from('security_audit_logs').insert([
-      {
-        actor_email: 'Super Admin',
-        action: `APPROVAL_${decision.toUpperCase()}`,
-        target_table: 'documents',
-        target_id: reqItem.target_letter_number || String(reqItem.target_doc_id),
-        details: `Action ${reqItem.action_type} was ${decision}`,
-        user_agent: navigator.userAgent,
-      },
-    ]);
-    fetchAll();
+    if (data?.user?.id) {
+      await supabase.from('profiles').upsert({
+        id: data.user.id,
+        email: email.trim(),
+        full_name: fullName.trim(),
+        last_name: lastName.trim(),
+        position_title: positionTitle.trim(),
+        phone: phone.trim(),
+        sector: selectedSector ? selectedSector[lang] || selectedSector.ps : '',
+        department,
+        role,
+      });
+    }
+
+    setMsg({ type: 'success', text: `✓ حساب جوړ شو! موقتي پاسورډ: ${tempPassword}` });
+    setFullName('');
+    setLastName('');
+    setPositionTitle('');
+    setPhone('');
+    setEmail('');
+    setSubmitting(false);
+    await fetchUsers();
+  };
+
+  const handleDeleteUser = async (u) => {
+    if (u.email === 'ehsanullahalkozai@gmail.com') return;
+    if (!window.confirm(`آیا (${u.full_name || u.email}) په بشپړ ډول حذف شي؟`)) return;
+    const { error } = await supabase.rpc('admin_delete_user', { target_user_id: u.id });
+    if (error) await supabase.from('profiles').delete().eq('id', u.id);
+    setUsers((prev) => prev.filter((item) => item.id !== u.id));
   };
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#C8A24A] bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#0F172A] p-4 text-white shadow-md">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#082C56] p-5 text-white shadow-md">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#C8A24A]/20 text-[#E5C158]">
-            <ShieldAlert size={24} />
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E5C158] text-[#082C56]">
+            <ShieldCheck size={24} />
           </div>
           <div>
-            <h2 className="text-base font-extrabold text-[#FAF6EE]">
-              {lang === 'ps'
-                ? 'د سوپر ادمین ځانګړی امنیتي او کنټرول پینل (احسان الله الکوزی)'
-                : lang === 'dr'
-                ? 'پنل ویژه امنیتی و کنترول سوپر ادمین (احسان الله الکوزی)'
-                : 'Super Admin Security & Control Panel (Ehsanullah Alokozai)'}
-            </h2>
-            <p className="text-xs text-slate-300">
-              {lang === 'ps'
-                ? 'Zero-Trust امنیت فعال دی: هیڅ ادمین یا کارکوونکی ستاسو له تایید پرته سند نشي حذفولی.'
-                : lang === 'dr'
-                ? 'امنیت Zero-Trust فعال است: هیچ ادمین یا کاربری بدون تایید شما نمی‌تواند سندی را حذف کند.'
-                : 'Zero-Trust Security Active: No admin or user can delete records without your approval.'}
-            </p>
+            <h2 className="text-base font-extrabold">د سوپر ادمین ځانګړی کنټرول پینل (احسان الله الکوزی)</h2>
+            <p className="text-xs text-sky-200">د کارکوونکو ثبت، حذف، ایمیل/موبایل مدیریت او د هر کارکوونکي حساب ته مستقیم لاسرسی.</p>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={fetchAll}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#C8A24A] bg-white/10 px-3.5 py-2 text-xs font-bold text-[#FAF6EE] hover:bg-white/20"
-        >
-          <RefreshCw size={14} />
-          <span>{lang === 'ps' ? 'تازه کول' : lang === 'dr' ? 'بروزرسانی' : 'Refresh'}</span>
+        <button type="button" onClick={fetchUsers} className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2 text-xs font-extrabold text-white">
+          <RefreshCw size={14} /><span>تازه کول</span>
         </button>
       </div>
-<UserManagement lang={lang} onUserCreated={fetchAll} />
 
-      <div className="rounded-2xl border border-[#C8A24A]/50 bg-white p-5 shadow-sm">
-        <h3 className="mb-3 text-sm font-extrabold text-[#0F172A]">
-          {lang === 'ps'
-            ? 'د ادمینانو غوښتنې چې ستاسو تایید ته انتظار باسي'
-            : lang === 'dr'
-            ? 'درخواست‌های ادمین‌ها که منتظر تایید شما هستند'
-            : 'Admin Requests Awaiting Super Admin Approval'}
-        </h3>
+      <div className="rounded-2xl border border-[#C8A24A]/40 bg-white p-5 shadow-xs">
+        <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3 font-extrabold text-[#0B3A70]">
+          <UserPlus size={18} /><span>د نوي کارکوونکي ثبتول</span>
+        </div>
 
-        {approvals.filter((a) => a.status === 'pending').length === 0 ? (
-          <p className="text-xs text-slate-500">
-            {lang === 'ps'
-              ? 'اوسمهال کومه معطله غوښتنه نشته.'
-              : lang === 'dr'
-              ? 'در حال حاضر هیچ درخواست منتظر تایید وجود ندارد.'
-              : 'No pending approval requests at the moment.'}
-          </p>
-        ) : (
-          <div className="space-y-2.5">
-            {approvals
-              .filter((a) => a.status === 'pending')
-              .map((req) => (
-                <div
-                  key={req.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50/70 p-3 text-xs"
-                >
-                  <div>
-                    <p className="font-bold text-[#0F172A]">
-                      {req.requested_by_name || req.requested_by_email} —{' '}
-                      <span className="text-red-700">{req.action_type?.toUpperCase()}</span> (
-                      {req.target_letter_number})
-                    </p>
-                    {req.reason && <p className="mt-1 text-slate-700">{req.reason}</p>}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleApprovalDecision(req, 'approved')}
-                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 font-bold text-white hover:bg-emerald-800"
-                    >
-                      <CheckCircle2 size={14} />
-                      <span>{lang === 'ps' ? 'تایید' : lang === 'dr' ? 'تایید' : 'Approve'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleApprovalDecision(req, 'rejected')}
-                      className="inline-flex items-center gap-1 rounded-lg bg-red-700 px-3 py-1.5 font-bold text-white hover:bg-red-800"
-                    >
-                      <XCircle size={14} />
-                      <span>{lang === 'ps' ? 'ردول' : lang === 'dr' ? 'رد' : 'Reject'}</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
+        {msg.text && (
+          <div className={`mb-4 rounded-xl p-3 text-xs font-extrabold ${msg.type === 'error' ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800'}`}>
+            {msg.text}
           </div>
         )}
-      </div>
-      <div className="rounded-2xl border border-[#C8A24A]/50 bg-white p-5 shadow-sm">
-        <h3 className="mb-3 text-sm font-extrabold text-[#0F172A]">
-          {lang === 'ps'
-            ? 'د کارکوونکو او ادمینانو د صلاحیتونو کنټرول'
-            : lang === 'dr'
-            ? 'کنترول صلاحیت‌های کاربران و ادمین‌ها'
-            : 'Users & Admins Access Control'}
-        </h3>
 
-        {loading ? (
-          <p className="text-xs text-slate-500">...</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-start text-xs">
-              <thead>
-                <tr className="border-b border-[#C8A24A]/30 bg-[#FAF6EE] font-bold text-[#0F172A]">
-                  <th className="px-3 py-3 text-start">{lang === 'ps' ? 'نوم' : lang === 'dr' ? 'نام' : 'Name'}</th>
-                  <th className="px-3 py-3 text-start">Email</th>
-                  <th className="px-3 py-3 text-start">{lang === 'ps' ? 'صلاحیت' : lang === 'dr' ? 'صلاحیت' : 'Role'}</th>
-                  <th className="px-3 py-3 text-start">{lang === 'ps' ? 'حالت' : lang === 'dr' ? 'وضعیت' : 'Status'}</th>
-                  <th className="px-3 py-3 text-start">{lang === 'ps' ? 'کنټرول' : lang === 'dr' ? 'کنترول' : 'Control'}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {profiles.map((prof) => (
-                  <tr key={prof.id} className="hover:bg-[#FAF8F2]">
-                    <td className="px-3 py-3 font-bold text-[#0F172A]">
-                      {prof.full_name || prof.full_name_en || '—'}
-                    </td>
-                    <td dir="ltr" className="px-3 py-3 text-start font-mono text-slate-600">
-                      {prof.email}
-                    </td>
-                    <td className="px-3 py-3">
-                      {prof.is_protected ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#0F172A] px-2.5 py-1 font-bold text-[#E5C158]">
-                          <Lock size={11} />
-                          Super Admin
-                        </span>
-                      ) : (
-                        <select
-                          value={prof.role || 'user'}
-                          onChange={(e) => handleRoleChange(prof, e.target.value)}
-                          className="rounded-lg border border-slate-300 bg-white px-2 py-1 font-bold text-[#0F172A]"
-                        >
-                          <option value="user">User (کارکوونکی)</option>
-                          <option value="admin">Admin (مدیر ریاست)</option>
-                        </select>
-                      )}
-                    </td>
-                    <td className="px-3 py-3">
-                      {prof.is_active !== false ? (
-                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-bold text-emerald-800">
-                          {lang === 'ps' ? 'فعال' : lang === 'dr' ? 'فعال' : 'Active'}
-                        </span>
-                      ) : (
-                        <span className="rounded-full bg-red-100 px-2.5 py-0.5 font-bold text-red-800">
-                          {lang === 'ps' ? 'بند شوی' : lang === 'dr' ? 'مسدود' : 'Blocked'}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-3 py-3">
-                      {prof.is_protected ? (
-                        <span className="text-[11px] font-semibold text-slate-400">Protected</span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleToggleActive(prof)}
-                          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-bold text-white ${
-                            prof.is_active !== false
-                              ? 'bg-red-700 hover:bg-red-800'
-                              : 'bg-emerald-700 hover:bg-emerald-800'
-                          }`}
-                        >
-                          {prof.is_active !== false ? (
-                            <>
-                              <UserX size={13} />
-                              <span>{lang === 'ps' ? 'بندول' : lang === 'dr' ? 'مسدود' : 'Block'}</span>
-                            </>
-                          ) : (
-                            <>
-                              <UserCheck size={13} />
-                              <span>{lang === 'ps' ? 'فعالول' : lang === 'dr' ? 'فعال‌سازی' : 'Activate'}</span>
-                            </>
-                          )}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <form onSubmit={handleCreateUser} className="space-y-4 text-xs">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">نوم *</label>
+              <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} className="input-box w-full" />
+            </div>
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">تخلص *</label>
+              <input type="text" required value={lastName} onChange={(e) => setLastName(e.target.value)} className="input-box w-full" />
+            </div>
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">د موبایل شمېره (نړیوال معیار)</label>
+              <InternationalPhoneInput value={phone} onChange={setPhone} />
+            </div>
           </div>
-        )}
-      </div>
 
-      <div className="rounded-2xl border border-[#C8A24A]/50 bg-white p-5 shadow-sm">
-        <h3 className="mb-3 inline-flex items-center gap-1.5 text-sm font-extrabold text-[#0F172A]">
-          <ShieldCheck size={16} className="text-emerald-700" />
-          <span>
-            {lang === 'ps'
-              ? 'د سایبري امنیت او فعالیتونو نه پاکېدونکی ریکارډ (Immutable Audit Log)'
-              : lang === 'dr'
-              ? 'ثبت غیرقابل حذف فعالیت‌ها و امنیت سایبری (Immutable Audit Log)'
-              : 'Immutable Cybersecurity & Activity Audit Log'}
-          </span>
-        </h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">دنده / بست</label>
+              <input type="text" value={positionTitle} onChange={(e) => setPositionTitle(e.target.value)} className="input-box w-full" />
+            </div>
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">معینیت / اړونده برخه</label>
+              <select value={sectorId} onChange={(e) => handleSectorChange(e.target.value)} className="input-box w-full font-semibold">
+                {MUDH_ORGANOGRAM.map((sec) => <option key={sec.id} value={sec.id}>{sec[lang] || sec.ps}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">ریاست / آمریت</label>
+              <select value={department} onChange={(e) => setDepartment(e.target.value)} className="input-box w-full font-bold">
+                {(selectedSector?.units || []).map((u, i) => <option key={i} value={u[lang] || u.ps}>{u[lang] || u.ps}</option>)}
+              </select>
+            </div>
+          </div>
 
-        {auditLogs.length === 0 ? (
-          <p className="text-xs text-slate-500">
-            {lang === 'ps'
-              ? 'د امنیتي څارنې سیسټم فعال دی؛ هر نوی فعالیت دلته ثبتېږي.'
-              : lang === 'dr'
-              ? 'سیستم نظارت امنیتی فعال است؛ هر فعالیت جدید اینجا ثبت می‌شود.'
-              : 'Security monitoring is active; every new action is logged here.'}
-          </p>
-        ) : (
-          <div className="space-y-2 text-xs">
-            {auditLogs.map((log) => (
-              <div
-                key={log.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAF8F2] p-2.5"
-              >
-                <div>
-                  <span className="font-bold text-[#0F172A]">{log.action}</span> —{' '}
-                  <span className="text-slate-700">{log.details}</span>
-                </div>
-                <span dir="ltr" className="font-mono text-[11px] text-slate-500">
-                  {new Date(log.created_at).toLocaleString()}
-                </span>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">Email *</label>
+              <div className="relative">
+                <input type="email" required dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@mudh.gov.af" className="input-box w-full pl-9 pr-3 text-left" />
+                <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               </div>
-            ))}
+            </div>
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">اختیاري موقتي پاسورډ *</label>
+              <div className="relative">
+                <input type="text" required dir="ltr" value={tempPassword} onChange={(e) => setTempPassword(e.target.value)} className="input-box w-full pl-9 pr-3 text-left font-mono font-bold" />
+                <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block font-bold text-slate-700">د صلاحیت کچه (Role)</label>
+              <select value={role} onChange={(e) => setRole(e.target.value)} className="input-box w-full font-bold">
+                <option value="officer">عادي کارمند (officer)</option>
+                <option value="director">رئیس / آمر (director)</option>
+                <option value="admin">ادمین (admin)</option>
+              </select>
+            </div>
           </div>
-        )}
+
+          <button type="submit" disabled={submitting} className="btn-navy w-full py-3 text-sm font-extrabold">
+            <UserPlus size={16} /><span>{submitting ? '...' : 'د کارکوونکي حساب جوړول'}</span>
+          </button>
+        </form>
+      </div>
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-sm font-extrabold text-slate-800">
+            {isPs
+              ? `د کارکوونکو او ادمینانو بشپړ لیست (${users.length})`
+              : `لیست کامل کارمندان و ادمین‌ها (${users.length})`}
+          </h3>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[900px] border-collapse text-start text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 bg-[#FAF6EE] font-extrabold text-[#0B3A70]">
+                <th className="px-3 py-3 text-start">{isPs ? 'نوم او دنده' : 'نام و وظیفه'}</th>
+                <th className="px-3 py-3 text-start">Email</th>
+                <th className="px-3 py-3 text-start">{isPs ? 'موبایل شمېره' : 'شماره موبایل'}</th>
+                <th className="px-3 py-3 text-start">{isPs ? 'ریاست / معینیت' : 'ریاست / معینیت'}</th>
+                <th className="px-3 py-3 text-start">{isPs ? 'صلاحیت' : 'صلاحیت'}</th>
+                <th className="px-3 py-3 text-start">{isPs ? 'د سوپر ادمین کنټرول' : 'کنترول سوپر ادمین'}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="p-6 text-center text-slate-400">...</td>
+                </tr>
+              ) : users.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="p-6 text-center text-slate-400">
+                    {isPs ? 'تر اوسه کارکوونکی ثبت شوی نه دی.' : 'هنوز کارمندی ثبت نشده است.'}
+                  </td>
+                </tr>
+              ) : (
+                users.map((u) => {
+                  const isOwner = u.email === 'ehsanullahalkozai@gmail.com';
+                  return (
+                    <tr key={u.id} className="hover:bg-slate-50">
+                      <td className="px-3 py-3">
+                        <div className="font-extrabold text-slate-900">
+                          {u.full_name} {u.last_name}
+                        </div>
+                        <div className="text-[11px] text-slate-500">{u.position_title || '—'}</div>
+                      </td>
+                      <td dir="ltr" className="px-3 py-3 text-left font-mono text-[11px] font-semibold text-sky-900">
+                        {u.email}
+                      </td>
+                      <td dir="ltr" className="px-3 py-3 text-left font-mono text-[11px] font-bold text-slate-700">
+                        {u.phone || '—'}
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="font-bold text-slate-800">{u.department || '—'}</div>
+                        <div className="text-[10px] text-slate-500">{u.sector || ''}</div>
+                      </td>
+                      <td className="px-3 py-3">
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-extrabold text-[#0B3A70]">
+                          {isOwner ? 'SUPER ADMIN' : u.role || 'officer'}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {onImpersonateUser && !isOwner && (
+                            <button
+                              type="button"
+                              onClick={() => onImpersonateUser(u)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#0B3A70] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#17569B]"
+                            >
+                              <Eye size={12} />
+                              <span>{isPs ? 'حساب ته ننوتل' : 'ورود به حساب'}</span>
+                            </button>
+                          )}
+                          {!isOwner && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteUser(u)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-700"
+                            >
+                              <Trash2 size={12} />
+                              <span>{isPs ? 'حذف' : 'حذف'}</span>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
