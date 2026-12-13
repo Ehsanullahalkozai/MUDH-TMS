@@ -13,6 +13,7 @@ import ieaLogo from '../../EMARAT LOGO.webp';
 
 const NAV_TABS = [
   { id: 'overview', ps: 'د معلوماتو صفحه', dr: 'صفحه معلومات', en: 'Overview' },
+  { id: 'tracking_center', ps: 'د تعقیب او وخت مدیریت مرکز', dr: 'مرکز تعقیب و مدیریت زمان', en: 'Tracking & Time Center' },
   { id: 'incoming', ps: 'وارده مکتوبونه', dr: 'مکاتیب وارده', en: 'Incoming' },
   { id: 'outgoing', ps: 'صادره مکتوبونه', dr: 'مکاتیب صادره', en: 'Outgoing' },
   { id: 'proposals', ps: 'وړاندیزونه', dr: 'پیشنهادها', en: 'Proposals' },

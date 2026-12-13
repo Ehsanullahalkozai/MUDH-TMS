@@ -85,6 +85,7 @@ export default function MudhDocumentsTable({
             <option value="in_progress">{lang === 'ps' ? 'تر کار لاندې' : 'تحت کار'}</option>
             <option value="due_soon">{lang === 'ps' ? 'مهلت ته نږدې' : 'نزدیک به مهلت'}</option>
             <option value="overdue">{lang === 'ps' ? 'ځنډېدلي' : 'تأخیر شده'}</option>
+            <option value="revision_paused">{lang === 'ps' ? 'اصلاحات / ساعت درول' : 'اصلاحات / توقف ساعت'}</option>
             <option value="completed_ontime">{lang === 'ps' ? 'بشپړ شوي' : 'تکمیل شده'}</option>
             <option value="suspended">{lang === 'ps' ? 'معلق' : 'معلق'}</option>
           </select>
@@ -221,8 +222,11 @@ export default function MudhDocumentsTable({
                           </button>
                           <select value={doc.execution_status || doc.status || 'in_progress'} onChange={(e) => onStatusChange(doc.id, e.target.value)} className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold">
                             <option value="in_progress">تحت کار</option>
+                            <option value="revision_paused">اصلاحات / ساعت درول</option>
                             <option value="completed_ontime">تکمیل به‌موقع</option>
                             <option value="completed_delayed">تکمیل با تأخیر</option>
+                            <option value="verified_approved">تایید شوی (Tracking)</option>
+                            <option value="flagged_for_minister">وزیر صاحب ته راجع</option>
                             <option value="suspended">معلق</option>
                           </select>
                           <button type="button" onClick={() => onDeleteDoc(doc)} className="rounded-lg bg-red-50 p-1.5 text-red-600">

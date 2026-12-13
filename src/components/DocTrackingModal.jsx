@@ -11,11 +11,26 @@ const WORKFLOW_STAGES = [
   { id: 'draft', ps: 'مسوده', dr: 'پیش‌نویس', en: 'Draft' },
   { id: 'received', ps: 'ترلاسه شوی', dr: 'دریافت شد', en: 'Received' },
   { id: 'referred', ps: 'راجع شوی', dr: 'راجع شده', en: 'Referred' },
+  { id: 'revision_paused', ps: 'اصلاحات (ساعت درول)', dr: 'اصلاحات (توقف ساعت)', en: 'Revisions (Paused)' },
   { id: 'archived', ps: 'حفظیه', dr: 'حفظیه', en: 'Archived' },
   { id: 'answered', ps: 'ځواب شوی', dr: 'جواب شده', en: 'Answered' },
   { id: 'forwarded', ps: 'فارورډ شوی', dr: 'فارورد شده', en: 'Forwarded' },
   { id: 'finalized', ps: 'نهایی شوی', dr: 'نهایی شده', en: 'Finalized' },
 ];
+
+const ROUTING_EVENT_LABELS = {
+  CLOCK_PAUSE: { ps: 'اصلاحاتو ته استول (ساعت درول)', dr: 'ارسال به اصلاحات (توقف ساعت)', en: 'Sent for Revisions (Clock Paused)' },
+  CLOCK_RESUME: { ps: 'ساعت بیا فعال شو', dr: 'ساعت دوباره فعال شد', en: 'Clock Resumed' },
+  TRACKING_APPROVED: { ps: 'د تعقیب ټیم تایید', dr: 'تأیید تیم تعقیب', en: 'Tracking Team Approved' },
+  MINISTER_FLAGGED: { ps: 'وزیر صاحب ته د ځنډ نښه', dr: 'نشان تأخیر برای مقام وزارت', en: 'Flagged for Minister' },
+  MINISTER_RESOLVED: { ps: 'د وزیر صاحب تصمیم ثبت شو', dr: 'تصمیم مقام وزارت ثبت شد', en: 'Minister Decision Recorded' },
+};
+
+function formatRoutingTypeLabel(rawType, lang) {
+  const mapped = ROUTING_EVENT_LABELS[(rawType || '').trim()];
+  if (mapped) return mapped[lang] || mapped.ps;
+  return rawType || (lang === 'en' ? 'Action' : 'اجراآت');
+}
 
 export default function DocTrackingModal({ doc, onClose, onUpdated, user, profile, lang = 'ps' }) {
   const isRtl = lang === 'ps' || lang === 'dr';
@@ -23,6 +38,7 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [activeStage, setActiveStage] = useState(doc?.completion_date ? 'finalized' : 'received');
+  const [customStageInput, setCustomStageInput] = useState('');
   const [previewScan, setPreviewScan] = useState(null);
   const [showAddRow, setShowAddRow] = useState(true);
 
@@ -56,7 +72,9 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
       setFromEntity(doc.sender_receiver || '');
       setDelayReason(doc.delay_reason || '');
       setIsAchieved(Boolean(doc.completion_date));
-      setActiveStage(doc.completion_date ? 'finalized' : 'received');
+      const isDocPaused = (doc.execution_status || doc.status || '').toLowerCase() === 'revision_paused';
+      setActiveStage(doc.completion_date ? 'finalized' : isDocPaused ? 'revision_paused' : 'received');
+      setCustomStageInput('');
       fetchHistory();
     }
   }, [doc]);
@@ -71,13 +89,57 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
   const handleStageClick = async (st) => {
     setActiveStage(st.id);
     const isFinal = st.id === 'finalized' || st.id === 'answered';
-    const nextStatus = st.id === 'archived' ? 'suspended' : isFinal ? 'completed_ontime' : 'in_progress';
+    const isPauseStage = st.id === 'revision_paused';
+    const nextStatus = st.id === 'archived'
+      ? 'suspended'
+      : isPauseStage
+      ? 'revision_paused'
+      : isFinal
+      ? 'completed_ontime'
+      : 'in_progress';
+
+    const signer = lang === 'en' ? profile?.full_name_en || 'Ehsanullah Alokozai' : profile?.full_name || 'احسان الله الکوزی';
+    if (isPauseStage && !timeInfo.isPaused) {
+      await supabase.from('document_routing').insert([{
+        document_id: doc.id,
+        step_order: history.length + 1,
+        from_entity: doc.sender_receiver || '—',
+        to_entity: doc.sender_receiver || '—',
+        routing_type: 'CLOCK_PAUSE',
+        instruction_note: lang === 'ps' ? 'اصلاحاتو ته استول شوی — ساعت ودرول شو' : 'ارسال به اصلاحات — ساعت متوقف شد',
+        digital_signature: signer,
+        created_by: user?.id || null,
+      }]);
+    } else if (!isPauseStage && timeInfo.isPaused) {
+      await supabase.from('document_routing').insert([{
+        document_id: doc.id,
+        step_order: history.length + 1,
+        from_entity: doc.sender_receiver || '—',
+        to_entity: doc.sender_receiver || '—',
+        routing_type: 'CLOCK_RESUME',
+        instruction_note: lang === 'ps' ? 'ساعت بیا فعال شو' : 'ساعت دوباره فعال شد',
+        digital_signature: signer,
+        created_by: user?.id || null,
+      }]);
+    }
+
     await supabase.from('documents').update({
       current_stage: st[lang] || st.ps,
       status: nextStatus,
       execution_status: nextStatus,
       ...(isFinal && !doc.completion_date ? { completion_date: new Date().toISOString().split('T')[0] } : {}),
     }).eq('id', doc.id);
+    await fetchHistory();
+    if (onUpdated) onUpdated();
+  };
+
+  const handleSaveCustomStage = async () => {
+    const clean = customStageInput.trim();
+    if (!clean) return;
+    await supabase.from('documents').update({
+      current_stage: clean,
+    }).eq('id', doc.id);
+    setCustomStageInput('');
     if (onUpdated) onUpdated();
   };
   const handleForward = async (e) => {
@@ -101,13 +163,14 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
       updatedScans.push({ step: nextStep, label: `${toEntity} (${routingType})`, url: uploadedScanUrl, uploaded_at: new Date().toISOString() });
     }
 
+    const cleanStage = routingType.trim();
     const signer = lang === 'en' ? profile?.full_name_en || 'Ehsanullah Alokozai' : profile?.full_name || 'احسان الله الکوزی';
     await supabase.from('document_routing').insert([{
       document_id: doc.id,
       step_order: history.length + 1,
       from_entity: fromEntity.trim() || '—',
       to_entity: toEntity,
-      routing_type: routingType.trim() || 'اجراآت',
+      routing_type: cleanStage || (lang === 'en' ? 'Action' : 'اجراآت'),
       instruction_note: instructionNote.trim() || null,
       delay_reason: delayReason.trim() || null,
       scan_url: uploadedScanUrl,
@@ -118,7 +181,11 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
     const nextStatus = isAchieved ? (timeInfo.isDelayed ? 'completed_delayed' : 'completed_ontime') : 'in_progress';
     await supabase.from('documents').update({
       sender_receiver: toEntity,
-      current_stage: isAchieved ? (lang === 'ps' ? 'نهایی شوی / تحقق' : 'نهایی شده') : `${toEntity} — ${routingType}`,
+      current_stage: isAchieved
+        ? (lang === 'ps' ? 'نهایی شوی / تحقق' : lang === 'dr' ? 'نهایی شده' : 'Finalized')
+        : cleanStage
+        ? `${toEntity} — ${cleanStage}`
+        : toEntity,
       completion_date: isAchieved ? completionDate : null,
       delay_reason: delayReason.trim() || null,
       stage_scans: updatedScans,
@@ -157,6 +224,45 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
               {st[lang] || st.ps}
             </button>
           ))}
+          <div className="flex items-center gap-1 ms-2">
+            <input
+              type="text"
+              value={customStageInput}
+              onChange={(e) => setCustomStageInput(e.target.value)}
+              placeholder={lang === 'ps' ? 'د مرحلې آزاد نوم...' : lang === 'dr' ? 'نام آزاد مرحله...' : 'Custom stage...'}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 outline-none focus:border-[#0B3A70]"
+            />
+            <button
+              type="button"
+              onClick={handleSaveCustomStage}
+              className="rounded-lg bg-[#C8A24A] px-2.5 py-1 text-xs font-extrabold text-[#0F172A] hover:brightness-105"
+            >
+              {lang === 'ps' ? 'ثبت' : lang === 'dr' ? 'ثبت' : 'Set'}
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 border-b border-slate-200 bg-white px-4 py-2.5 text-[11px] sm:grid-cols-4">
+          <div className="rounded-lg bg-slate-50 px-3 py-1.5">
+            <span className="block font-bold text-slate-500">{lang === 'ps' ? 'تېر شوی فعال وخت' : lang === 'dr' ? 'زمان فعال گذشته' : 'Active Elapsed'}</span>
+            <span className="font-extrabold text-[#0B3A70]">{timeInfo.elapsedFullYMD}</span>
+          </div>
+          <div className="rounded-lg bg-slate-50 px-3 py-1.5">
+            <span className="block font-bold text-slate-500">{lang === 'ps' ? 'ټاکل شوی مهلت' : lang === 'dr' ? 'مهلت تعیین‌شده' : 'Planned SLA'}</span>
+            <span className="font-extrabold text-slate-800">{timeInfo.plannedFullYMD}</span>
+          </div>
+          <div className="rounded-lg bg-indigo-50 px-3 py-1.5">
+            <span className="block font-bold text-indigo-600">{lang === 'ps' ? 'درول شوی وخت (Clock Pause)' : lang === 'dr' ? 'زمان متوقف‌شده' : 'Paused Time'}</span>
+            <span className="font-extrabold text-indigo-900">{timeInfo.pausedFullYMD}</span>
+          </div>
+          <div className={`rounded-lg px-3 py-1.5 ${timeInfo.delayDays > 0 ? 'bg-red-50' : 'bg-emerald-50'}`}>
+            <span className={`block font-bold ${timeInfo.delayDays > 0 ? 'text-red-600' : 'text-emerald-700'}`}>
+              {timeInfo.delayDays > 0 ? (lang === 'ps' ? 'ځنډ' : lang === 'dr' ? 'تأخیر' : 'Delay') : (lang === 'ps' ? 'پاتې وخت' : lang === 'dr' ? 'زمان باقی‌مانده' : 'Remaining')}
+            </span>
+            <span className={`font-extrabold ${timeInfo.delayDays > 0 ? 'text-red-800' : 'text-emerald-900'}`}>
+              {timeInfo.delayDays > 0 ? timeInfo.delayFullYMD : timeInfo.remainingFullYMD}
+            </span>
+          </div>
         </div>
 
         <div className="space-y-4 p-3 sm:p-5">
@@ -280,7 +386,7 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
                         <td dir="ltr" className="whitespace-nowrap px-2.5 py-2 text-start font-mono text-[11px]">{new Date(step.created_at).toLocaleDateString()}</td>
                         <td className="px-2.5 py-2 font-semibold">{step.digital_signature}</td>
                         <td className="px-2.5 py-2 font-bold text-[#0B3A70]">{step.to_entity}</td>
-                        <td className="px-2.5 py-2">{step.routing_type}</td>
+                        <td className="px-2.5 py-2 font-semibold">{formatRoutingTypeLabel(step.routing_type, lang)}</td>
                         <td className="px-2.5 py-2 text-slate-600">{step.instruction_note || '—'}</td>
                         <td className="px-2.5 py-2">{step.scan_url ? <a href={step.scan_url} target="_blank" rel="noreferrer" className="font-bold text-emerald-700 underline">سکن {step.step_order}</a> : '—'}</td>
                       </tr>
@@ -306,8 +412,26 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block font-bold text-slate-600">عنوان مرحله (اختیاري ولیکئ)</label>
-                    <input type="text" required value={routingType} onChange={(e) => setRoutingType(e.target.value)} placeholder="د مرحلې نوم ولیکئ..." className="input-box w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold" />
+                    <label className="mb-1 block font-bold text-slate-600">
+                      {lang === 'ps'
+                        ? 'د مرحلې نوم (په ازاده توګه ولیکئ)'
+                        : lang === 'dr'
+                        ? 'نام مرحله (به صورت آزاد بنویسید)'
+                        : 'Stage Name (Free Text)'}
+                    </label>
+                    <input
+                      type="text"
+                      value={routingType}
+                      onChange={(e) => setRoutingType(e.target.value)}
+                      placeholder={
+                        lang === 'ps'
+                          ? 'د مرحلې نوم په ازاده توګه ولیکئ...'
+                          : lang === 'dr'
+                          ? 'نام مرحله را آزادانه بنویسید...'
+                          : 'Enter any stage name freely...'
+                      }
+                      className="input-box w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold"
+                    />
                   </div>
                 </div>
 
@@ -344,7 +468,7 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
               {history.map((h) => (
                 <div key={h.id} className="text-slate-700">
                   <div className="font-bold text-slate-900">{h.digital_signature}</div>
-                  <div>{h.from_entity} ➔ <span className="font-bold text-[#0B3A70]">{h.to_entity}</span> ({h.routing_type})</div>
+                  <div>{h.from_entity} ➔ <span className="font-bold text-[#0B3A70]">{h.to_entity}</span> ({formatRoutingTypeLabel(h.routing_type, lang)})</div>
                   <div dir="ltr" className="text-start font-mono text-[10px] text-slate-400">{new Date(h.created_at).toLocaleString()}</div>
                 </div>
               ))}

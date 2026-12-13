@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   History,
   Scale,
+  PauseCircle,
 } from 'lucide-react';
 import { supabase } from './supabaseClient.js';
 import DashHeader from './components/DashHeader.jsx';
@@ -15,6 +16,7 @@ import DocTrackingModal from './components/DocTrackingModal.jsx';
 import SuperAdminPanel from './components/SuperAdminPanel.jsx';
 import MudhOverview from './components/MudhOverview.jsx';
 import MudhDocumentsTable from './components/MudhDocumentsTable.jsx';
+import TrackingTimeCenter from './components/TrackingTimeCenter.jsx';
 import { analyzeDocumentTime } from './utils/timeEngine.js';
 
 const SUPER_ADMIN_EMAILS = ['alkozai.ahsan@gmail.com', 'alkozai.ehsan@gmail.com'];
@@ -33,6 +35,7 @@ const UI_LABELS = {
     completedOnTime: 'پر وخت بشپړ شوي',
     completedDelayed: 'له ځنډ سره بشپړ شوي',
     suspended: 'ځنډول شوي / حقوقي',
+    paused: 'اصلاحات / ساعت درول',
   },
   dr: {
     title: 'سیستم معیاری پیگیری احکام و مکاتیب',
@@ -47,6 +50,7 @@ const UI_LABELS = {
     completedOnTime: 'تکمیل به‌موقع',
     completedDelayed: 'تکمیل با تأخیر',
     suspended: 'معلق / حقوقی',
+    paused: 'اصلاحات / توقف ساعت',
   },
   en: {
     title: 'Standard Directives & Letters Tracking System',
@@ -61,6 +65,7 @@ const UI_LABELS = {
     completedOnTime: 'Completed On-Time',
     completedDelayed: 'Completed Delayed',
     suspended: 'Suspended / Legal',
+    paused: 'Revisions (Clock Paused)',
   },
 };
 
@@ -118,8 +123,15 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
   }, []);
 
   const classifyStatus = (doc) => {
-    const raw = (doc.execution_status || doc.status || '').toLowerCase();
+    const exec = (doc.execution_status || '').toLowerCase();
+    const base = (doc.status || '').toLowerCase();
+    const raw = exec || base;
+    if (raw === 'revision_paused' || base === 'revision_paused') return 'revision_paused';
+    if (raw === 'flagged_for_minister') return 'overdue';
     if (raw === 'suspended' || raw === 'legal_review') return 'suspended';
+    if (raw === 'verified_approved') {
+      return base === 'completed_delayed' ? 'completed_delayed' : 'completed_ontime';
+    }
     if (raw === 'completed_delayed') return 'completed_delayed';
     if (raw === 'completed_ontime' || raw === 'completed' || raw === 'done') return 'completed_ontime';
     const tInfo = analyzeDocumentTime(doc, routingMap[doc.id] || []);
@@ -213,6 +225,7 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
       completed_ontime: { text: labels.completedOnTime, cls: 'bg-emerald-100 text-emerald-800', Icon: CheckCircle2 },
       completed_delayed: { text: labels.completedDelayed, cls: 'bg-teal-100 text-teal-800', Icon: History },
       suspended: { text: labels.suspended, cls: 'bg-purple-100 text-purple-800', Icon: Scale },
+      revision_paused: { text: labels.paused, cls: 'bg-indigo-100 text-indigo-800', Icon: PauseCircle },
     };
     const { text, cls, Icon } = map[cat] || map.in_progress;
     return (
@@ -259,6 +272,18 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
               setActiveTab('reports');
             }}
           />
+        ) : activeTab === 'tracking_center' ? (
+          <TrackingTimeCenter
+            documents={documents}
+            routingMap={routingMap}
+            loading={loadingDocs}
+            lang={lang}
+            user={user}
+            profile={profile}
+            isSuperAdmin={isSuperAdmin}
+            onRefresh={fetchDocuments}
+            onTrackDoc={setTrackingDoc}
+          />
         ) : (
           <>
             <DashStats stats={stats} statusFilter={statusFilter} setStatusFilter={setStatusFilter} labels={labels} />
@@ -283,7 +308,7 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
 
       <DocModal isOpen={showModal} onClose={() => setShowModal(false)} onSaved={fetchDocuments} user={user} lang={lang} />
       {trackingDoc && (
-        <DocTrackingModal doc={trackingDoc} onClose={() => setTrackingDoc(null)} onUpdated={fetchDocuments} user={user} lang={lang} />
+        <DocTrackingModal doc={trackingDoc} onClose={() => setTrackingDoc(null)} onUpdated={fetchDocuments} user={user} profile={profile} lang={lang} />
       )}
     </div>
   );
