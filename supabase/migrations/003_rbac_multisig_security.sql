@@ -29,11 +29,42 @@ UPDATE public.profiles
 SET phone_number = phone
 WHERE phone_number IS NULL AND phone IS NOT NULL;
 
--- Expand role constraint to support all system roles cleanly
+-- Safely extend enum type (e.g. user_role) if profiles.role is a PostgreSQL ENUM,
+-- or apply CHECK constraint if profiles.role is TEXT.
 ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS profiles_role_check;
-ALTER TABLE public.profiles
-  ADD CONSTRAINT profiles_role_check
-  CHECK (role IN ('user', 'officer', 'director', 'tracking_team', 'manager', 'admin', 'super_admin'));
+
+DO $$
+DECLARE
+  v_enum_schema TEXT;
+  v_enum_name TEXT;
+  v_val TEXT;
+  v_roles TEXT[] := ARRAY['user', 'officer', 'director', 'tracking_team', 'manager', 'admin', 'super_admin'];
+BEGIN
+  SELECT n.nspname, t.typname
+  INTO v_enum_schema, v_enum_name
+  FROM pg_attribute a
+  JOIN pg_class c ON c.oid = a.attrelid
+  JOIN pg_namespace cn ON cn.oid = c.relnamespace
+  JOIN pg_type t ON t.oid = a.atttypid
+  JOIN pg_namespace n ON n.oid = t.typnamespace
+  WHERE cn.nspname = 'public'
+    AND c.relname = 'profiles'
+    AND a.attname = 'role'
+    AND t.typtype = 'e';
+
+  IF v_enum_name IS NOT NULL THEN
+    FOREACH v_val IN ARRAY v_roles LOOP
+      EXECUTE format(
+        'ALTER TYPE %I.%I ADD VALUE IF NOT EXISTS %L',
+        v_enum_schema,
+        v_enum_name,
+        v_val
+      );
+    END LOOP;
+  ELSE
+    EXECUTE 'ALTER TABLE public.profiles ADD CONSTRAINT profiles_role_check CHECK (role::text IN (''user'', ''officer'', ''director'', ''tracking_team'', ''manager'', ''admin'', ''super_admin'', ''employee'', ''staff'', ''viewer''))';
+  END IF;
+END $$;
 
 -- 2. Security audit logs table
 CREATE TABLE IF NOT EXISTS public.security_audit_logs (
@@ -56,7 +87,7 @@ CREATE POLICY "Admins and super admins can read audit logs"
   USING (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role IN ('admin', 'super_admin')
+      WHERE id = auth.uid() AND role::text IN ('admin', 'super_admin')
     )
   );
 
@@ -92,13 +123,13 @@ CREATE POLICY "Only super_admin can update security settings"
   USING (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role = 'super_admin'
+      WHERE id = auth.uid() AND role::text = 'super_admin'
     )
   )
   WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role = 'super_admin'
+      WHERE id = auth.uid() AND role::text = 'super_admin'
     )
   );
 
@@ -109,13 +140,13 @@ CREATE POLICY "Super admin can manage all profiles"
   USING (
     EXISTS (
       SELECT 1 FROM public.profiles p
-      WHERE p.id = auth.uid() AND p.role = 'super_admin'
+      WHERE p.id = auth.uid() AND p.role::text = 'super_admin'
     )
   )
   WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.profiles p
-      WHERE p.id = auth.uid() AND p.role = 'super_admin'
+      WHERE p.id = auth.uid() AND p.role::text = 'super_admin'
     )
   );
 
@@ -127,7 +158,7 @@ CREATE POLICY "Admins can view all profiles"
     auth.uid() = id OR
     EXISTS (
       SELECT 1 FROM public.profiles p
-      WHERE p.id = auth.uid() AND p.role IN ('admin', 'super_admin')
+      WHERE p.id = auth.uid() AND p.role::text IN ('admin', 'super_admin')
     )
   );
 
@@ -161,7 +192,7 @@ CREATE POLICY "Admins and super_admin can view multi_admin_approvals"
   USING (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role IN ('admin', 'super_admin') AND COALESCE(is_active, true) = true
+      WHERE id = auth.uid() AND role::text IN ('admin', 'super_admin') AND COALESCE(is_active, true) = true
     )
   );
 
@@ -174,9 +205,9 @@ CREATE POLICY "Admins and super_admin can create multi_admin_approvals"
       WHERE id = auth.uid()
         AND COALESCE(is_active, true) = true
         AND (
-          role = 'super_admin'
+          role::text = 'super_admin'
           OR (
-            role = 'admin'
+            role::text = 'admin'
             AND COALESCE((SELECT admins_actions_enabled FROM public.system_security_settings WHERE id = 1), true) = true
           )
         )
@@ -189,7 +220,7 @@ CREATE POLICY "Super admin can update multi_admin_approvals"
   USING (
     EXISTS (
       SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role = 'super_admin'
+      WHERE id = auth.uid() AND role::text = 'super_admin'
     )
   );
 
@@ -223,7 +254,7 @@ BEGIN
     RAISE EXCEPTION 'Authentication required';
   END IF;
 
-  SELECT id, email, full_name, role, COALESCE(is_active, true) AS is_active
+  SELECT id, email, full_name, role::text AS role, COALESCE(is_active, true) AS is_active
   INTO v_caller_profile
   FROM public.profiles
   WHERE id = v_caller_id;
@@ -263,7 +294,7 @@ BEGIN
   SELECT COALESCE(ARRAY_AGG(id ORDER BY created_at), '{}'::uuid[])
   INTO v_active_admin_ids
   FROM public.profiles
-  WHERE role = 'admin' AND COALESCE(is_active, true) = true;
+  WHERE role::text = 'admin' AND COALESCE(is_active, true) = true;
 
   -- Append caller approval if not already recorded
   v_new_approved := COALESCE(v_req.approved_by_ids, '{}'::uuid[]);
@@ -422,7 +453,7 @@ BEGIN
     RAISE EXCEPTION 'Authentication required';
   END IF;
 
-  SELECT id, email, full_name, role, COALESCE(is_active, true) AS is_active
+  SELECT id, email, full_name, role::text AS role, COALESCE(is_active, true) AS is_active
   INTO v_caller_profile
   FROM public.profiles
   WHERE id = v_caller_id;
@@ -460,7 +491,7 @@ DECLARE
   v_caller_role TEXT;
   v_target_role TEXT;
 BEGIN
-  SELECT role INTO v_caller_role FROM public.profiles WHERE id = auth.uid();
+  SELECT role::text INTO v_caller_role FROM public.profiles WHERE id = auth.uid();
   IF v_caller_role <> 'super_admin' THEN
     RAISE EXCEPTION 'Only super_admin can delete users';
   END IF;
@@ -469,7 +500,7 @@ BEGIN
     RAISE EXCEPTION 'Cannot delete your own super_admin account';
   END IF;
 
-  SELECT role INTO v_target_role FROM public.profiles WHERE id = target_user_id;
+  SELECT role::text INTO v_target_role FROM public.profiles WHERE id = target_user_id;
   IF v_target_role = 'super_admin' THEN
     RAISE EXCEPTION 'Protected super_admin account cannot be deleted';
   END IF;

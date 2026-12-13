@@ -43,7 +43,7 @@ BEGIN
     RAISE EXCEPTION 'Authentication required';
   END IF;
 
-  SELECT id, email, role INTO v_caller_profile
+  SELECT id, email, role::text AS role INTO v_caller_profile
   FROM public.profiles
   WHERE id = v_caller_id;
 
