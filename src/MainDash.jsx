@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -7,6 +7,9 @@ import {
   History,
   Scale,
   PauseCircle,
+  KeyRound,
+  Lock,
+  X,
 } from 'lucide-react';
 import { supabase } from './supabaseClient.js';
 import DashHeader from './components/DashHeader.jsx';
@@ -14,12 +17,15 @@ import DashStats from './components/DashStats.jsx';
 import DocModal from './components/DocModal.jsx';
 import DocTrackingModal from './components/DocTrackingModal.jsx';
 import SuperAdminPanel from './components/SuperAdminPanel.jsx';
+import AdminsPanel from './components/AdminsPanel.jsx';
 import MudhOverview from './components/MudhOverview.jsx';
 import MudhDocumentsTable from './components/MudhDocumentsTable.jsx';
 import TrackingTimeCenter from './components/TrackingTimeCenter.jsx';
+import ProceduresSection from './components/ProceduresSection.jsx';
+import AppLockScreen from './components/AppLockScreen.jsx';
+import ProfileLockSettingsModal from './components/ProfileLockSettingsModal.jsx';
 import { analyzeDocumentTime } from './utils/timeEngine.js';
-
-const SUPER_ADMIN_EMAILS = ['alkozai.ahsan@gmail.com', 'alkozai.ehsan@gmail.com'];
+import { resolveEffectiveLockConfig } from './utils/appLockCrypto.js';
 
 const UI_LABELS = {
   ps: {
@@ -76,19 +82,29 @@ const TAB_TITLES = {
   inquiries: { ps: 'استعلامونه', dr: 'استعلام‌ها', en: 'Inquiries' },
   decrees: { ps: 'احکام او فرامین', dr: 'احکام و فرامین', en: 'Directives & Decrees' },
   reports: { ps: 'ټول اسناد او راپورونه', dr: 'همه اسناد و گزارشات', en: 'All Reports' },
+  procedures: { ps: 'طرزالعمل', dr: 'طرزالعمل', en: 'Procedures' },
 };
-export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLang }) {
+
+export default function Dashboard({ user, profile, onProfileUpdated, onLogout, lang = 'ps', setLang }) {
   const labels = UI_LABELS[lang] || UI_LABELS.ps;
   const isRtl = lang === 'ps' || lang === 'dr';
-  const userEmail = (user?.email || '').toLowerCase();
-  const isSuperAdmin = SUPER_ADMIN_EMAILS.includes(userEmail) || profile?.role === 'super_admin';
+
+  // Strict DB-role derivation (never rely on hardcoded emails for UI access)
+  const dbRole = (profile?.role || '').toLowerCase();
+  const isSuperAdmin = dbRole === 'super_admin';
+  const isAdmin = dbRole === 'admin';
+  const isAdminOrSuper = isSuperAdmin || isAdmin;
+
   const displayUserName =
     lang === 'en'
-      ? profile?.full_name_en || 'Ehsanullah Alokozai'
-      : profile?.full_name || 'احسان الله الکوزی';
+      ? profile?.full_name_en || profile?.full_name || user?.email || 'User'
+      : profile?.full_name || user?.email || 'کارکوونکی';
 
   const [activeTab, setActiveTab] = useState('overview');
   const [isSuperAdminView, setIsSuperAdminView] = useState(false);
+  const [isAdminsPanelView, setIsAdminsPanelView] = useState(false);
+  const [adminsActionsEnabled, setAdminsActionsEnabled] = useState(true);
+
   const [documents, setDocuments] = useState([]);
   const [routingMap, setRoutingMap] = useState({});
   const [loadingDocs, setLoadingDocs] = useState(true);
@@ -97,9 +113,49 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
   const [showModal, setShowModal] = useState(false);
   const [trackingDoc, setTrackingDoc] = useState(null);
 
+  // App Lock states
+  const [showLockSettings, setShowLockSettings] = useState(false);
+  const [isScreenLocked, setIsScreenLocked] = useState(false);
+  const [lockConfigVersion, setLockConfigVersion] = useState(0);
+  const initialLockCheckedRef = useRef(false);
+
+  // In-app modals for delete / multi-sig approval request / notice
+  const [vaultConfirmModal, setVaultConfirmModal] = useState(null); // { actionType, doc, payload, title }
+  const [vaultReason, setVaultReason] = useState('');
+  const [vaultSubmitting, setVaultSubmitting] = useState(false);
+  const [toastMsg, setToastMsg] = useState({ type: '', text: '' });
+
+  const lockConfig = useMemo(
+    () => resolveEffectiveLockConfig(profile, user?.id),
+    [profile, user?.id, lockConfigVersion]
+  );
+
+  useEffect(() => {
+    if (!lockConfig.app_lock_enabled) {
+      setIsScreenLocked(false);
+      if (profile) initialLockCheckedRef.current = true;
+      return;
+    }
+    if (!initialLockCheckedRef.current && profile) {
+      initialLockCheckedRef.current = true;
+      setIsScreenLocked(true);
+    }
+  }, [profile, lockConfig.app_lock_enabled]);
+
   useEffect(() => {
     if (profile && profile.is_active === false && !isSuperAdmin) onLogout();
   }, [profile, isSuperAdmin, onLogout]);
+
+  const fetchSecuritySettings = async () => {
+    const { data } = await supabase
+      .from('system_security_settings')
+      .select('admins_actions_enabled')
+      .eq('id', 1)
+      .maybeSingle();
+    if (data && typeof data.admins_actions_enabled === 'boolean') {
+      setAdminsActionsEnabled(data.admins_actions_enabled);
+    }
+  };
 
   const fetchDocuments = async () => {
     setLoadingDocs(true);
@@ -120,6 +176,7 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
 
   useEffect(() => {
     fetchDocuments();
+    fetchSecuritySettings();
   }, []);
 
   const classifyStatus = (doc) => {
@@ -167,6 +224,7 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
     if (activeTab === 'decrees') return dt.includes('حکم') || dt.includes('مصوبه') || !dt;
     return true;
   };
+
   const filteredDocs = useMemo(() => {
     return documents.filter((doc) => {
       if (!matchesActiveTab(doc)) return false;
@@ -182,39 +240,172 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
   }, [documents, routingMap, searchTerm, statusFilter, activeTab]);
 
   const handleStatusChange = async (docId, newStatus) => {
-    const isComplete = newStatus === 'completed_ontime' || newStatus === 'completed_delayed';
-    const { error } = await supabase
-      .from('documents')
-      .update({
-        status: newStatus,
+    const doc = documents.find((d) => d.id === docId);
+    const isComplete = newStatus === 'completed_ontime' || newStatus === 'completed_delayed' || newStatus === 'verified_approved';
+
+    // Super Admin executes immediately without multi-sig delay
+    if (isSuperAdmin) {
+      const { error } = await supabase
+        .from('documents')
+        .update({
+          status: newStatus === 'verified_approved' ? 'completed_ontime' : newStatus,
+          execution_status: newStatus,
+          ...(isComplete ? { completion_date: new Date().toISOString().split('T')[0] } : {}),
+        })
+        .eq('id', docId);
+      if (!error) fetchDocuments();
+      return;
+    }
+
+    // Regular users cannot perform sensitive status overrides
+    if (!isAdmin) {
+      setToastMsg({
+        type: 'error',
+        text:
+          lang === 'ps'
+            ? 'د حالت بدلون یوازې د اډمینانو ګاو صندوق یا سوپر ادمین له لارې ترسره کیږي.'
+            : 'تغییر وضعیت حساس تنها از طریق تایید ادمین‌ها مجاز است.',
+      });
+      return;
+    }
+
+    // Admin user: check Master Security Switch
+    if (!adminsActionsEnabled) {
+      setToastMsg({
+        type: 'error',
+        text:
+          lang === 'ps'
+            ? '🔒 د سوپر ادمین لخوا کلیدي قفل بند دی! اډمینان نشي کولی حساس بدلون راولي.'
+            : '🔒 قفل کلیدی توسط سوپر ادمین بسته است!',
+      });
+      return;
+    }
+
+    // Route through Multi-Admin Vault
+    setVaultReason('');
+    setVaultConfirmModal({
+      actionType: newStatus === 'verified_approved' ? 'verify_approve_document' : 'update_document_status',
+      doc,
+      payload: {
+        status: newStatus === 'verified_approved' ? 'completed_ontime' : newStatus,
         execution_status: newStatus,
         ...(isComplete ? { completion_date: new Date().toISOString().split('T')[0] } : {}),
-      })
-      .eq('id', docId);
-    if (!error) fetchDocuments();
+      },
+      title:
+        lang === 'ps'
+          ? `د سند حالت بدلول (${newStatus})`
+          : `تغییر حالت سند (${newStatus})`,
+    });
   };
 
   const handleDeleteOrRequest = async (doc) => {
-    if (isSuperAdmin) {
-      if (!window.confirm(`حذف سند (${doc.letter_number})؟`)) return;
-      await supabase.from('documents').delete().eq('id', doc.id);
-      fetchDocuments();
-    } else {
-      const reason = window.prompt('دلیل حذف را برای تایید سوپر ادمین بنویسید:');
-      if (!reason) return;
-      await supabase.from('super_admin_approvals').insert([
-        {
-          requested_by_email: user?.email,
-          requested_by_name: displayUserName,
-          action_type: 'delete',
-          target_doc_id: doc.id,
-          target_letter_number: doc.letter_number,
-          reason,
-          status: 'pending',
-        },
-      ]);
-      alert('درخواست شما به سوپر ادمین ارسال شد.');
+    if (!isAdminOrSuper) {
+      setToastMsg({
+        type: 'error',
+        text:
+          lang === 'ps'
+            ? 'عادي کارکوونکي د سند د حذف صلاحیت نلري.'
+            : 'کاربران عادی صلاحیت حذف سند را ندارند.',
+      });
+      return;
     }
+
+    if (isAdmin && !adminsActionsEnabled) {
+      setToastMsg({
+        type: 'error',
+        text:
+          lang === 'ps'
+            ? '🔒 د سوپر ادمین لخوا کلیدي امنیتي قفل بند دی! اډمینان نشي کولی سند حذف کړي.'
+            : '🔒 قفل کلیدی توسط سوپر ادمین بسته است!',
+      });
+      return;
+    }
+
+    setVaultReason('');
+    setVaultConfirmModal({
+      actionType: 'delete_document',
+      doc,
+      payload: {},
+      title: isSuperAdmin
+        ? lang === 'ps'
+          ? `د سند مستقیم حذف (${doc.letter_number})`
+          : `حذف مستقیم سند (${doc.letter_number})`
+        : lang === 'ps'
+        ? `د ګاو صندوق ته د سند حذف غوښتنه (${doc.letter_number})`
+        : `درخواست حذف سند به گاوصندوق (${doc.letter_number})`,
+    });
+  };
+
+  const handleConfirmVaultOrSuperAction = async () => {
+    if (!vaultConfirmModal) return;
+    const { actionType, doc, payload } = vaultConfirmModal;
+
+    // Super Admin 100% direct authority
+    if (isSuperAdmin) {
+      setVaultSubmitting(true);
+      if (actionType === 'delete_document') {
+        const { error } = await supabase.from('documents').delete().eq('id', doc.id);
+        if (error) setToastMsg({ type: 'error', text: error.message });
+        else {
+          setToastMsg({
+            type: 'success',
+            text: lang === 'ps' ? `✓ سند (${doc.letter_number}) مستقیم حذف شو.` : `✓ سند (${doc.letter_number}) حذف شد.`,
+          });
+          await fetchDocuments();
+        }
+      }
+      setVaultSubmitting(false);
+      setVaultConfirmModal(null);
+      return;
+    }
+
+    // Admin: submit into multi_admin_approvals
+    if (!vaultReason.trim()) {
+      setToastMsg({
+        type: 'error',
+        text: lang === 'ps' ? 'مهرباني وکړئ رسمي دلیل ولیکئ.' : 'لطفاً دلیل رسمی را بنویسید.',
+      });
+      return;
+    }
+
+    setVaultSubmitting(true);
+    const { data: activeAdmins } = await supabase
+      .from('profiles')
+      .select('id, is_active')
+      .eq('role', 'admin');
+    const activeIds = (activeAdmins || []).filter((a) => a.is_active !== false).map((a) => a.id);
+
+    const { error } = await supabase.from('multi_admin_approvals').insert([
+      {
+        action_type: actionType,
+        target_table: 'documents',
+        target_id: doc.id,
+        target_label: `${doc.letter_number || '—'} — ${doc.subject || ''}`,
+        payload,
+        reason: vaultReason.trim(),
+        initiated_by: user?.id || null,
+        initiated_by_email: user?.email || '',
+        initiated_by_name: displayUserName,
+        required_admin_ids: activeIds,
+        approved_by_ids: [],
+        approvals_log: [],
+        status: 'pending',
+      },
+    ]);
+
+    if (error) {
+      setToastMsg({ type: 'error', text: error.message });
+    } else {
+      setToastMsg({
+        type: 'success',
+        text:
+          lang === 'ps'
+            ? '🔐 غوښتنه د اډمینانو ګاو صندوق (Multi-Admin Vault) ته واستول شوه. د ټولو فعالو اډمینانو تر تایید پورې نه عملي کیږي.'
+            : '🔐 درخواست به گاوصندوق ادمین‌ها ارسال شد و پس از تأیید همه ادمین‌ها اجرا می‌شود.',
+      });
+    }
+    setVaultSubmitting(false);
+    setVaultConfirmModal(null);
   };
 
   const renderStatusBadge = (cat) => {
@@ -240,28 +431,86 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
 
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="min-h-screen bg-[#F1F5F9] text-[#0F172A]">
+      {isScreenLocked && lockConfig.app_lock_enabled && (
+        <AppLockScreen
+          lang={lang}
+          userName={displayUserName}
+          userEmail={user?.email || profile?.email || ''}
+          lockConfig={lockConfig}
+          onUnlocked={() => setIsScreenLocked(false)}
+          onLogout={onLogout}
+        />
+      )}
+
       <DashHeader
         labels={labels}
         lang={lang}
         setLang={setLang}
         userName={displayUserName}
         isSuperAdmin={isSuperAdmin}
+        isAdminOrSuper={isAdminOrSuper}
+        adminsActionsEnabled={adminsActionsEnabled}
+        appLockEnabled={Boolean(lockConfig.app_lock_enabled)}
+        onOpenLockSettings={() => setShowLockSettings(true)}
+        onLockNow={() => setIsScreenLocked(true)}
         onLogout={onLogout}
         activeTab={activeTab}
         setActiveTab={(t) => {
           setIsSuperAdminView(false);
+          setIsAdminsPanelView(false);
           setActiveTab(t);
           setStatusFilter('all');
         }}
         urgentCount={stats.overdue + stats.dueSoon}
         onNewDoc={() => setShowModal(true)}
-        onOpenSuperAdmin={() => setIsSuperAdminView((v) => !v)}
+        onOpenSuperAdmin={() => {
+          if (!isSuperAdmin) return;
+          setIsAdminsPanelView(false);
+          setIsSuperAdminView((v) => !v);
+        }}
         isSuperAdminView={isSuperAdminView}
+        onOpenAdminsPanel={() => {
+          if (!isAdminOrSuper) return;
+          setIsSuperAdminView(false);
+          setIsAdminsPanelView((v) => !v);
+        }}
+        isAdminsPanelView={isAdminsPanelView}
       />
 
       <main className="mx-auto max-w-[1440px] px-3 py-5 sm:px-6">
+        {toastMsg.text && (
+          <div
+            className={`mb-4 flex items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs font-extrabold ${
+              toastMsg.type === 'error'
+                ? 'border-red-300 bg-red-50 text-red-800'
+                : 'border-emerald-300 bg-emerald-50 text-emerald-900'
+            }`}
+          >
+            <span>{toastMsg.text}</span>
+            <button type="button" onClick={() => setToastMsg({ type: '', text: '' })} className="p-1">
+              <X size={14} />
+            </button>
+          </div>
+        )}
+
+        {/* Strict DB-role rendering for Super Admin Panel */}
         {isSuperAdminView && isSuperAdmin ? (
-          <SuperAdminPanel lang={lang} onDocsChanged={fetchDocuments} />
+          <SuperAdminPanel
+            lang={lang}
+            profile={profile}
+            adminsActionsEnabled={adminsActionsEnabled}
+            onSecuritySettingsChanged={(val) => setAdminsActionsEnabled(val)}
+            onDocsChanged={fetchDocuments}
+          />
+        ) : isAdminsPanelView && isAdminOrSuper ? (
+          <AdminsPanel
+            lang={lang}
+            user={user}
+            profile={profile}
+            documents={documents}
+            adminsActionsEnabled={adminsActionsEnabled}
+            onDocsChanged={fetchDocuments}
+          />
         ) : activeTab === 'overview' ? (
           <MudhOverview
             documents={documents}
@@ -280,10 +529,12 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
             lang={lang}
             user={user}
             profile={profile}
-            isSuperAdmin={isSuperAdmin}
+            adminsActionsEnabled={adminsActionsEnabled}
             onRefresh={fetchDocuments}
             onTrackDoc={setTrackingDoc}
           />
+        ) : activeTab === 'procedures' ? (
+          <ProceduresSection lang={lang} />
         ) : (
           <>
             <DashStats stats={stats} statusFilter={statusFilter} setStatusFilter={setStatusFilter} labels={labels} />
@@ -301,6 +552,7 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
               onTrackDoc={setTrackingDoc}
               onStatusChange={handleStatusChange}
               onDeleteDoc={handleDeleteOrRequest}
+              isAdminOrSuper={isAdminOrSuper}
             />
           </>
         )}
@@ -310,6 +562,95 @@ export default function Dashboard({ user, profile, onLogout, lang = 'ps', setLan
       {trackingDoc && (
         <DocTrackingModal doc={trackingDoc} onClose={() => setTrackingDoc(null)} onUpdated={fetchDocuments} user={user} profile={profile} lang={lang} />
       )}
+
+      {/* Multi-Sig Vault / Super Admin Action Confirmation Modal */}
+      {vaultConfirmModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div
+            dir={isRtl ? 'rtl' : 'ltr'}
+            className="w-full max-w-lg rounded-2xl border-2 border-[#C8A24A] bg-[#FAF8F2] p-5 shadow-2xl"
+          >
+            <div className="mb-3 flex items-center justify-between border-b border-[#C8A24A]/30 pb-2.5">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-[#0F172A]">
+                {isSuperAdmin ? <Lock size={16} className="text-red-600" /> : <KeyRound size={16} className="text-[#B8892E]" />}
+                <span>{vaultConfirmModal.title}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVaultConfirmModal(null)}
+                className="rounded-lg bg-slate-200 p-1 text-slate-700"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="mb-3 rounded-xl border border-slate-200 bg-white p-3 text-xs">
+              <div className="font-mono font-extrabold text-[#0B3A70]">{vaultConfirmModal.doc?.letter_number}</div>
+              <div className="mt-1 font-bold text-slate-800">{vaultConfirmModal.doc?.subject}</div>
+            </div>
+
+            {!isSuperAdmin && (
+              <div className="mb-3">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  {lang === 'ps' ? 'د ګاو صندوق لپاره رسمي دلیل *' : 'دلیل رسمی برای گاوصندوق *'}
+                </label>
+                <textarea
+                  rows={3}
+                  value={vaultReason}
+                  onChange={(e) => setVaultReason(e.target.value)}
+                  placeholder={
+                    lang === 'ps'
+                      ? 'دا غوښتنه د ټولو فعالو اډمینانو تر تایید پورې نه عملي کیږي...'
+                      : 'این درخواست پس از تأیید تمام ادمین‌های فعال اجرا خواهد شد...'
+                  }
+                  className="w-full rounded-xl border border-slate-300 bg-white p-3 text-xs outline-none focus:border-[#C8A24A]"
+                />
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setVaultConfirmModal(null)}
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700"
+              >
+                {lang === 'ps' ? 'لغوه' : 'لغو'}
+              </button>
+              <button
+                type="button"
+                disabled={vaultSubmitting}
+                onClick={handleConfirmVaultOrSuperAction}
+                className={`rounded-xl px-5 py-2 text-xs font-extrabold text-white ${
+                  isSuperAdmin ? 'bg-red-600 hover:bg-red-700' : 'bg-[#0B3A70] hover:bg-[#17569B]'
+                }`}
+              >
+                {vaultSubmitting
+                  ? '...'
+                  : isSuperAdmin
+                  ? lang === 'ps'
+                    ? 'مستقیم اجرا'
+                    : 'اجرای مستقیم'
+                  : lang === 'ps'
+                  ? 'ګاو صندوق ته استول'
+                  : 'ارسال به گاوصندوق'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ProfileLockSettingsModal
+        isOpen={showLockSettings}
+        onClose={() => setShowLockSettings(false)}
+        user={user}
+        profile={profile}
+        lang={lang}
+        onLockConfigUpdated={(patch) => {
+          setLockConfigVersion((v) => v + 1);
+          if (onProfileUpdated) onProfileUpdated(patch);
+        }}
+        onLockNow={() => setIsScreenLocked(true)}
+      />
     </div>
   );
 }

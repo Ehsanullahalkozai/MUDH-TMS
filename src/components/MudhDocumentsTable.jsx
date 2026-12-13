@@ -38,6 +38,7 @@ export default function MudhDocumentsTable({
   onTrackDoc,
   onStatusChange,
   onDeleteDoc,
+  isAdminOrSuper = false,
 }) {
   const [visibleCols, setVisibleCols] = useState(() =>
     ALL_COLUMNS.reduce((acc, c) => ({ ...acc, [c.id]: c.defaultOn }), {})
@@ -229,9 +230,11 @@ export default function MudhDocumentsTable({
                             <option value="flagged_for_minister">وزیر صاحب ته راجع</option>
                             <option value="suspended">معلق</option>
                           </select>
-                          <button type="button" onClick={() => onDeleteDoc(doc)} className="rounded-lg bg-red-50 p-1.5 text-red-600">
-                            <Trash2 size={14} />
-                          </button>
+                          {isAdminOrSuper && (
+                            <button type="button" onClick={() => onDeleteDoc(doc)} className="rounded-lg bg-red-50 p-1.5 text-red-600 hover:bg-red-100">
+                              <Trash2 size={14} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

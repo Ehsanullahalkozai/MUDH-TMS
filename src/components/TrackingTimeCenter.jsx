@@ -156,7 +156,7 @@ export default function TrackingTimeCenter({
   lang = 'ps',
   user,
   profile,
-  isSuperAdmin = false,
+  adminsActionsEnabled = true,
   onRefresh,
   onTrackDoc,
 }) {
@@ -164,8 +164,11 @@ export default function TrackingTimeCenter({
   const isRtl = lang === 'ps' || lang === 'dr';
 
   const userRole = (profile?.role || '').toLowerCase();
+  const isSuper = userRole === 'super_admin';
+  const isAdminRole = userRole === 'admin';
+  const isLockedForAdmin = isAdminRole && !adminsActionsEnabled;
   const canManageTracking =
-    isSuperAdmin || ['tracking_team', 'admin', 'super_admin', 'manager'].includes(userRole);
+    isSuper || (!isLockedForAdmin && ['tracking_team', 'admin', 'manager'].includes(userRole));
 
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -265,6 +268,123 @@ export default function TrackingTimeCenter({
       const existingSteps = routingMap[doc.id] || [];
       const nextStepOrder = existingSteps.length + 1;
       const cleanNote = noteText.trim();
+
+      if (isLockedForAdmin) {
+        setFeedback({
+          type: 'error',
+          text:
+            lang === 'ps'
+              ? '🔒 د سوپر ادمین لخوا کلیدي قفل بند دی! اډمینان حساس عملیات نشي ترسره کولی.'
+              : '🔒 قفل کلیدی توسط سوپر ادمین بسته است!',
+        });
+        setSubmitting(false);
+        return;
+      }
+
+      // If caller is a regular Admin (not Super Admin), route sensitive action through Multi-Admin Vault
+      if (isAdminRole && !isSuper) {
+        const actionTypeMap = {
+          approve: 'verify_approve_document',
+          flag: 'flag_for_minister',
+          pause: 'clock_pause',
+          resume: 'clock_resume',
+          resolve_flag: 'resolve_flag',
+        };
+        let payload = {};
+        if (type === 'approve') {
+          const nextBaseStatus =
+            (doc.status || '').toLowerCase() === 'completed_delayed' ? 'completed_delayed' : 'completed_ontime';
+          payload = {
+            status: nextBaseStatus,
+            execution_status: 'verified_approved',
+            completion_date: doc.completion_date || new Date().toISOString().split('T')[0],
+            from_entity: doc.sender_receiver || '—',
+            to_entity: L.heading,
+            routing_type: 'TRACKING_APPROVED',
+            instruction_note: cleanNote || 'تحقق تایید شد',
+          };
+        } else if (type === 'flag') {
+          const reasonText = cleanNote || doc.delay_reason || 'د ځنډ له امله وزیر صاحب ته راجع شو';
+          payload = {
+            status: doc.status || 'in_progress',
+            execution_status: 'flagged_for_minister',
+            delay_reason: reasonText,
+            current_stage: lang === 'ps' ? 'وزیر صاحب ته د تصمیم لپاره' : 'جهت تصمیم مقام وزارت',
+            from_entity: doc.sender_receiver || '—',
+            to_entity: 'مقام محترم وزارت',
+            routing_type: 'MINISTER_FLAGGED',
+            instruction_note: reasonText,
+          };
+        } else if (type === 'pause') {
+          const pauseReason = cleanNote || 'اصلاحاتو ته استول شوی — ساعت ودرول شو';
+          payload = {
+            status: 'revision_paused',
+            execution_status: 'revision_paused',
+            current_stage: lang === 'ps' ? 'اصلاحاتو ته استول شوی (ساعت درول)' : 'ارسال به اصلاحات (توقف ساعت)',
+            from_entity: L.heading,
+            to_entity: doc.sender_receiver || '—',
+            routing_type: 'CLOCK_PAUSE',
+            instruction_note: pauseReason,
+          };
+        } else if (type === 'resume') {
+          payload = {
+            status: 'in_progress',
+            execution_status: 'in_progress',
+            current_stage: lang === 'ps' ? 'تر کار لاندې (ساعت فعال)' : 'تحت کار (ساعت فعال)',
+            from_entity: doc.sender_receiver || '—',
+            to_entity: doc.sender_receiver || '—',
+            routing_type: 'CLOCK_RESUME',
+            instruction_note: 'ساعت بیا فعال شو',
+          };
+        } else if (type === 'resolve_flag') {
+          const nextBase = doc.completion_date ? 'completed_delayed' : 'in_progress';
+          payload = {
+            status: nextBase,
+            execution_status: nextBase,
+            from_entity: 'مقام محترم وزارت',
+            to_entity: doc.sender_receiver || '—',
+            routing_type: 'MINISTER_RESOLVED',
+            instruction_note: cleanNote || 'د وزیر صاحب تصمیم ثبت شو',
+          };
+        }
+
+        const { data: activeAdmins } = await supabase
+          .from('profiles')
+          .select('id, is_active')
+          .eq('role', 'admin');
+        const activeIds = (activeAdmins || []).filter((a) => a.is_active !== false).map((a) => a.id);
+
+        const { error: vaultErr } = await supabase.from('multi_admin_approvals').insert([
+          {
+            action_type: actionTypeMap[type] || 'update_document_status',
+            target_table: 'documents',
+            target_id: doc.id,
+            target_label: `${doc.letter_number || '—'} — ${doc.subject || ''}`,
+            payload,
+            reason: cleanNote || `${type} action initiated from Tracking & Time Center`,
+            initiated_by: user?.id || null,
+            initiated_by_email: user?.email || '',
+            initiated_by_name: signerName,
+            required_admin_ids: activeIds,
+            approved_by_ids: [],
+            approvals_log: [],
+            status: 'pending',
+          },
+        ]);
+        if (vaultErr) throw vaultErr;
+
+        setActionModal(null);
+        setActionNote('');
+        setFeedback({
+          type: 'success',
+          text:
+            lang === 'ps'
+              ? '🔐 غوښتنه د ګاو صندوق (Multi-Admin Vault) ته ثبت شوه! د ټولو اډمینانو تر تایید پورې نه عملي کیږي.'
+              : '🔐 درخواست در گاوصندوق چندامضایی ثبت شد و پس از تأیید همه ادمین‌ها اجرا می‌شود.',
+        });
+        setSubmitting(false);
+        return;
+      }
 
       if (type === 'approve') {
         const nextBaseStatus =
@@ -499,14 +619,26 @@ export default function TrackingTimeCenter({
         </div>
       </div>
 
-      {!canManageTracking && (
+      {isLockedForAdmin ? (
+        <div className="rounded-xl border border-red-400 bg-red-50 px-4 py-2.5 text-xs font-extrabold text-red-900">
+          {lang === 'ps'
+            ? '🔒 د سوپر ادمین لخوا کلیدي امنیتي قفل بند شوی دی — اډمینان حساس عملیات نشي کولی.'
+            : '🔒 قفل کلیدی توسط سوپر ادمین بسته شده است — ادمین‌ها نمی‌توانند اقدامات حساس انجام دهند.'}
+        </div>
+      ) : !canManageTracking ? (
         <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-900">
           {L.readOnlyNote}
         </div>
-      )}
+      ) : null}
 
       {feedback.text && (
-        <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-800">
+        <div
+          className={`rounded-xl border px-4 py-2.5 text-xs font-extrabold ${
+            feedback.type === 'success'
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+              : 'border-red-300 bg-red-50 text-red-800'
+          }`}
+        >
           {feedback.text}
         </div>
       )}

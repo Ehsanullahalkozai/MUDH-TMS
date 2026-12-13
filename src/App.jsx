@@ -190,6 +190,7 @@ export default function App() {
   const [rememberMe, setRememberMe] = useState(true);
   const [authLoading, setAuthLoading] = useState(false);
   const [error, setError] = useState('');
+  const [forgotInfo, setForgotInfo] = useState(false);
   const dates = useLiveDateAndTime();
 
   useEffect(() => {
@@ -240,6 +241,7 @@ export default function App() {
       <Dashboard
         user={session.user}
         profile={profile}
+        onProfileUpdated={(patch) => setProfile((prev) => ({ ...(prev || {}), ...patch }))}
         onLogout={async () => { await supabase.auth.signOut(); setSession(null); setProfile(null); }}
         lang={lang}
         setLang={setLang}
@@ -270,6 +272,12 @@ export default function App() {
                 <div className="mb-4 rounded-lg bg-red-50 p-3 text-center text-sm font-medium text-red-800">{error}</div>
               )}
 
+              {forgotInfo && (
+                <div className="mb-4 rounded-lg border border-[#C8A24A]/50 bg-[#FAF6EE] p-3 text-center text-xs font-bold text-[#0F172A]">
+                  {t.login.forgotAlert}
+                </div>
+              )}
+
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-[#374151]">{t.login.emailLabel}</label>
@@ -295,7 +303,7 @@ export default function App() {
                     <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="h-4 w-4 rounded" />
                     <span>{t.login.remember}</span>
                   </label>
-                  <button type="button" onClick={() => alert(t.login.forgotAlert)} className="font-medium underline hover:text-[#C8A24A]">
+                  <button type="button" onClick={() => setForgotInfo((v) => !v)} className="font-medium underline hover:text-[#C8A24A]">
                     {t.login.forgot}
                   </button>
                 </div>

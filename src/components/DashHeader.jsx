@@ -1,12 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   LayoutGrid,
   Bell,
-  HelpCircle,
   LogOut,
   Crown,
   FilePlus2,
   ShieldAlert,
+  KeyRound,
+  Lock,
+  Fingerprint,
 } from 'lucide-react';
 import mudhLogo from '../../MUDH LOGO.jpg';
 import ieaLogo from '../../EMARAT LOGO.webp';
@@ -20,6 +22,7 @@ const NAV_TABS = [
   { id: 'inquiries', ps: 'استعلامونه', dr: 'استعلام‌ها', en: 'Inquiries' },
   { id: 'decrees', ps: 'احکام او فرامین', dr: 'احکام و فرامین', en: 'Directives' },
   { id: 'reports', ps: 'راپورونه', dr: 'گزارشات', en: 'Reports' },
+  { id: 'procedures', ps: 'طرزالعمل', dr: 'طرزالعمل', en: 'Procedures' },
 ];
 
 export default function DashHeader({
@@ -27,7 +30,12 @@ export default function DashHeader({
   lang,
   setLang,
   userName,
-  isSuperAdmin,
+  isSuperAdmin = false,
+  isAdminOrSuper = false,
+  adminsActionsEnabled = true,
+  appLockEnabled = false,
+  onOpenLockSettings,
+  onLockNow,
   onLogout,
   activeTab = 'overview',
   setActiveTab,
@@ -35,6 +43,8 @@ export default function DashHeader({
   onNewDoc,
   onOpenSuperAdmin,
   isSuperAdminView = false,
+  onOpenAdminsPanel,
+  isAdminsPanelView = false,
 }) {
   const isRtl = lang === 'ps' || lang === 'dr';
 
@@ -51,12 +61,69 @@ export default function DashHeader({
             <span className="font-bold text-[#E5C158]">{labels.ministry}</span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* User Profile App Lock Settings Button (Available to every user) */}
+            {onOpenLockSettings && (
+              <button
+                type="button"
+                onClick={onOpenLockSettings}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 font-bold transition ${
+                  appLockEnabled
+                    ? 'bg-emerald-600/80 text-white hover:bg-emerald-600'
+                    : 'bg-white/10 text-white hover:bg-white/20'
+                }`}
+              >
+                <Fingerprint size={12} />
+                <span>
+                  {lang === 'ps'
+                    ? 'د سکرین قفل'
+                    : lang === 'dr'
+                    ? 'قفل صفحه'
+                    : 'App Lock'}
+                </span>
+              </button>
+            )}
+
+            {appLockEnabled && onLockNow && (
+              <button
+                type="button"
+                onClick={onLockNow}
+                title={lang === 'ps' ? 'همدا اوس قفل کول' : 'قفل کردن فوری'}
+                className="inline-flex items-center gap-1 rounded-md bg-amber-500/85 px-2 py-0.5 font-bold text-[#082C56] hover:bg-amber-400"
+              >
+                <Lock size={11} />
+                <span>{lang === 'ps' ? 'قفل' : lang === 'dr' ? 'قفل' : 'Lock'}</span>
+              </button>
+            )}
+
+            {/* Admins Panel button — strictly visible ONLY when DB role is admin or super_admin */}
+            {isAdminOrSuper && (
+              <button
+                type="button"
+                onClick={onOpenAdminsPanel}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 font-bold transition ${
+                  isAdminsPanelView
+                    ? 'bg-[#E5C158] text-[#082C56]'
+                    : 'bg-white/10 text-white hover:bg-white/20'
+                }`}
+              >
+                {!adminsActionsEnabled && !isSuperAdmin ? <Lock size={12} className="text-red-300" /> : <KeyRound size={12} />}
+                <span>
+                  {lang === 'ps'
+                    ? 'د اډمینانو پینل'
+                    : lang === 'dr'
+                    ? 'پنل ادمین‌ها'
+                    : 'Admins Panel'}
+                </span>
+              </button>
+            )}
+
+            {/* Super Admin button — strictly visible ONLY when DB role is super_admin */}
             {isSuperAdmin && (
               <button
                 type="button"
                 onClick={onOpenSuperAdmin}
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-bold transition ${
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 font-bold transition ${
                   isSuperAdminView
                     ? 'bg-[#E5C158] text-[#082C56]'
                     : 'bg-white/10 text-white hover:bg-white/20'
@@ -66,6 +133,7 @@ export default function DashHeader({
                 <span>{lang === 'ps' ? 'سوپر ادمین' : lang === 'dr' ? 'سوپر ادمین' : 'Super Admin'}</span>
               </button>
             )}
+
             <span className="inline-flex items-center gap-1 font-bold">
               {isSuperAdmin && <Crown size={12} className="text-[#E5C158]" />}
               <span>{userName}</span>
@@ -74,7 +142,7 @@ export default function DashHeader({
         </div>
       </div>
 
-      {/* نوار آبی اصلی دقیقاً مطابق تصویر DLMS */}
+      {/* نوار آبی اصلی */}
       <div className="bg-[#0B3A70] px-3 text-white sm:px-6">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 py-2 lg:py-0">
           {/* راست: آیکون شبکه و عنوان سیستم */}
@@ -99,7 +167,7 @@ export default function DashHeader({
           {/* وسط: تب‌های منو */}
           <nav className="flex flex-wrap items-center gap-1">
             {NAV_TABS.map((tab) => {
-              const active = !isSuperAdminView && activeTab === tab.id;
+              const active = !isSuperAdminView && !isAdminsPanelView && activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
