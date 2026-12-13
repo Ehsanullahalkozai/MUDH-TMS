@@ -36,6 +36,7 @@ export default function ProfileLockSettingsModal({
   lang = 'ps',
   onLockConfigUpdated,
   onLockNow,
+  onHardwarePromptActive,
 }) {
   const isPs = lang === 'ps';
   const isEn = lang === 'en';
@@ -96,6 +97,12 @@ export default function ProfileLockSettingsModal({
     setPatternDraft('');
     setPatternError(false);
   }, [profile, user?.id, isOpen]);
+
+  useEffect(() => {
+    if (!onHardwarePromptActive) return;
+    onHardwarePromptActive(Boolean(isOpen && (enrollingFace || saving)));
+    return () => onHardwarePromptActive(false);
+  }, [isOpen, enrollingFace, saving, onHardwarePromptActive]);
 
   if (!isOpen) return null;
 
@@ -504,14 +511,18 @@ export default function ProfileLockSettingsModal({
                 {(faceEnabled && faceDescriptor) || (bioEnabled && webAuthnId)
                   ? isPs
                     ? 'ثبت شوی'
+                    : isEn
+                    ? 'Configured'
                     : 'ثبت شده'
                   : isPs
                   ? 'ناثبت'
+                  : isEn
+                  ? 'Not Set'
                   : 'ثبت نشده'}
               </span>
             </div>
             <div className="font-extrabold text-slate-900">
-              {isPs ? '۱. Face ID (کمپیوتر / مبایل)' : isEn ? '1. Face ID & Biometric' : '۱. Face ID و بیومتریک'}
+              {isPs ? '۱. Face ID او بایومیټریک' : isEn ? '1. Face ID & Biometric' : '۱. فیس آیدی و بیومتریک'}
             </div>
           </button>
 
@@ -534,7 +545,17 @@ export default function ProfileLockSettingsModal({
                   patternHash ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'
                 }`}
               >
-                {patternHash ? (isPs ? 'ثبت شوی' : 'ثبت شده') : isPs ? 'ناثبت' : 'ثبت نشده'}
+                {patternHash
+                  ? isPs
+                    ? 'ثبت شوی'
+                    : isEn
+                    ? 'Configured'
+                    : 'ثبت شده'
+                  : isPs
+                  ? 'ناثبت'
+                  : isEn
+                  ? 'Not Set'
+                  : 'ثبت نشده'}
               </span>
             </div>
             <div className="font-extrabold text-slate-900">
@@ -561,11 +582,21 @@ export default function ProfileLockSettingsModal({
                   pinHash ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'
                 }`}
               >
-                {pinHash ? (isPs ? 'ثبت شوی' : 'ثبت شده') : isPs ? 'ناثبت' : 'ثبت نشده'}
+                {pinHash
+                  ? isPs
+                    ? 'ثبت شوی'
+                    : isEn
+                    ? 'Configured'
+                    : 'ثبت شده'
+                  : isPs
+                  ? 'ناثبت'
+                  : isEn
+                  ? 'Not Set'
+                  : 'ثبت نشده'}
               </span>
             </div>
             <div className="font-extrabold text-slate-900">
-              {isPs ? '۳. پین کوډ (۴ یا ۶ عدده)' : isEn ? '3. PIN Code' : '۳. کد پین (۴ یا ۶ رقمی)'}
+              {isPs ? '۳. پین کوډ (۴ یا ۶ عدده)' : isEn ? '3. PIN Code (4 / 6 Digits)' : '۳. کد پین (۴ یا ۶ رقمی)'}
             </div>
           </button>
         </div>
@@ -715,7 +746,11 @@ export default function ProfileLockSettingsModal({
 
                 {!cameraAvailable && (
                   <p className="mt-2 text-[11px] font-bold text-amber-800">
-                    {isPs ? 'په دې براوزر کې د کامرې ملاتړ ونه موندل شو.' : 'Camera API not available in this browser.'}
+                    {isPs
+                      ? 'په دې براوزر کې د کامرې ملاتړ ونه موندل شو.'
+                      : isEn
+                      ? 'Camera API not available in this browser.'
+                      : 'دسترسی به دوربین در این مرورگر پشتیبانی نمی‌شود.'}
                   </p>
                 )}
               </div>
@@ -744,7 +779,9 @@ export default function ProfileLockSettingsModal({
                   <div className="mt-2 rounded-xl bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-800">
                     {isPs
                       ? 'ستاسو کمپیوتر هارډویر بایومیټریک سنسر نلري — پورته د کمپیوتر کامرې Face ID وکاروئ.'
-                      : 'Hardware platform sensor unavailable — use Computer Camera Face ID above.'}
+                      : isEn
+                      ? 'Hardware platform sensor unavailable — use Computer Camera Face ID above.'
+                      : 'سنسور بیومتریک سخت‌افزاری در دسترس نیست — از Face ID دوربین بالا استفاده کنید.'}
                   </div>
                 )}
 
@@ -820,10 +857,14 @@ export default function ProfileLockSettingsModal({
                   patternStep === 1
                     ? isPs
                       ? 'لږ تر لږه ۴ نقطې په ګوته یا ماوس سره ونښلوئ'
-                      : 'Connect at least 4 dots'
+                      : isEn
+                      ? 'Connect at least 4 dots'
+                      : 'حداقل ۴ نقطه را به هم وصل کنید'
                     : isPs
                     ? 'دویم ځل رسمول (تایید)'
-                    : 'Step 2: Confirm pattern'
+                    : isEn
+                    ? 'Step 2: Confirm pattern'
+                    : 'مرحله دوم: رسم مجدد برای تأیید'
                 }
               />
             </div>

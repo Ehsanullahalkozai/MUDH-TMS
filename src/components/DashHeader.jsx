@@ -9,6 +9,7 @@ import {
   KeyRound,
   Lock,
   Fingerprint,
+  EyeOff,
 } from 'lucide-react';
 import mudhLogo from '../../MUDH LOGO.jpg';
 import ieaLogo from '../../EMARAT LOGO.webp';
@@ -34,6 +35,9 @@ export default function DashHeader({
   isAdminOrSuper = false,
   adminsActionsEnabled = true,
   appLockEnabled = false,
+  blurShieldEnabled = true,
+  onToggleBlurShield,
+  unresolvedBreachCount = 0,
   onOpenLockSettings,
   onLockNow,
   onLogout,
@@ -62,6 +66,35 @@ export default function DashHeader({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Privacy Blur Shield Toggle */}
+            {onToggleBlurShield && (
+              <button
+                type="button"
+                onClick={onToggleBlurShield}
+                title={
+                  lang === 'ps'
+                    ? 'د پاڼې د اتوماتیک پټولو پوښ (Blur Shield)'
+                    : lang === 'dr'
+                    ? 'پوشش محو خودکار صفحه (Blur Shield)'
+                    : 'Auto Session Blur Shield'
+                }
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-bold transition ${
+                  blurShieldEnabled
+                    ? 'bg-sky-600/75 text-white hover:bg-sky-600'
+                    : 'bg-white/10 text-white/70 hover:bg-white/20'
+                }`}
+              >
+                <EyeOff size={11} />
+                <span>
+                  {lang === 'ps'
+                    ? 'امنیتي پوښ'
+                    : lang === 'dr'
+                    ? 'پوشش امنیتی'
+                    : 'Blur Shield'}
+                </span>
+              </button>
+            )}
+
             {/* User Profile App Lock Settings Button (Available to every user) */}
             {onOpenLockSettings && (
               <button
@@ -88,7 +121,7 @@ export default function DashHeader({
               <button
                 type="button"
                 onClick={onLockNow}
-                title={lang === 'ps' ? 'همدا اوس قفل کول' : 'قفل کردن فوری'}
+                title={lang === 'ps' ? 'همدا اوس قفل کول' : lang === 'dr' ? 'قفل کردن فوری' : 'Lock Now'}
                 className="inline-flex items-center gap-1 rounded-md bg-amber-500/85 px-2 py-0.5 font-bold text-[#082C56] hover:bg-amber-400"
               >
                 <Lock size={11} />
@@ -123,14 +156,21 @@ export default function DashHeader({
               <button
                 type="button"
                 onClick={onOpenSuperAdmin}
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 font-bold transition ${
+                className={`relative inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 font-bold transition ${
                   isSuperAdminView
                     ? 'bg-[#E5C158] text-[#082C56]'
+                    : unresolvedBreachCount > 0
+                    ? 'bg-red-600 text-white hover:bg-red-700'
                     : 'bg-white/10 text-white hover:bg-white/20'
                 }`}
               >
                 <ShieldAlert size={12} />
                 <span>{lang === 'ps' ? 'سوپر ادمین' : lang === 'dr' ? 'سوپر ادمین' : 'Super Admin'}</span>
+                {unresolvedBreachCount > 0 && (
+                  <span className="ms-1 rounded-full bg-white px-1.5 text-[10px] font-extrabold text-red-700">
+                    {unresolvedBreachCount}
+                  </span>
+                )}
               </button>
             )}
 

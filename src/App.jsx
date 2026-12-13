@@ -4,6 +4,13 @@ import { QRCodeSVG } from 'qrcode.react';
 import Dashboard from './MainDash.jsx';
 import { DEFAULT_LANG, LANG_DATA } from './i18n.js';
 import { supabase } from './supabaseClient.js';
+import {
+  clearLockoutState,
+  getLockoutState,
+  MAX_INTRUDER_ATTEMPTS,
+  recordFailedAttempt,
+  triggerSilentBreachAlert,
+} from './utils/zeroTrustSecurity.js';
 import mudhLogo from '../MUDH LOGO.jpg';
 import ieaLogo from '../EMARAT LOGO.webp';
 
@@ -191,7 +198,15 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [error, setError] = useState('');
   const [forgotInfo, setForgotInfo] = useState(false);
+  const [loginLockState, setLoginLockState] = useState(() => getLockoutState('login_portal'));
   const dates = useLiveDateAndTime();
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setLoginLockState(getLockoutState('login_portal'));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('mudh_lang', lang);
@@ -217,14 +232,41 @@ export default function App() {
     });
   }, [session]);
 
+  const formatMMSS = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
+    const currentLock = getLockoutState('login_portal');
+    setLoginLockState(currentLock);
+    if (currentLock.isLocked) return;
+
     setAuthLoading(true);
     setError('');
     if (rememberMe) localStorage.setItem('mudh_saved_email', email);
     else localStorage.removeItem('mudh_saved_email');
     const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
-    if (authError) setError(t.login.error);
+    if (authError) {
+      const next = recordFailedAttempt('login_portal');
+      setLoginLockState(next);
+      if (next.triggeredLockoutNow) {
+        triggerSilentBreachAlert({
+          targetUserId: null,
+          targetEmail: email.trim().toLowerCase() || 'unknown',
+          breachType: 'INTRUDER_LOCKOUT_LOGIN',
+          details: `3 failed password login attempts for ${email.trim().toLowerCase() || 'unknown'} — 15-minute lockout enforced`,
+          attemptCount: MAX_INTRUDER_ATTEMPTS,
+          lockoutMinutes: 15,
+        });
+      }
+      setError(t.login.error);
+    } else {
+      clearLockoutState('login_portal');
+      setLoginLockState(getLockoutState('login_portal'));
+    }
     setAuthLoading(false);
   };
 
@@ -250,6 +292,13 @@ export default function App() {
     );
   }
 
+  const lockedMsg =
+    lang === 'ps'
+      ? `د ۳ پرله‌پسې ناسمو هڅو له امله د ننوتلو پاڼه د ${formatMMSS(loginLockState.remainingSeconds)} لپاره قفل شوه او امنیتي خبرتیا ثبت شوه.`
+      : lang === 'dr'
+      ? `به دلیل ۳ تلاش ناموفق متوالی، صفحه ورود برای ${formatMMSS(loginLockState.remainingSeconds)} قفل شد و هشدار امنیتی ثبت گردید.`
+      : `Locked for ${formatMMSS(loginLockState.remainingSeconds)} after 3 failed login attempts. Silent security alert logged.`;
+
   return (
     <div dir={t.dir} className="flex min-h-screen flex-col bg-[#FAF8F2]">
       <HeaderBanner t={t} />
@@ -268,8 +317,10 @@ export default function App() {
                 {t.login.heading}
               </h2>
 
-              {error && (
-                <div className="mb-4 rounded-lg bg-red-50 p-3 text-center text-sm font-medium text-red-800">{error}</div>
+              {(loginLockState.isLocked || error) && (
+                <div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-center text-sm font-bold text-red-800">
+                  {loginLockState.isLocked ? lockedMsg : error}
+                </div>
               )}
 
               {forgotInfo && (
@@ -282,7 +333,7 @@ export default function App() {
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-[#374151]">{t.login.emailLabel}</label>
                   <div className="relative">
-                    <input type="email" required dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.login.emailPlaceholder} className="input-box w-full pl-10 pr-4 text-left" />
+                    <input type="email" required disabled={loginLockState.isLocked} dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.login.emailPlaceholder} className="input-box w-full pl-10 pr-4 text-left disabled:opacity-60" />
                     <Mail size={19} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
                   </div>
                 </div>
@@ -290,7 +341,7 @@ export default function App() {
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-[#374151]">{t.login.passLabel}</label>
                   <div className="relative">
-                    <input type={showPassword ? 'text' : 'password'} required dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t.login.passPlaceholder} className="input-box w-full pl-10 pr-24 text-left" />
+                    <input type={showPassword ? 'text' : 'password'} required disabled={loginLockState.isLocked} dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t.login.passPlaceholder} className="input-box w-full pl-10 pr-24 text-left disabled:opacity-60" />
                     <Lock size={19} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
                     <button type="button" onClick={() => setShowPassword((v) => !v)} className="pill-gold absolute right-2.5 top-1/2 -translate-y-1/2 px-3 py-1 text-xs font-bold">
                       {showPassword ? t.login.hideBtn : t.login.showBtn}
@@ -308,8 +359,8 @@ export default function App() {
                   </button>
                 </div>
 
-                <button type="submit" disabled={authLoading} className="btn-navy w-full py-3 text-base font-bold">
-                  {authLoading ? t.login.submitting : t.login.submitBtn}
+                <button type="submit" disabled={authLoading || loginLockState.isLocked} className="btn-navy w-full py-3 text-base font-bold">
+                  {loginLockState.isLocked ? formatMMSS(loginLockState.remainingSeconds) : authLoading ? t.login.submitting : t.login.submitBtn}
                 </button>
               </form>
             </div>

@@ -70,11 +70,6 @@ export default function AdminsPanel({
   const isSuperAdmin = userRole === 'super_admin';
   const isAdminOrSuper = userRole === 'admin' || isSuperAdmin;
 
-  // Strict DB-role guard: regular users cannot render this panel
-  if (!isAdminOrSuper) {
-    return null;
-  }
-
   const isPs = lang === 'ps';
   const isEn = lang === 'en';
   const isRtl = !isEn;
@@ -94,6 +89,7 @@ export default function AdminsPanel({
   const [reason, setReason] = useState('');
 
   const fetchVaultData = async () => {
+    if (!isAdminOrSuper) return;
     setLoading(true);
     const [{ data: adminRows }, { data: approvalRows, error: appErr }] = await Promise.all([
       supabase
@@ -119,8 +115,10 @@ export default function AdminsPanel({
   };
 
   useEffect(() => {
-    fetchVaultData();
-  }, []);
+    if (isAdminOrSuper) {
+      fetchVaultData();
+    }
+  }, [isAdminOrSuper]);
 
   const isLockedForAdmins = !adminsActionsEnabled && !isSuperAdmin;
 
@@ -211,7 +209,11 @@ export default function AdminsPanel({
     if (isLockedForAdmins) {
       setFeedback({
         type: 'error',
-        text: isPs ? 'د سوپر ادمین لخوا قفل بند دی!' : 'قفل توسط سوپر ادمین بسته است!',
+        text: isPs
+          ? 'د سوپر ادمین لخوا قفل بند دی!'
+          : isEn
+          ? 'Master Security Lock is engaged by Super Admin!'
+          : 'قفل توسط سوپر ادمین بسته است!',
       });
       return;
     }
@@ -269,6 +271,11 @@ export default function AdminsPanel({
 
   const pendingApprovals = approvals.filter((a) => a.status === 'pending');
   const historyApprovals = approvals.filter((a) => a.status !== 'pending');
+
+  // Strict DB-role guard: regular users cannot render this panel
+  if (!isAdminOrSuper) {
+    return null;
+  }
 
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="space-y-5">
@@ -338,6 +345,8 @@ export default function AdminsPanel({
               <div className="mt-0.5 text-[11px] font-bold text-red-800">
                 {isPs
                   ? 'یادونه: تاسو سوپر ادمین یاست او بیا هم ۱۰۰٪ مستقیم واک لرئ.'
+                  : isEn
+                  ? 'Note: As Super Admin, you still retain 100% direct authority.'
                   : 'توجه: شما سوپر ادمین هستید و کماکان صلاحیت مستقیم ۱۰۰٪ دارید.'}
               </div>
             )}
@@ -458,11 +467,21 @@ export default function AdminsPanel({
                 onChange={(e) => setTargetStatus(e.target.value)}
                 className="input-box w-full font-bold"
               >
-                <option value="verified_approved">تایید شوی (verified_approved)</option>
-                <option value="completed_ontime">پر وخت بشپړ (completed_ontime)</option>
-                <option value="completed_delayed">له ځنډ سره (completed_delayed)</option>
-                <option value="suspended">معلق / حقوقي (suspended)</option>
-                <option value="in_progress">تر کار لاندې (in_progress)</option>
+                <option value="verified_approved">
+                  {isPs ? 'تایید شوی (verified_approved)' : isEn ? 'Verified Approved' : 'تأیید شده (verified_approved)'}
+                </option>
+                <option value="completed_ontime">
+                  {isPs ? 'پر وخت بشپړ (completed_ontime)' : isEn ? 'Completed On-Time' : 'تکمیل به‌موقع (completed_ontime)'}
+                </option>
+                <option value="completed_delayed">
+                  {isPs ? 'له ځنډ سره (completed_delayed)' : isEn ? 'Completed Delayed' : 'تکمیل با تأخیر (completed_delayed)'}
+                </option>
+                <option value="suspended">
+                  {isPs ? 'معلق / حقوقي (suspended)' : isEn ? 'Suspended / Legal' : 'معلق / حقوقی (suspended)'}
+                </option>
+                <option value="in_progress">
+                  {isPs ? 'تر کار لاندې (in_progress)' : isEn ? 'In Progress' : 'تحت کار (in_progress)'}
+                </option>
               </select>
             </div>
           )}
@@ -591,7 +610,19 @@ export default function AdminsPanel({
                         >
                           {signed ? <CheckCircle2 size={13} /> : <Clock size={13} />}
                           <span>{adm.full_name || adm.email}</span>
-                          <span>{signed ? (isPs ? '(تایید)' : '(تأیید)') : isPs ? '(انتظار)' : '(انتظار)'}</span>
+                          <span>
+                            {signed
+                              ? isPs
+                                ? '(تایید)'
+                                : isEn
+                                ? '(Signed)'
+                                : '(تأیید)'
+                              : isPs
+                              ? '(انتظار)'
+                              : isEn
+                              ? '(Pending)'
+                              : '(انتظار)'}
+                          </span>
                         </span>
                       );
                     })}
@@ -685,7 +716,17 @@ export default function AdminsPanel({
                       : 'bg-red-100 text-red-700'
                   }`}
                 >
-                  {item.status === 'executed' ? (isPs ? 'عملي شوی' : 'اجرا شده') : isPs ? 'رد شوی' : 'رد شده'}
+                  {item.status === 'executed'
+                    ? isPs
+                      ? 'عملي شوی'
+                      : isEn
+                      ? 'Executed'
+                      : 'اجرا شده'
+                    : isPs
+                    ? 'رد شوی'
+                    : isEn
+                    ? 'Rejected'
+                    : 'رد شده'}
                 </span>
               </div>
             ))}

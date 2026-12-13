@@ -24,8 +24,11 @@ import TrackingTimeCenter from './components/TrackingTimeCenter.jsx';
 import ProceduresSection from './components/ProceduresSection.jsx';
 import AppLockScreen from './components/AppLockScreen.jsx';
 import ProfileLockSettingsModal from './components/ProfileLockSettingsModal.jsx';
+import ZeroTrustDeviceGate from './components/ZeroTrustDeviceGate.jsx';
+import { AntiCaptureZone, GlobalBlurShield } from './components/SessionShield.jsx';
 import { analyzeDocumentTime } from './utils/timeEngine.js';
 import { resolveEffectiveLockConfig } from './utils/appLockCrypto.js';
+import { computeDeviceDNA } from './utils/zeroTrustSecurity.js';
 
 const UI_LABELS = {
   ps: {
@@ -113,11 +116,16 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
   const [showModal, setShowModal] = useState(false);
   const [trackingDoc, setTrackingDoc] = useState(null);
 
-  // App Lock states
+  // App Lock & Zero-Trust Security states
   const [showLockSettings, setShowLockSettings] = useState(false);
   const [isScreenLocked, setIsScreenLocked] = useState(false);
   const [lockConfigVersion, setLockConfigVersion] = useState(0);
   const initialLockCheckedRef = useRef(false);
+
+  const [blurShieldEnabled, setBlurShieldEnabled] = useState(true);
+  const [hardwarePromptActive, setHardwarePromptActive] = useState(false);
+  const [deviceGateState, setDeviceGateState] = useState({ checked: false, allowed: true, status: 'approved', info: null });
+  const [unresolvedBreachCount, setUnresolvedBreachCount] = useState(0);
 
   // In-app modals for delete / multi-sig approval request / notice
   const [vaultConfirmModal, setVaultConfirmModal] = useState(null); // { actionType, doc, payload, title }
@@ -145,6 +153,59 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
   useEffect(() => {
     if (profile && profile.is_active === false && !isSuperAdmin) onLogout();
   }, [profile, isSuperAdmin, onLogout]);
+
+  const checkDeviceDnaGate = async (webAuthnKeyId = null) => {
+    if (!profile || !isAdminOrSuper) {
+      setDeviceGateState({ checked: true, allowed: true, status: 'non_privileged', info: null });
+      return;
+    }
+    try {
+      const dna = await computeDeviceDNA();
+      const { data, error } = await supabase.rpc('register_or_check_device_dna', {
+        p_device_dna_hash: dna.deviceDnaHash,
+        p_device_label: dna.deviceLabel,
+        p_platform_info: dna.platformInfo,
+        p_browser_info: dna.browserInfo,
+        p_webauthn_key_id: webAuthnKeyId || profile?.app_lock_webauthn_id || null,
+      });
+
+      // Fail gracefully if migration 005 hasn't been executed on Supabase yet
+      if (error) {
+        setDeviceGateState({ checked: true, allowed: true, status: 'unmigrated', info: dna });
+        return;
+      }
+
+      if (data && data.allowed === false) {
+        setDeviceGateState({
+          checked: true,
+          allowed: false,
+          status: data.status || 'pending',
+          info: dna,
+        });
+      } else {
+        setDeviceGateState({ checked: true, allowed: true, status: data?.status || 'approved', info: dna });
+      }
+    } catch {
+      setDeviceGateState((prev) => ({ ...prev, checked: true, allowed: true }));
+    }
+  };
+
+  useEffect(() => {
+    if (profile) {
+      checkDeviceDnaGate();
+    }
+  }, [profile?.id, profile?.role]);
+
+  const fetchUnresolvedBreachCount = async () => {
+    if (!isSuperAdmin) return;
+    const { count, error } = await supabase
+      .from('security_breach_alerts')
+      .select('id', { count: 'exact', head: true })
+      .eq('is_resolved', false);
+    if (!error && typeof count === 'number') {
+      setUnresolvedBreachCount(count);
+    }
+  };
 
   const fetchSecuritySettings = async () => {
     const { data } = await supabase
@@ -178,6 +239,10 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
     fetchDocuments();
     fetchSecuritySettings();
   }, []);
+
+  useEffect(() => {
+    if (isSuperAdmin) fetchUnresolvedBreachCount();
+  }, [isSuperAdmin]);
 
   const classifyStatus = (doc) => {
     const exec = (doc.execution_status || '').toLowerCase();
@@ -431,14 +496,34 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
 
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="min-h-screen bg-[#F1F5F9] text-[#0F172A]">
-      {isScreenLocked && lockConfig.app_lock_enabled && (
+      <GlobalBlurShield
+        enabled={blurShieldEnabled}
+        suspendBlur={hardwarePromptActive}
+        lang={lang}
+      />
+
+      {deviceGateState.checked && !deviceGateState.allowed && (
+        <ZeroTrustDeviceGate
+          lang={lang}
+          user={user}
+          profile={profile}
+          status={deviceGateState.status}
+          deviceInfo={deviceGateState.info}
+          onRecheck={checkDeviceDnaGate}
+          onLogout={onLogout}
+        />
+      )}
+
+      {isScreenLocked && lockConfig.app_lock_enabled && deviceGateState.allowed && (
         <AppLockScreen
           lang={lang}
+          userId={user?.id || profile?.id || ''}
           userName={displayUserName}
           userEmail={user?.email || profile?.email || ''}
           lockConfig={lockConfig}
           onUnlocked={() => setIsScreenLocked(false)}
           onLogout={onLogout}
+          onHardwarePromptActive={setHardwarePromptActive}
         />
       )}
 
@@ -451,6 +536,9 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
         isAdminOrSuper={isAdminOrSuper}
         adminsActionsEnabled={adminsActionsEnabled}
         appLockEnabled={Boolean(lockConfig.app_lock_enabled)}
+        blurShieldEnabled={blurShieldEnabled}
+        onToggleBlurShield={() => setBlurShieldEnabled((v) => !v)}
+        unresolvedBreachCount={unresolvedBreachCount}
         onOpenLockSettings={() => setShowLockSettings(true)}
         onLockNow={() => setIsScreenLocked(true)}
         onLogout={onLogout}
@@ -493,24 +581,29 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
           </div>
         )}
 
-        {/* Strict DB-role rendering for Super Admin Panel */}
+        {/* Strict DB-role rendering for Super Admin Panel wrapped in AntiCaptureZone */}
         {isSuperAdminView && isSuperAdmin ? (
-          <SuperAdminPanel
-            lang={lang}
-            profile={profile}
-            adminsActionsEnabled={adminsActionsEnabled}
-            onSecuritySettingsChanged={(val) => setAdminsActionsEnabled(val)}
-            onDocsChanged={fetchDocuments}
-          />
+          <AntiCaptureZone enabled={true}>
+            <SuperAdminPanel
+              lang={lang}
+              profile={profile}
+              adminsActionsEnabled={adminsActionsEnabled}
+              onSecuritySettingsChanged={(val) => setAdminsActionsEnabled(val)}
+              onDocsChanged={fetchDocuments}
+              onBreachCountChanged={setUnresolvedBreachCount}
+            />
+          </AntiCaptureZone>
         ) : isAdminsPanelView && isAdminOrSuper ? (
-          <AdminsPanel
-            lang={lang}
-            user={user}
-            profile={profile}
-            documents={documents}
-            adminsActionsEnabled={adminsActionsEnabled}
-            onDocsChanged={fetchDocuments}
-          />
+          <AntiCaptureZone enabled={true}>
+            <AdminsPanel
+              lang={lang}
+              user={user}
+              profile={profile}
+              documents={documents}
+              adminsActionsEnabled={adminsActionsEnabled}
+              onDocsChanged={fetchDocuments}
+            />
+          </AntiCaptureZone>
         ) : activeTab === 'overview' ? (
           <MudhOverview
             documents={documents}
@@ -650,6 +743,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
           if (onProfileUpdated) onProfileUpdated(patch);
         }}
         onLockNow={() => setIsScreenLocked(true)}
+        onHardwarePromptActive={setHardwarePromptActive}
       />
     </div>
   );
