@@ -220,8 +220,11 @@ export default function App() {
     supabase.auth.getSession().then(({ data: { session: s } }) => {
       if (active) { setSession(s); setLoading(false); }
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => {
-      if (active) setSession(s);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, s) => {
+      if (active) {
+        setSession(s);
+        if (event === 'PASSWORD_RECOVERY') setShowForgotModal(true);
+      }
     });
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
@@ -281,15 +284,24 @@ export default function App() {
 
   if (session) {
     return (
-      <Dashboard
-        user={session.user}
-        profile={profile}
-        onProfileUpdated={(patch) => setProfile((prev) => ({ ...(prev || {}), ...patch }))}
-        onLogout={async () => { await supabase.auth.signOut(); setSession(null); setProfile(null); }}
-        lang={lang}
-        setLang={setLang}
-        t={t}
-      />
+      <>
+        <Dashboard
+          user={session.user}
+          profile={profile}
+          onProfileUpdated={(patch) => setProfile((prev) => ({ ...(prev || {}), ...patch }))}
+          onLogout={async () => { await supabase.auth.signOut(); setSession(null); setProfile(null); }}
+          lang={lang}
+          setLang={setLang}
+          t={t}
+        />
+        {showForgotModal && (
+          <PasswordResetModal
+            onClose={() => setShowForgotModal(false)}
+            userEmail={email || session.user.email}
+            lang={lang}
+          />
+        )}
+      </>
     );
   }
 
