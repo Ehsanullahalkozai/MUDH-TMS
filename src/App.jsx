@@ -90,6 +90,7 @@ function LanguageSwitcher({ currentLang, onChange }) {
     </div>
   );
 }
+
 function HeaderBanner({ t }) {
   return (
     <header className="w-full px-4 py-4 sm:px-8 lg:px-12">
@@ -277,6 +278,7 @@ export default function App() {
       </div>
     );
   }
+
   if (session) {
     return (
       <Dashboard
@@ -419,4 +421,3 @@ export default function App() {
     </div>
   );
 }
-
