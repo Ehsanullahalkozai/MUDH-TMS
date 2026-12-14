@@ -574,7 +574,6 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
             </button>
           </div>
         )}
-
         {isSuperAdminView && isSuperAdmin ? (
           <AntiCaptureZone enabled={true}>
             <SuperAdminPanel
@@ -687,20 +686,10 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
               </div>
             )}
             <div className="flex items-center justify-end gap-2">
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setVaultConfirmModal(null)}
-                className="rounded-xl bg-slate-200 px-4 py-2 text-xs font-bold text-slate-700"
-              >
+              <button type="button" onClick={() => setVaultConfirmModal(null)} className="rounded-xl bg-slate-200 px-4 py-2 text-xs font-bold text-slate-700">
                 {lang === 'ps' ? 'لغوه کول' : 'انصراف'}
               </button>
-              <button
-                type="button"
-                disabled={vaultSubmitting}
-                onClick={handleConfirmVaultOrSuperAction}
-                className="rounded-xl bg-[#0B3A70] px-4 py-2 text-xs font-extrabold text-white"
-              >
+              <button type="button" disabled={vaultSubmitting} onClick={handleConfirmVaultOrSuperAction} className="rounded-xl bg-[#0B3A70] px-4 py-2 text-xs font-extrabold text-white">
                 {vaultSubmitting ? '...' : lang === 'ps' ? 'تایید او اجرا' : 'تأیید و اجرا'}
               </button>
             </div>
