@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Lock, Mail, Clock } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import Dashboard from './MainDash.jsx';
+import PasswordResetModal from './components/PasswordResetModal.jsx';
 import { DEFAULT_LANG, LANG_DATA } from './i18n.js';
 import { supabase } from './supabaseClient.js';
 import {
@@ -197,7 +198,7 @@ export default function App() {
   const [rememberMe, setRememberMe] = useState(true);
   const [authLoading, setAuthLoading] = useState(false);
   const [error, setError] = useState('');
-  const [forgotInfo, setForgotInfo] = useState(false);
+  const [showForgotModal, setShowForgotModal] = useState(false);
   const [loginLockState, setLoginLockState] = useState(() => getLockoutState('login_portal'));
   const dates = useLiveDateAndTime();
 
@@ -323,12 +324,6 @@ export default function App() {
                 </div>
               )}
 
-              {forgotInfo && (
-                <div className="mb-4 rounded-lg border border-[#C8A24A]/50 bg-[#FAF6EE] p-3 text-center text-xs font-bold text-[#0F172A]">
-                  {t.login.forgotAlert}
-                </div>
-              )}
-
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-[#374151]">{t.login.emailLabel}</label>
@@ -342,8 +337,25 @@ export default function App() {
                   <label className="mb-1.5 block text-sm font-medium text-[#374151]">{t.login.passLabel}</label>
                   <div className="relative">
                     <input type={showPassword ? 'text' : 'password'} required disabled={loginLockState.isLocked} dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t.login.passPlaceholder} className="input-box w-full pl-10 pr-24 text-left disabled:opacity-60" />
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium text-[#374151]">{t.login.passLabel}</label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      disabled={loginLockState.isLocked}
+                      dir="ltr"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={t.login.passPlaceholder}
+                      className="input-box w-full pl-10 pr-24 text-left disabled:opacity-60"
+                    />
                     <Lock size={19} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
-                    <button type="button" onClick={() => setShowPassword((v) => !v)} className="pill-gold absolute right-2.5 top-1/2 -translate-y-1/2 px-3 py-1 text-xs font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="pill-gold absolute right-2.5 top-1/2 -translate-y-1/2 px-3 py-1 text-xs font-bold"
+                    >
                       {showPassword ? t.login.hideBtn : t.login.showBtn}
                     </button>
                   </div>
@@ -351,16 +363,33 @@ export default function App() {
 
                 <div className="flex items-center justify-between text-sm">
                   <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-[#374151]">
-                    <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="h-4 w-4 rounded" />
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="h-4 w-4 rounded"
+                    />
                     <span>{t.login.remember}</span>
                   </label>
-                  <button type="button" onClick={() => setForgotInfo((v) => !v)} className="font-medium underline hover:text-[#C8A24A]">
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotModal(true)}
+                    className="font-medium underline hover:text-[#C8A24A]"
+                  >
                     {t.login.forgot}
                   </button>
                 </div>
 
-                <button type="submit" disabled={authLoading || loginLockState.isLocked} className="btn-navy w-full py-3 text-base font-bold">
-                  {loginLockState.isLocked ? formatMMSS(loginLockState.remainingSeconds) : authLoading ? t.login.submitting : t.login.submitBtn}
+                <button
+                  type="submit"
+                  disabled={authLoading || loginLockState.isLocked}
+                  className="btn-navy w-full py-3 text-base font-bold"
+                >
+                  {loginLockState.isLocked
+                    ? formatMMSS(loginLockState.remainingSeconds)
+                    : authLoading
+                    ? t.login.submitting
+                    : t.login.submitBtn}
                 </button>
               </form>
             </div>
@@ -376,6 +405,14 @@ export default function App() {
       </main>
 
       <OfficialFooter t={t} />
+
+      {showForgotModal && (
+        <PasswordResetModal
+          onClose={() => setShowForgotModal(false)}
+          userEmail={email}
+          lang={lang}
+        />
+      )}
     </div>
   );
 }
