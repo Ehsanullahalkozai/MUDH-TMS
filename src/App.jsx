@@ -90,7 +90,6 @@ function LanguageSwitcher({ currentLang, onChange }) {
     </div>
   );
 }
-
 function HeaderBanner({ t }) {
   return (
     <header className="w-full px-4 py-4 sm:px-8 lg:px-12">
@@ -127,6 +126,7 @@ function HeaderBanner({ t }) {
     </header>
   );
 }
+
 function TripleDates({ t, dates }) {
   const weekdayList = WEEKDAYS[t.langCode] || WEEKDAYS.ps;
   const weekdayName = weekdayList[dates.dayIndex] || '';
@@ -185,7 +185,6 @@ function OfficialFooter({ t }) {
     </footer>
   );
 }
-
 export default function App() {
   const [lang, setLang] = useState(() => localStorage.getItem('mudh_lang') || DEFAULT_LANG);
   const t = LANG_DATA[lang] || LANG_DATA[DEFAULT_LANG];
@@ -278,7 +277,6 @@ export default function App() {
       </div>
     );
   }
-
   if (session) {
     return (
       <Dashboard
@@ -328,15 +326,20 @@ export default function App() {
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-[#374151]">{t.login.emailLabel}</label>
                   <div className="relative">
-                    <input type="email" required disabled={loginLockState.isLocked} dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.login.emailPlaceholder} className="input-box w-full pl-10 pr-4 text-left disabled:opacity-60" />
+                    <input
+                      type="email"
+                      required
+                      disabled={loginLockState.isLocked}
+                      dir="ltr"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder={t.login.emailPlaceholder}
+                      className="input-box w-full pl-10 pr-4 text-left disabled:opacity-60"
+                    />
                     <Mail size={19} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
                   </div>
                 </div>
 
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-[#374151]">{t.login.passLabel}</label>
-                  <div className="relative">
-                    <input type={showPassword ? 'text' : 'password'} required disabled={loginLockState.isLocked} dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t.login.passPlaceholder} className="input-box w-full pl-10 pr-24 text-left disabled:opacity-60" />
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-[#374151]">{t.login.passLabel}</label>
                   <div className="relative">
@@ -416,3 +419,4 @@ export default function App() {
     </div>
   );
 }
+
