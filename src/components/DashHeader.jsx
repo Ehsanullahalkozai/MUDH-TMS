@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   LayoutGrid,
   Bell,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import mudhLogo from '../../MUDH LOGO.jpg';
 import ieaLogo from '../../EMARAT LOGO.webp';
+import PasswordResetModal from './PasswordResetModal.jsx';
 
 const NAV_TABS = [
   { id: 'overview', ps: 'د معلوماتو صفحه', dr: 'صفحه معلومات', en: 'Overview' },
@@ -31,6 +32,7 @@ export default function DashHeader({
   lang,
   setLang,
   userName,
+  userEmail = '',
   isSuperAdmin = false,
   isAdminOrSuper = false,
   adminsActionsEnabled = true,
@@ -51,10 +53,10 @@ export default function DashHeader({
   isAdminsPanelView = false,
 }) {
   const isRtl = lang === 'ps' || lang === 'dr';
+  const [showPwdModal, setShowPwdModal] = useState(false);
 
   return (
     <header dir={isRtl ? 'rtl' : 'ltr'} className="w-full shadow-md">
-      {/* نوار باریک رسمی بالا */}
       <div className="border-b border-white/15 bg-[#082C56] px-3 py-1.5 text-[11px] text-white/90 sm:px-6">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -66,18 +68,10 @@ export default function DashHeader({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Privacy Blur Shield Toggle */}
             {onToggleBlurShield && (
               <button
                 type="button"
                 onClick={onToggleBlurShield}
-                title={
-                  lang === 'ps'
-                    ? 'د پاڼې د اتوماتیک پټولو پوښ (Blur Shield)'
-                    : lang === 'dr'
-                    ? 'پوشش محو خودکار صفحه (Blur Shield)'
-                    : 'Auto Session Blur Shield'
-                }
                 className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-bold transition ${
                   blurShieldEnabled
                     ? 'bg-sky-600/75 text-white hover:bg-sky-600'
@@ -85,17 +79,9 @@ export default function DashHeader({
                 }`}
               >
                 <EyeOff size={11} />
-                <span>
-                  {lang === 'ps'
-                    ? 'امنیتي پوښ'
-                    : lang === 'dr'
-                    ? 'پوشش امنیتی'
-                    : 'Blur Shield'}
-                </span>
+                <span>{lang === 'ps' ? 'امنیتي پوښ' : lang === 'dr' ? 'پوشش امنیتی' : 'Blur Shield'}</span>
               </button>
             )}
-
-            {/* User Profile App Lock Settings Button (Available to every user) */}
             {onOpenLockSettings && (
               <button
                 type="button"
@@ -107,13 +93,7 @@ export default function DashHeader({
                 }`}
               >
                 <Fingerprint size={12} />
-                <span>
-                  {lang === 'ps'
-                    ? 'د سکرین قفل'
-                    : lang === 'dr'
-                    ? 'قفل صفحه'
-                    : 'App Lock'}
-                </span>
+                <span>{lang === 'ps' ? 'د سکرین قفل' : lang === 'dr' ? 'قفل صفحه' : 'App Lock'}</span>
               </button>
             )}
 
@@ -121,7 +101,6 @@ export default function DashHeader({
               <button
                 type="button"
                 onClick={onLockNow}
-                title={lang === 'ps' ? 'همدا اوس قفل کول' : lang === 'dr' ? 'قفل کردن فوری' : 'Lock Now'}
                 className="inline-flex items-center gap-1 rounded-md bg-amber-500/85 px-2 py-0.5 font-bold text-[#082C56] hover:bg-amber-400"
               >
                 <Lock size={11} />
@@ -129,7 +108,15 @@ export default function DashHeader({
               </button>
             )}
 
-            {/* Admins Panel button — strictly visible ONLY when DB role is admin or super_admin */}
+            <button
+              type="button"
+              onClick={() => setShowPwdModal(true)}
+              className="inline-flex items-center gap-1 rounded-md bg-emerald-600/90 px-2.5 py-0.5 font-bold text-white transition hover:bg-emerald-600"
+            >
+              <KeyRound size={11} />
+              <span>{lang === 'ps' ? 'پاسورډ بدلول' : lang === 'dr' ? 'تغییر رمز' : 'Change Password'}</span>
+            </button>
+
             {isAdminOrSuper && (
               <button
                 type="button"
@@ -141,17 +128,10 @@ export default function DashHeader({
                 }`}
               >
                 {!adminsActionsEnabled && !isSuperAdmin ? <Lock size={12} className="text-red-300" /> : <KeyRound size={12} />}
-                <span>
-                  {lang === 'ps'
-                    ? 'د اډمینانو پینل'
-                    : lang === 'dr'
-                    ? 'پنل ادمین‌ها'
-                    : 'Admins Panel'}
-                </span>
+                <span>{lang === 'ps' ? 'د اډمینانو پینل' : lang === 'dr' ? 'پنل ادمین‌ها' : 'Admins Panel'}</span>
               </button>
             )}
 
-            {/* Super Admin button — strictly visible ONLY when DB role is super_admin */}
             {isSuperAdmin && (
               <button
                 type="button"
@@ -182,10 +162,8 @@ export default function DashHeader({
         </div>
       </div>
 
-      {/* نوار آبی اصلی */}
       <div className="bg-[#0B3A70] px-3 text-white sm:px-6">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 py-2 lg:py-0">
-          {/* راست: آیکون شبکه و عنوان سیستم */}
           <div className="flex items-center gap-3 py-2">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white">
               <LayoutGrid size={20} />
@@ -204,7 +182,6 @@ export default function DashHeader({
             </div>
           </div>
 
-          {/* وسط: تب‌های منو */}
           <nav className="flex flex-wrap items-center gap-1">
             {NAV_TABS.map((tab) => {
               const active = !isSuperAdminView && !isAdminsPanelView && activeTab === tab.id;
@@ -215,7 +192,7 @@ export default function DashHeader({
                   onClick={() => setActiveTab && setActiveTab(tab.id)}
                   className={`cursor-pointer px-3.5 py-3 text-xs font-bold transition sm:text-[13px] ${
                     active
-                      ? 'bg-[#17569B] text-white shadow-inner border-b-2 border-[#E5C158]'
+                      ? 'border-b-2 border-[#E5C158] bg-[#17569B] text-white shadow-inner'
                       : 'text-sky-100 hover:bg-white/10 hover:text-white'
                   }`}
                 >
@@ -225,7 +202,6 @@ export default function DashHeader({
             })}
           </nav>
 
-          {/* چپ: ثبت سند جدید، زنگ هشدار، تغییر زبان و خروج */}
           <div className="flex items-center gap-2 py-1.5">
             {onNewDoc && (
               <button
@@ -246,7 +222,7 @@ export default function DashHeader({
             >
               <Bell size={16} />
               {urgentCount > 0 && (
-                <span className="absolute -top-1 -end-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-extrabold text-white">
+                <span className="absolute -end-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-extrabold text-white">
                   {urgentCount}
                 </span>
               )}
@@ -274,6 +250,14 @@ export default function DashHeader({
           </div>
         </div>
       </div>
+
+      {showPwdModal && (
+        <PasswordResetModal
+          onClose={() => setShowPwdModal(false)}
+          userEmail={userEmail}
+          lang={lang}
+        />
+      )}
     </header>
   );
 }
