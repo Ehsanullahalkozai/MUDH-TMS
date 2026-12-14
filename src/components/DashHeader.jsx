@@ -8,12 +8,11 @@ import {
   ShieldAlert,
   KeyRound,
   Lock,
-  Fingerprint,
-  EyeOff,
+  Settings,
 } from 'lucide-react';
 import mudhLogo from '../../MUDH LOGO.jpg';
 import ieaLogo from '../../EMARAT LOGO.webp';
-import PasswordResetModal from './PasswordResetModal.jsx';
+import SettingsModal from './SettingsModal.jsx';
 
 const NAV_TABS = [
   { id: 'overview', ps: 'د معلوماتو صفحه', dr: 'صفحه معلومات', en: 'Overview' },
@@ -33,10 +32,13 @@ export default function DashHeader({
   setLang,
   userName,
   userEmail = '',
+  user,
+  profile,
   isSuperAdmin = false,
   isAdminOrSuper = false,
   adminsActionsEnabled = true,
   appLockEnabled = false,
+  lockConfig,
   blurShieldEnabled = true,
   onToggleBlurShield,
   unresolvedBreachCount = 0,
@@ -53,9 +55,10 @@ export default function DashHeader({
   isAdminsPanelView = false,
 }) {
   const isRtl = lang === 'ps' || lang === 'dr';
-  const [showPwdModal, setShowPwdModal] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   return (
+    <>
     <header dir={isRtl ? 'rtl' : 'ltr'} className="w-full shadow-md">
       <div className="border-b border-white/15 bg-[#082C56] px-3 py-1.5 text-[11px] text-white/90 sm:px-6">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
@@ -68,55 +71,6 @@ export default function DashHeader({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {onToggleBlurShield && (
-              <button
-                type="button"
-                onClick={onToggleBlurShield}
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-bold transition ${
-                  blurShieldEnabled
-                    ? 'bg-sky-600/75 text-white hover:bg-sky-600'
-                    : 'bg-white/10 text-white/70 hover:bg-white/20'
-                }`}
-              >
-                <EyeOff size={11} />
-                <span>{lang === 'ps' ? 'امنیتي پوښ' : lang === 'dr' ? 'پوشش امنیتی' : 'Blur Shield'}</span>
-              </button>
-            )}
-            {onOpenLockSettings && (
-              <button
-                type="button"
-                onClick={onOpenLockSettings}
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 font-bold transition ${
-                  appLockEnabled
-                    ? 'bg-emerald-600/80 text-white hover:bg-emerald-600'
-                    : 'bg-white/10 text-white hover:bg-white/20'
-                }`}
-              >
-                <Fingerprint size={12} />
-                <span>{lang === 'ps' ? 'د سکرین قفل' : lang === 'dr' ? 'قفل صفحه' : 'App Lock'}</span>
-              </button>
-            )}
-
-            {appLockEnabled && onLockNow && (
-              <button
-                type="button"
-                onClick={onLockNow}
-                className="inline-flex items-center gap-1 rounded-md bg-amber-500/85 px-2 py-0.5 font-bold text-[#082C56] hover:bg-amber-400"
-              >
-                <Lock size={11} />
-                <span>{lang === 'ps' ? 'قفل' : lang === 'dr' ? 'قفل' : 'Lock'}</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setShowPwdModal(true)}
-              className="inline-flex items-center gap-1 rounded-md bg-emerald-600/90 px-2.5 py-0.5 font-bold text-white transition hover:bg-emerald-600"
-            >
-              <KeyRound size={11} />
-              <span>{lang === 'ps' ? 'پاسورډ بدلول' : lang === 'dr' ? 'تغییر رمز' : 'Change Password'}</span>
-            </button>
-
             {isAdminOrSuper && (
               <button
                 type="button"
@@ -158,6 +112,14 @@ export default function DashHeader({
               {isSuperAdmin && <Crown size={12} className="text-[#E5C158]" />}
               <span>{userName}</span>
             </span>
+            <button
+              type="button"
+              onClick={() => setShowSettings(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5C158]/50 bg-white/10 px-2.5 py-1.5 font-bold text-white transition hover:bg-white/20"
+            >
+              <Settings size={13} />
+              <span>{lang === 'en' ? 'Settings' : 'تنظیمات'}</span>
+            </button>
           </div>
         </div>
       </div>
@@ -251,13 +213,21 @@ export default function DashHeader({
         </div>
       </div>
 
-      {showPwdModal && (
-        <PasswordResetModal
-          onClose={() => setShowPwdModal(false)}
-          userEmail={userEmail}
-          lang={lang}
-        />
-      )}
     </header>
+    {showSettings && (
+      <SettingsModal
+        onClose={() => setShowSettings(false)}
+        lang={lang}
+        user={user || { email: userEmail }}
+        profile={profile}
+        appLockEnabled={appLockEnabled}
+        lockConfig={lockConfig}
+        blurShieldEnabled={blurShieldEnabled}
+        onToggleBlurShield={onToggleBlurShield}
+        onOpenLockSettings={onOpenLockSettings}
+        onLockNow={onLockNow}
+      />
+    )}
+    </>
   );
 }

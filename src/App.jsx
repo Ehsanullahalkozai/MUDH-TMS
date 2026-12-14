@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, Mail, Clock } from 'lucide-react';
+import { Fingerprint, Grid3X3, Hash, Lock, Mail, Clock } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import Dashboard from './MainDash.jsx';
 import PasswordResetModal from './components/PasswordResetModal.jsx';
@@ -12,6 +12,8 @@ import {
   recordFailedAttempt,
   triggerSilentBreachAlert,
 } from './utils/zeroTrustSecurity.js';
+import { getLocalLockCache } from './utils/appLockCrypto.js';
+import AppLockScreen from './components/AppLockScreen.jsx';
 import mudhLogo from '../MUDH LOGO.jpg';
 import ieaLogo from '../EMARAT LOGO.webp';
 
@@ -20,6 +22,19 @@ const LANGUAGES = [
   { code: 'dr', nativeLabel: 'دری' },
   { code: 'en', nativeLabel: 'English' },
 ];
+
+const AUTH_METHODS = [
+  { id: 'password', icon: Lock, ps: 'پاسورډ', dr: 'رمز عبور', en: 'Password' },
+  { id: 'pin', icon: Hash, ps: 'پین کوډ', dr: 'پین کد', en: 'PIN Code' },
+  { id: 'pattern', icon: Grid3X3, ps: 'الګو / اپلاک', dr: 'الگو / قفل صفحه', en: 'Pattern Lock' },
+  { id: 'biometric', icon: Fingerprint, ps: 'ګوته او مخ', dr: 'اثر انگشت و چهره', en: 'Fingerprint & Face ID' },
+];
+
+const QUICK_LOGIN_GUIDE = {
+  ps: 'مهرباني وکړئ لومړی د برېښنالیک او پټنوم له لارې ننوتل وکړئ، بیا Settings -> Quick Login & Screen Lock (Screen Lock & Biometrics) کې PIN، Pattern یا بایومیټریک فعال کړئ. د فعالې ناستې پر مهال به په همدې وسیله په یوه ټچ خلاصولای شئ.',
+  dr: 'لطفاً نخست با ایمیل و رمز عبور وارد شوید، سپس در Settings -> Quick Login & Screen Lock (Screen Lock & Biometrics) پین، الگو یا بیومتریک را فعال کنید. تا زمانی که نشست فعال باشد، در همین دستگاه با یک لمس باز می‌شود.',
+  en: 'Please sign in once with your email and password, then enable PIN, Pattern, or Biometrics in Settings -> Quick Login & Screen Lock (Screen Lock & Biometrics). Unlocks on this device then take one tap while your sign-in session remains active.',
+};
 
 const WEEKDAYS = {
   ps: ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه', 'شنبه'],
@@ -199,6 +214,10 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [error, setError] = useState('');
   const [showForgotModal, setShowForgotModal] = useState(false);
+  const [authMethod, setAuthMethod] = useState('password');
+  const [quickLoginConfig, setQuickLoginConfig] = useState(null);
+  const [quickLoginIdentity, setQuickLoginIdentity] = useState(null);
+  const [showQuickLoginGuide, setShowQuickLoginGuide] = useState(false);
   const [loginLockState, setLoginLockState] = useState(() => getLockoutState('login_portal'));
   const dates = useLiveDateAndTime();
 
@@ -236,6 +255,118 @@ export default function App() {
     });
   }, [session]);
 
+  useEffect(() => {
+    if (!session?.user?.id || !session.user.email) return;
+    try {
+      localStorage.setItem(
+        'mudh_quick_login_identity',
+        JSON.stringify({ userId: session.user.id, email: session.user.email.toLowerCase() })
+      );
+    } catch {}
+  }, [session?.user?.id, session?.user?.email]);
+
+  const selectAuthMethod = (method) => {
+    setAuthMethod(method);
+    setError('');
+    setShowQuickLoginGuide(false);
+    setQuickLoginConfig(null);
+    setQuickLoginIdentity(null);
+    if (method === 'password') return;
+
+    let identity;
+    try {
+      identity = JSON.parse(localStorage.getItem('mudh_quick_login_identity') || 'null');
+    } catch {
+      identity = null;
+    }
+
+    if (!email.trim() || !identity?.userId || identity.email !== email.trim().toLowerCase()) {
+      setShowQuickLoginGuide(true);
+      return;
+    }
+
+    const config = getLocalLockCache(identity.userId);
+    const hasPin = Boolean(config?.app_lock_pin_hash);
+    const hasPattern = Boolean(config?.app_lock_pattern_hash);
+    const hasBiometric =
+      (config?.app_lock_biometric_enabled && config?.app_lock_webauthn_id) ||
+      (config?.app_lock_face_enabled && config?.app_lock_face_descriptor);
+    const available =
+      (method === 'pin' && hasPin) ||
+      (method === 'pattern' && hasPattern) ||
+      (method === 'biometric' && hasBiometric);
+
+    if (!available) {
+      setShowQuickLoginGuide(true);
+      return;
+    }
+
+    setQuickLoginIdentity(identity);
+    setQuickLoginConfig(config);
+  };
+
+  const getQuickLoginPromptConfig = () => {
+    if (!quickLoginConfig) return null;
+    if (authMethod === 'pin') {
+      return {
+        ...quickLoginConfig,
+        app_lock_method: 'pin',
+        app_lock_pattern_hash: null,
+        app_lock_biometric_enabled: false,
+        app_lock_webauthn_id: null,
+        app_lock_face_enabled: false,
+        app_lock_face_descriptor: null,
+      };
+    }
+    if (authMethod === 'pattern') {
+      return {
+        ...quickLoginConfig,
+        app_lock_method: 'pattern',
+        app_lock_pin_hash: null,
+        app_lock_biometric_enabled: false,
+        app_lock_webauthn_id: null,
+        app_lock_face_enabled: false,
+        app_lock_face_descriptor: null,
+      };
+    }
+    return {
+      ...quickLoginConfig,
+      app_lock_method: quickLoginConfig.app_lock_face_enabled ? 'face' : 'biometric',
+      app_lock_pin_hash: null,
+      app_lock_pattern_hash: null,
+    };
+  };
+
+  const handleQuickLoginUnlocked = async () => {
+    try {
+      const { data, error: refreshError } = await supabase.auth.refreshSession();
+      if (refreshError || !data.session || data.session.user.id !== quickLoginIdentity?.userId) {
+        setError(
+          lang === 'ps'
+            ? 'د چټک ننوتلو ناسته فعاله نه ده. مهرباني وکړئ د برېښنالیک او پټنوم له لارې ننوتل وکړئ.'
+            : lang === 'dr'
+            ? 'نشست ورود سریع فعال نیست. لطفاً با ایمیل و رمز عبور وارد شوید.'
+            : 'No active sign-in session is available. Please sign in with your email and password.'
+        );
+        setQuickLoginConfig(null);
+        setAuthMethod('password');
+        return;
+      }
+      clearLockoutState('login_portal');
+      setSession(data.session);
+    } catch {
+      setError(
+        lang === 'ps'
+          ? 'د چټک ننوتلو ناسته فعاله نه ده. مهرباني وکړئ د برېښنالیک او پټنوم له لارې ننوتل وکړئ.'
+          : lang === 'dr'
+          ? 'نشست ورود سریع فعال نیست. لطفاً با ایمیل و رمز عبور وارد شوید.'
+          : 'No active sign-in session is available. Please sign in with your email and password.'
+      );
+      setQuickLoginConfig(null);
+      setAuthMethod('password');
+    }
+  };
+
   const formatMMSS = (sec) => {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
@@ -244,6 +375,7 @@ export default function App() {
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    if (authMethod !== 'password') return;
     const currentLock = getLockoutState('login_portal');
     setLoginLockState(currentLock);
     if (currentLock.isLocked) return;
@@ -330,6 +462,28 @@ export default function App() {
                 {t.login.heading}
               </h2>
 
+              <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Authentication method">
+                {AUTH_METHODS.map(({ id, icon: Icon, ps, dr, en }) => {
+                  const active = authMethod === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => selectAuthMethod(id)}
+                      aria-pressed={active}
+                      className={`flex min-h-[78px] flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-center text-[11px] font-extrabold transition sm:text-xs ${
+                        active
+                          ? 'border-[#C8A24A] bg-gradient-to-br from-[#0B3A70] to-[#082C56] text-[#F4D77A] shadow-md ring-2 ring-[#C8A24A]/25'
+                          : 'border-[#C8A24A]/35 bg-[#FFFDF7] text-[#0B3A70] hover:border-[#C8A24A] hover:bg-[#F8F0DA]'
+                      }`}
+                    >
+                      <Icon size={18} />
+                      <span>{lang === 'ps' ? ps : lang === 'dr' ? dr : en}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
               {(loginLockState.isLocked || error) && (
                 <div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-center text-sm font-bold text-red-800">
                   {loginLockState.isLocked ? lockedMsg : error}
@@ -354,40 +508,44 @@ export default function App() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-[#374151]">{t.login.passLabel}</label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      required
-                      disabled={loginLockState.isLocked}
-                      dir="ltr"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder={t.login.passPlaceholder}
-                      className="input-box w-full pl-10 pr-24 text-left disabled:opacity-60"
-                    />
-                    <Lock size={19} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      className="pill-gold absolute right-2.5 top-1/2 -translate-y-1/2 px-3 py-1 text-xs font-bold"
-                    >
-                      {showPassword ? t.login.hideBtn : t.login.showBtn}
-                    </button>
+                {authMethod === 'password' && (
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-[#374151]">{t.login.passLabel}</label>
+                    <div className="relative">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        disabled={loginLockState.isLocked}
+                        dir="ltr"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder={t.login.passPlaceholder}
+                        className="input-box w-full pl-10 pr-24 text-left disabled:opacity-60"
+                      />
+                      <Lock size={19} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        className="pill-gold absolute right-2.5 top-1/2 -translate-y-1/2 px-3 py-1 text-xs font-bold"
+                      >
+                        {showPassword ? t.login.hideBtn : t.login.showBtn}
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <div className="flex items-center justify-between text-sm">
-                  <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-[#374151]">
-                    <input
-                      type="checkbox"
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                      className="h-4 w-4 rounded"
-                    />
-                    <span>{t.login.remember}</span>
-                  </label>
+                  {authMethod === 'password' ? (
+                    <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-[#374151]">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="h-4 w-4 rounded"
+                      />
+                      <span>{t.login.remember}</span>
+                    </label>
+                  ) : <span />}
                   <button
                     type="button"
                     onClick={() => setShowForgotModal(true)}
@@ -397,18 +555,26 @@ export default function App() {
                   </button>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={authLoading || loginLockState.isLocked}
-                  className="btn-navy w-full py-3 text-base font-bold"
-                >
-                  {loginLockState.isLocked
-                    ? formatMMSS(loginLockState.remainingSeconds)
-                    : authLoading
-                    ? t.login.submitting
-                    : t.login.submitBtn}
-                </button>
+                {authMethod === 'password' && (
+                  <button
+                    type="submit"
+                    disabled={authLoading || loginLockState.isLocked}
+                    className="btn-navy w-full py-3 text-base font-bold"
+                  >
+                    {loginLockState.isLocked
+                      ? formatMMSS(loginLockState.remainingSeconds)
+                      : authLoading
+                      ? t.login.submitting
+                      : t.login.submitBtn}
+                  </button>
+                )}
               </form>
+
+              {showQuickLoginGuide && (
+                <div className="mt-4 rounded-xl border border-[#C8A24A]/50 bg-[#FFF9E8] p-3 text-center text-xs font-semibold leading-relaxed text-[#334155]">
+                  {QUICK_LOGIN_GUIDE[lang] || QUICK_LOGIN_GUIDE.ps}
+                </div>
+              )}
             </div>
           </div>
 
@@ -428,6 +594,22 @@ export default function App() {
           onClose={() => setShowForgotModal(false)}
           userEmail={email}
           lang={lang}
+        />
+      )}
+      {quickLoginConfig && (
+        <AppLockScreen
+          lang={lang}
+          userId={quickLoginIdentity?.userId || ''}
+          userName={email}
+          userEmail={email}
+          lockConfig={getQuickLoginPromptConfig()}
+          onUnlocked={handleQuickLoginUnlocked}
+          logoutLabel={lang === 'ps' ? 'بېرته پټنوم ته' : lang === 'dr' ? 'بازگشت به رمز عبور' : 'Back to password'}
+          onLogout={() => {
+            setQuickLoginConfig(null);
+            setQuickLoginIdentity(null);
+            setAuthMethod('password');
+          }}
         />
       )}
     </div>

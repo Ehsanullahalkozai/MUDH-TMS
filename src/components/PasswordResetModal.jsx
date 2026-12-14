@@ -5,7 +5,7 @@ import InternationalPhoneInput from './InternationalPhoneInput.jsx';
 
 const normalizePhone = (phone) => String(phone || '').replace(/\D/g, '');
 
-export default function PasswordResetModal({ onClose, userEmail = '', lang = 'ps' }) {
+export default function PasswordResetModal({ onClose, userEmail = '', lang = 'ps', embedded = false }) {
   const [session, setSession] = useState(null);
   const [email, setEmail] = useState(userEmail);
   const [phone, setPhone] = useState('');
@@ -20,7 +20,7 @@ export default function PasswordResetModal({ onClose, userEmail = '', lang = 'ps
   const isDari = lang === 'dr';
   const text = isEnglish
     ? {
-        title: 'Reset or change password',
+        title: embedded ? 'Change password' : 'Reset or change password',
         email: 'Registered email',
         phone: 'Registered international phone number',
         password: 'New password',
@@ -37,7 +37,7 @@ export default function PasswordResetModal({ onClose, userEmail = '', lang = 'ps
       }
     : isDari
     ? {
-        title: 'بازیابی یا تغییر رمز عبور',
+        title: embedded ? 'تغییر رمز عبور' : 'بازیابی یا تغییر رمز عبور',
         email: 'ایمیل ثبت‌شده',
         phone: 'شماره بین‌المللی ثبت‌شده',
         password: 'رمز عبور جدید',
@@ -53,7 +53,7 @@ export default function PasswordResetModal({ onClose, userEmail = '', lang = 'ps
         profileMissing: 'پروفایل شما پیدا نشد. با مدیر تماس بگیرید.',
       }
     : {
-        title: 'د پټنوم بیا تنظیم یا بدلول',
+        title: embedded ? 'پټنوم بدلول' : 'د پټنوم بیا تنظیم یا بدلول',
         email: 'ثبت شوی برېښنالیک',
         phone: 'ثبت شوې نړیواله د ټیلیفون شمېره',
         password: 'نوی پټنوم',
@@ -151,22 +151,23 @@ export default function PasswordResetModal({ onClose, userEmail = '', lang = 'ps
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4" role="presentation">
-      <section
-        aria-labelledby="password-reset-title"
-        aria-modal="true"
-        className="w-full max-w-md rounded-2xl border border-[#C8A24A]/50 bg-[#FAF8F2] p-5 shadow-2xl sm:p-7"
-        dir={isEnglish ? 'ltr' : 'rtl'}
-        role="dialog"
-      >
+  const formContent = (
+    <section
+      aria-labelledby="password-reset-title"
+      aria-modal={embedded ? undefined : 'true'}
+      className={`w-full ${embedded ? '' : 'max-w-md rounded-2xl border border-[#C8A24A]/50 bg-[#FAF8F2] p-5 shadow-2xl sm:p-7'}`}
+      dir={isEnglish ? 'ltr' : 'rtl'}
+      role={embedded ? undefined : 'dialog'}
+    >
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2 id="password-reset-title" className="text-lg font-extrabold text-[#0B3A70]">
             {text.title}
           </h2>
-          <button type="button" onClick={onClose} aria-label={text.close} className="rounded-lg p-1.5 hover:bg-slate-200">
-            <X size={20} />
-          </button>
+          {!embedded && (
+            <button type="button" onClick={onClose} aria-label={text.close} className="rounded-lg p-1.5 hover:bg-slate-200">
+              <X size={20} />
+            </button>
+          )}
         </div>
 
         {loading ? (
@@ -231,7 +232,13 @@ export default function PasswordResetModal({ onClose, userEmail = '', lang = 'ps
             </button>
           </form>
         )}
-      </section>
+    </section>
+  );
+
+  if (embedded) return formContent;
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4" role="presentation">
+      {formContent}
     </div>
   );
 }

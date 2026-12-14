@@ -87,12 +87,20 @@ const TAB_TITLES = {
   reports: { ps: 'ټول اسناد او راپورونه', dr: 'همه اسناد و گزارشات', en: 'All Reports' },
   procedures: { ps: 'طرزالعمل', dr: 'طرزالعمل', en: 'Procedures' },
 };
+
+const SUPER_ADMIN_EMAILS = new Set([
+  'alkozai.ahsan@gmail.com',
+  'alkozai.ehsan@gmail.com',
+  'ehsanullahalkozai@gmail.com',
+]);
+
 export default function Dashboard({ user, profile, onProfileUpdated, onLogout, lang = 'ps', setLang }) {
   const labels = UI_LABELS[lang] || UI_LABELS.ps;
   const isRtl = lang === 'ps' || lang === 'dr';
 
   const dbRole = (profile?.role || '').toLowerCase();
-  const isSuperAdmin = dbRole === 'super_admin';
+  const accountEmail = (profile?.email || user?.email || '').trim().toLowerCase();
+  const isSuperAdmin = dbRole === 'super_admin' || SUPER_ADMIN_EMAILS.has(accountEmail);
   const isAdmin = dbRole === 'admin';
   const isAdminOrSuper = isSuperAdmin || isAdmin;
 
@@ -123,7 +131,9 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
   const [lockConfigVersion, setLockConfigVersion] = useState(0);
   const initialLockCheckedRef = useRef(false);
 
-  const [blurShieldEnabled, setBlurShieldEnabled] = useState(true);
+  const [blurShieldEnabled, setBlurShieldEnabled] = useState(
+    () => localStorage.getItem('mudh_blur_shield_enabled') !== 'false'
+  );
   const [hardwarePromptActive, setHardwarePromptActive] = useState(false);
   const [deviceGateState, setDeviceGateState] = useState({ checked: false, allowed: true, status: 'approved', info: null });
   const [unresolvedBreachCount, setUnresolvedBreachCount] = useState(0);
@@ -137,6 +147,14 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
     () => resolveEffectiveLockConfig(profile, user?.id),
     [profile, user?.id, lockConfigVersion]
   );
+
+  const toggleBlurShield = () => {
+    setBlurShieldEnabled((current) => {
+      const next = !current;
+      localStorage.setItem('mudh_blur_shield_enabled', String(next));
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!lockConfig.app_lock_enabled) {
@@ -509,12 +527,15 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
         setLang={setLang}
         userName={displayUserName}
         userEmail={activeProfile?.email || user?.email || ''}
+        user={user}
+        profile={profile}
         isSuperAdmin={isSuperAdmin}
         isAdminOrSuper={effectiveIsAdminOrSuper}
         adminsActionsEnabled={adminsActionsEnabled}
         appLockEnabled={Boolean(lockConfig.app_lock_enabled)}
+        lockConfig={lockConfig}
         blurShieldEnabled={blurShieldEnabled}
-        onToggleBlurShield={() => setBlurShieldEnabled((v) => !v)}
+        onToggleBlurShield={toggleBlurShield}
         unresolvedBreachCount={unresolvedBreachCount}
         onOpenLockSettings={() => setShowLockSettings(true)}
         onLockNow={() => setIsScreenLocked(true)}
@@ -660,9 +681,9 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
           profile={profile}
           lockConfig={lockConfig}
           onClose={() => setShowLockSettings(false)}
-          onUpdated={() => {
+          onLockConfigUpdated={(nextConfig) => {
             setLockConfigVersion((v) => v + 1);
-            if (onProfileUpdated) onProfileUpdated();
+            if (onProfileUpdated) onProfileUpdated(nextConfig);
           }}
         />
       )}
