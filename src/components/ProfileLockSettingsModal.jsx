@@ -34,6 +34,7 @@ export default function ProfileLockSettingsModal({
   user,
   profile,
   lang = 'ps',
+  embedded = false,
   onLockConfigUpdated,
   onLockNow,
   onHardwarePromptActive,
@@ -401,10 +402,12 @@ export default function ProfileLockSettingsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/65 p-3 sm:p-5">
+    <div className={embedded ? 'w-full' : 'fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/65 p-3 sm:p-5'}>
       <div
         dir={isRtl ? 'rtl' : 'ltr'}
-        className="my-auto max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border-2 border-[#C8A24A] bg-[#FAF8F2] p-5 shadow-2xl"
+        className={`w-full overflow-y-auto rounded-3xl border-2 border-[#C8A24A] bg-[#FAF8F2] p-5 shadow-2xl ${
+          embedded ? 'max-h-[70vh] max-w-none' : 'my-auto max-h-[92vh] max-w-2xl'
+        }`}
       >
         {/* Modal Header */}
         <div className="mb-4 flex items-center justify-between border-b border-[#C8A24A]/40 pb-3">

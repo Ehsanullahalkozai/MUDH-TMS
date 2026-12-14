@@ -12,8 +12,12 @@ import {
   recordFailedAttempt,
   triggerSilentBreachAlert,
 } from './utils/zeroTrustSecurity.js';
-import { getLocalLockCache } from './utils/appLockCrypto.js';
-import AppLockScreen from './components/AppLockScreen.jsx';
+import QuickLoginPrompt from './components/QuickLoginPrompt.jsx';
+import {
+  getLocalQuickLoginAvailability,
+  loginWithQuickBiometric,
+  loginWithQuickSecret,
+} from './utils/quickLoginAuth.js';
 import mudhLogo from '../MUDH LOGO.jpg';
 import ieaLogo from '../EMARAT LOGO.webp';
 
@@ -31,9 +35,14 @@ const AUTH_METHODS = [
 ];
 
 const QUICK_LOGIN_GUIDE = {
-  ps: 'مهرباني وکړئ لومړی د برېښنالیک او پټنوم له لارې ننوتل وکړئ، بیا Settings -> Quick Login & Screen Lock (Screen Lock & Biometrics) کې PIN، Pattern یا بایومیټریک فعال کړئ. د فعالې ناستې پر مهال به په همدې وسیله په یوه ټچ خلاصولای شئ.',
-  dr: 'لطفاً نخست با ایمیل و رمز عبور وارد شوید، سپس در Settings -> Quick Login & Screen Lock (Screen Lock & Biometrics) پین، الگو یا بیومتریک را فعال کنید. تا زمانی که نشست فعال باشد، در همین دستگاه با یک لمس باز می‌شود.',
-  en: 'Please sign in once with your email and password, then enable PIN, Pattern, or Biometrics in Settings -> Quick Login & Screen Lock (Screen Lock & Biometrics). Unlocks on this device then take one tap while your sign-in session remains active.',
+  ps: 'مهرباني وکړئ لومړی د برېښنالیک او پټنوم له لارې ننوتل وکړئ، بیا Settings -> Quick Login & Screen Lock (Screen Lock & Biometrics) کې PIN، Pattern یا بایومیټریک فعال کړئ. وروسته به په همدې وسیله له لاسلیک وتلو وروسته هم په یوه ټچ بیا ننوتلای شئ.',
+  dr: 'لطفاً نخست با ایمیل و رمز عبور وارد شوید، سپس در Settings -> Quick Login & Screen Lock (Screen Lock & Biometrics) پین، الگو یا بیومتریک را فعال کنید. پس از آن می‌توانید در همین دستگاه حتی بعد از خروج با یک لمس دوباره وارد شوید.',
+  en: 'Please sign in once with your email and password, then enable PIN, Pattern, or Biometrics in Settings -> Quick Login & Screen Lock (Screen Lock & Biometrics). After enrollment, you can sign in again on this device with one tap, even after signing out.',
+};
+const QUICK_LOGIN_TRY_LABEL = {
+  ps: 'زه مخکې ثبت شوی پین یا بڼه لرم',
+  dr: 'از اطلاعات ثبت‌شده خود استفاده می‌کنم',
+  en: 'Try a credential I already enrolled',
 };
 
 const WEEKDAYS = {
@@ -215,8 +224,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [authMethod, setAuthMethod] = useState('password');
-  const [quickLoginConfig, setQuickLoginConfig] = useState(null);
-  const [quickLoginIdentity, setQuickLoginIdentity] = useState(null);
+  const [showQuickLoginPrompt, setShowQuickLoginPrompt] = useState(false);
   const [showQuickLoginGuide, setShowQuickLoginGuide] = useState(false);
   const [loginLockState, setLoginLockState] = useState(() => getLockoutState('login_portal'));
   const dates = useLiveDateAndTime();
@@ -255,116 +263,37 @@ export default function App() {
     });
   }, [session]);
 
-  useEffect(() => {
-    if (!session?.user?.id || !session.user.email) return;
-    try {
-      localStorage.setItem(
-        'mudh_quick_login_identity',
-        JSON.stringify({ userId: session.user.id, email: session.user.email.toLowerCase() })
-      );
-    } catch {}
-  }, [session?.user?.id, session?.user?.email]);
-
   const selectAuthMethod = (method) => {
     setAuthMethod(method);
     setError('');
     setShowQuickLoginGuide(false);
-    setQuickLoginConfig(null);
-    setQuickLoginIdentity(null);
+    setShowQuickLoginPrompt(false);
     if (method === 'password') return;
 
-    let identity;
-    try {
-      identity = JSON.parse(localStorage.getItem('mudh_quick_login_identity') || 'null');
-    } catch {
-      identity = null;
-    }
-
-    if (!email.trim() || !identity?.userId || identity.email !== email.trim().toLowerCase()) {
+    const availability = getLocalQuickLoginAvailability(email);
+    if (!availability[method]) {
       setShowQuickLoginGuide(true);
       return;
     }
-
-    const config = getLocalLockCache(identity.userId);
-    const hasPin = Boolean(config?.app_lock_pin_hash);
-    const hasPattern = Boolean(config?.app_lock_pattern_hash);
-    const hasBiometric =
-      (config?.app_lock_biometric_enabled && config?.app_lock_webauthn_id) ||
-      (config?.app_lock_face_enabled && config?.app_lock_face_descriptor);
-    const available =
-      (method === 'pin' && hasPin) ||
-      (method === 'pattern' && hasPattern) ||
-      (method === 'biometric' && hasBiometric);
-
-    if (!available) {
-      setShowQuickLoginGuide(true);
-      return;
-    }
-
-    setQuickLoginIdentity(identity);
-    setQuickLoginConfig(config);
+    setShowQuickLoginPrompt(true);
   };
 
-  const getQuickLoginPromptConfig = () => {
-    if (!quickLoginConfig) return null;
-    if (authMethod === 'pin') {
-      return {
-        ...quickLoginConfig,
-        app_lock_method: 'pin',
-        app_lock_pattern_hash: null,
-        app_lock_biometric_enabled: false,
-        app_lock_webauthn_id: null,
-        app_lock_face_enabled: false,
-        app_lock_face_descriptor: null,
-      };
-    }
-    if (authMethod === 'pattern') {
-      return {
-        ...quickLoginConfig,
-        app_lock_method: 'pattern',
-        app_lock_pin_hash: null,
-        app_lock_biometric_enabled: false,
-        app_lock_webauthn_id: null,
-        app_lock_face_enabled: false,
-        app_lock_face_descriptor: null,
-      };
-    }
-    return {
-      ...quickLoginConfig,
-      app_lock_method: quickLoginConfig.app_lock_face_enabled ? 'face' : 'biometric',
-      app_lock_pin_hash: null,
-      app_lock_pattern_hash: null,
-    };
+  const handleQuickLogin = async (secret) => {
+    const nextSession =
+      authMethod === 'biometric'
+        ? await loginWithQuickBiometric(email.trim())
+        : await loginWithQuickSecret(email.trim(), authMethod, secret);
+    if (nextSession?.user?.email) setEmail(nextSession.user.email);
+    setShowQuickLoginPrompt(false);
+    setShowQuickLoginGuide(false);
+    setSession(nextSession);
+    clearLockoutState('login_portal');
   };
 
-  const handleQuickLoginUnlocked = async () => {
-    try {
-      const { data, error: refreshError } = await supabase.auth.refreshSession();
-      if (refreshError || !data.session || data.session.user.id !== quickLoginIdentity?.userId) {
-        setError(
-          lang === 'ps'
-            ? 'د چټک ننوتلو ناسته فعاله نه ده. مهرباني وکړئ د برېښنالیک او پټنوم له لارې ننوتل وکړئ.'
-            : lang === 'dr'
-            ? 'نشست ورود سریع فعال نیست. لطفاً با ایمیل و رمز عبور وارد شوید.'
-            : 'No active sign-in session is available. Please sign in with your email and password.'
-        );
-        setQuickLoginConfig(null);
-        setAuthMethod('password');
-        return;
-      }
-      clearLockoutState('login_portal');
-      setSession(data.session);
-    } catch {
-      setError(
-        lang === 'ps'
-          ? 'د چټک ننوتلو ناسته فعاله نه ده. مهرباني وکړئ د برېښنالیک او پټنوم له لارې ننوتل وکړئ.'
-          : lang === 'dr'
-          ? 'نشست ورود سریع فعال نیست. لطفاً با ایمیل و رمز عبور وارد شوید.'
-          : 'No active sign-in session is available. Please sign in with your email and password.'
-      );
-      setQuickLoginConfig(null);
-      setAuthMethod('password');
-    }
+  const promptQuickLoginAnyway = () => {
+    if (!email.trim()) return;
+    setShowQuickLoginGuide(false);
+    setShowQuickLoginPrompt(true);
   };
 
   const formatMMSS = (sec) => {
@@ -497,7 +426,7 @@ export default function App() {
                     <input
                       type="email"
                       required
-                      disabled={loginLockState.isLocked}
+                      disabled={loginLockState.isLocked || showQuickLoginPrompt}
                       dir="ltr"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -571,9 +500,26 @@ export default function App() {
               </form>
 
               {showQuickLoginGuide && (
-                <div className="mt-4 rounded-xl border border-[#C8A24A]/50 bg-[#FFF9E8] p-3 text-center text-xs font-semibold leading-relaxed text-[#334155]">
-                  {QUICK_LOGIN_GUIDE[lang] || QUICK_LOGIN_GUIDE.ps}
+                <div className="mt-4 space-y-3 rounded-xl border border-[#C8A24A]/50 bg-[#FFF9E8] p-3 text-center text-xs font-semibold leading-relaxed text-[#334155]">
+                  <p>{QUICK_LOGIN_GUIDE[lang] || QUICK_LOGIN_GUIDE.ps}</p>
+                  <button
+                    type="button"
+                    disabled={!email.trim()}
+                    onClick={promptQuickLoginAnyway}
+                    className="rounded-lg border border-[#C8A24A] px-3 py-2 font-extrabold text-[#0B3A70] hover:bg-[#F8F0DA] disabled:opacity-50"
+                  >
+                    {QUICK_LOGIN_TRY_LABEL[lang] || QUICK_LOGIN_TRY_LABEL.en}
+                  </button>
                 </div>
+              )}
+              {showQuickLoginPrompt && (
+                <QuickLoginPrompt
+                  email={email}
+                  method={authMethod}
+                  lang={lang}
+                  onCancel={() => setShowQuickLoginPrompt(false)}
+                  onAuthenticate={handleQuickLogin}
+                />
               )}
             </div>
           </div>
@@ -594,22 +540,6 @@ export default function App() {
           onClose={() => setShowForgotModal(false)}
           userEmail={email}
           lang={lang}
-        />
-      )}
-      {quickLoginConfig && (
-        <AppLockScreen
-          lang={lang}
-          userId={quickLoginIdentity?.userId || ''}
-          userName={email}
-          userEmail={email}
-          lockConfig={getQuickLoginPromptConfig()}
-          onUnlocked={handleQuickLoginUnlocked}
-          logoutLabel={lang === 'ps' ? 'بېرته پټنوم ته' : lang === 'dr' ? 'بازگشت به رمز عبور' : 'Back to password'}
-          onLogout={() => {
-            setQuickLoginConfig(null);
-            setQuickLoginIdentity(null);
-            setAuthMethod('password');
-          }}
         />
       )}
     </div>

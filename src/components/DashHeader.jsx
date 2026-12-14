@@ -42,7 +42,8 @@ export default function DashHeader({
   blurShieldEnabled = true,
   onToggleBlurShield,
   unresolvedBreachCount = 0,
-  onOpenLockSettings,
+  onLockConfigUpdated,
+  onHardwarePromptActive,
   onLockNow,
   onLogout,
   activeTab = 'overview',
@@ -224,7 +225,8 @@ export default function DashHeader({
         lockConfig={lockConfig}
         blurShieldEnabled={blurShieldEnabled}
         onToggleBlurShield={onToggleBlurShield}
-        onOpenLockSettings={onOpenLockSettings}
+        onLockConfigUpdated={onLockConfigUpdated}
+        onHardwarePromptActive={onHardwarePromptActive}
         onLockNow={onLockNow}
       />
     )}

@@ -1,0 +1,4 @@
+project_id = "mudh-tms"
+
+[functions.quick-login-auth]
+verify_jwt = false

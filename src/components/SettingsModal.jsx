@@ -10,6 +10,8 @@ import {
   X,
 } from 'lucide-react';
 import PasswordResetModal from './PasswordResetModal.jsx';
+import ProfileLockSettingsModal from './ProfileLockSettingsModal.jsx';
+import QuickLoginEnrollmentPanel from './QuickLoginEnrollmentPanel.jsx';
 
 const TAB_IDS = ['profile', 'password', 'quickLogin', 'privacy'];
 
@@ -22,13 +24,15 @@ export default function SettingsModal({
   lockConfig,
   blurShieldEnabled = true,
   onToggleBlurShield,
-  onOpenLockSettings,
+  onLockConfigUpdated,
+  onHardwarePromptActive,
   onLockNow,
 }) {
   const isEnglish = lang === 'en';
   const isDari = lang === 'dr';
   const isRtl = !isEnglish;
   const [activeTab, setActiveTab] = useState('profile');
+  const [showScreenLockSettings, setShowScreenLockSettings] = useState(false);
 
   const text = isEnglish
     ? {
@@ -46,7 +50,8 @@ export default function SettingsModal({
         enabled: 'Enabled',
         disabled: 'Not enabled',
         quickDesc: 'Enroll PIN, pattern, or device biometrics for quick unlock on this device.',
-        configure: 'Configure PIN, Pattern & Biometrics',
+        screenLock: 'Configure on-device Screen Lock',
+        screenLockStatus: 'On-device Screen Lock methods',
         lockNow: 'Lock screen now',
         blurTitle: 'Auto Session Blur Shield',
         blurDesc: 'Blur the application when this window loses focus or a screenshot shortcut is detected.',
@@ -69,7 +74,8 @@ export default function SettingsModal({
         enabled: 'فعال',
         disabled: 'فعال نیست',
         quickDesc: 'پین، الگو یا بیومتریک دستگاه را برای بازکردن سریع در این دستگاه ثبت کنید.',
-        configure: 'تنظیم پین، الگو و بیومتریک',
+        screenLock: 'تنظیم قفل صفحه این دستگاه',
+        screenLockStatus: 'روش‌های قفل صفحه این دستگاه',
         lockNow: 'قفل کردن صفحه',
         blurTitle: 'پوشش خودکار نشست',
         blurDesc: 'هنگام خارج شدن پنجره از تمرکز یا تشخیص میان‌بر تصویرگیری، برنامه محو شود.',
@@ -91,7 +97,8 @@ export default function SettingsModal({
         enabled: 'فعال',
         disabled: 'فعال نه دی',
         quickDesc: 'په همدې وسیله د چټک خلاصولو لپاره PIN، بڼه یا بایومیټریک ثبت کړئ.',
-        configure: 'PIN، Pattern او بایومیټریک تنظیمول',
+        screenLock: 'د همدې وسیلې سکرین قفل تنظیمول',
+        screenLockStatus: 'د همدې وسیلې د سکرین قفل طریقې',
         lockNow: 'سکرین همدا اوس قفل کول',
         blurTitle: 'د ناستې اتومات امنیتي پوښ',
         blurDesc: 'کله چې کړکۍ له تمرکزه ووځي یا د سکرین‌شاټ لنډلار وموندل شي، اپلیکیشن پټوي.',
@@ -187,6 +194,9 @@ export default function SettingsModal({
               <div>
                 <h3 className="mb-2 text-base font-extrabold text-[#0B3A70]">{text.quickLogin}</h3>
                 <p className="mb-5 text-sm leading-relaxed text-slate-600">{text.quickDesc}</p>
+                <QuickLoginEnrollmentPanel email={user?.email || profile?.email || ''} lang={lang} />
+                <div className="my-6 border-t border-[#C8A24A]/30" />
+                <h4 className="mb-3 text-sm font-extrabold text-[#0B3A70]">{text.screenLockStatus}</h4>
                 <div className="mb-5 grid gap-3 sm:grid-cols-3">
                   {[
                     [<KeyRound size={18} />, isEnglish ? 'PIN Code' : isDari ? 'پین کد' : 'پین کوډ', lockConfig?.app_lock_pin_hash],
@@ -212,11 +222,11 @@ export default function SettingsModal({
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={onOpenLockSettings}
+                    onClick={() => setShowScreenLockSettings((shown) => !shown)}
                     className="inline-flex items-center gap-2 rounded-xl bg-[#0B3A70] px-4 py-2.5 text-xs font-extrabold text-[#F4D77A] shadow hover:bg-[#082C56]"
                   >
                     <Fingerprint size={16} />
-                    {text.configure}
+                    {text.screenLock}
                   </button>
                   {appLockEnabled && onLockNow && (
                     <button
@@ -232,6 +242,24 @@ export default function SettingsModal({
                     </button>
                   )}
                 </div>
+                {showScreenLockSettings && (
+                  <div className="mt-5">
+                    <ProfileLockSettingsModal
+                      isOpen
+                      embedded
+                      user={user}
+                      profile={profile}
+                      lang={lang}
+                      onClose={() => setShowScreenLockSettings(false)}
+                      onLockNow={() => {
+                        onClose();
+                        onLockNow();
+                      }}
+                      onLockConfigUpdated={onLockConfigUpdated}
+                      onHardwarePromptActive={onHardwarePromptActive}
+                    />
+                  </div>
+                )}
               </div>
             )}
 

@@ -23,7 +23,6 @@ import MudhDocumentsTable from './components/MudhDocumentsTable.jsx';
 import TrackingTimeCenter from './components/TrackingTimeCenter.jsx';
 import ProceduresSection from './components/ProceduresSection.jsx';
 import AppLockScreen from './components/AppLockScreen.jsx';
-import ProfileLockSettingsModal from './components/ProfileLockSettingsModal.jsx';
 import ZeroTrustDeviceGate from './components/ZeroTrustDeviceGate.jsx';
 import { AntiCaptureZone, GlobalBlurShield } from './components/SessionShield.jsx';
 import { analyzeDocumentTime } from './utils/timeEngine.js';
@@ -126,14 +125,22 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
   const [showModal, setShowModal] = useState(false);
   const [trackingDoc, setTrackingDoc] = useState(null);
 
-  const [showLockSettings, setShowLockSettings] = useState(false);
   const [isScreenLocked, setIsScreenLocked] = useState(false);
   const [lockConfigVersion, setLockConfigVersion] = useState(0);
   const initialLockCheckedRef = useRef(false);
 
-  const [blurShieldEnabled, setBlurShieldEnabled] = useState(
-    () => localStorage.getItem('mudh_blur_shield_enabled') !== 'false'
-  );
+  const [blurShieldEnabled, setBlurShieldEnabled] = useState(() => {
+    const preferenceKey = `mudh_blur_shield_enabled_${user?.id || user?.email || 'device'}`;
+    const stored = localStorage.getItem(preferenceKey);
+    if (stored !== null) return stored === 'true';
+    const legacy = localStorage.getItem('mudh_blur_shield_enabled');
+    if (legacy !== null) {
+      localStorage.setItem(preferenceKey, legacy);
+      localStorage.removeItem('mudh_blur_shield_enabled');
+      return legacy !== 'false';
+    }
+    return true;
+  });
   const [hardwarePromptActive, setHardwarePromptActive] = useState(false);
   const [deviceGateState, setDeviceGateState] = useState({ checked: false, allowed: true, status: 'approved', info: null });
   const [unresolvedBreachCount, setUnresolvedBreachCount] = useState(0);
@@ -149,9 +156,10 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
   );
 
   const toggleBlurShield = () => {
+    const preferenceKey = `mudh_blur_shield_enabled_${user?.id || user?.email || 'device'}`;
     setBlurShieldEnabled((current) => {
       const next = !current;
-      localStorage.setItem('mudh_blur_shield_enabled', String(next));
+      localStorage.setItem(preferenceKey, String(next));
       return next;
     });
   };
@@ -537,7 +545,11 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
         blurShieldEnabled={blurShieldEnabled}
         onToggleBlurShield={toggleBlurShield}
         unresolvedBreachCount={unresolvedBreachCount}
-        onOpenLockSettings={() => setShowLockSettings(true)}
+        onLockConfigUpdated={(nextConfig) => {
+          setLockConfigVersion((version) => version + 1);
+          if (onProfileUpdated) onProfileUpdated(nextConfig);
+        }}
+        onHardwarePromptActive={setHardwarePromptActive}
         onLockNow={() => setIsScreenLocked(true)}
         onLogout={onLogout}
         activeTab={activeTab}
@@ -672,20 +684,6 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
       <DocModal isOpen={showModal} onClose={() => setShowModal(false)} onSaved={fetchDocuments} user={user} lang={lang} />
       {trackingDoc && (
         <DocTrackingModal doc={trackingDoc} onClose={() => setTrackingDoc(null)} onUpdated={fetchDocuments} user={user} profile={activeProfile} lang={lang} />
-      )}
-
-      {showLockSettings && (
-        <ProfileLockSettingsModal
-          lang={lang}
-          user={user}
-          profile={profile}
-          lockConfig={lockConfig}
-          onClose={() => setShowLockSettings(false)}
-          onLockConfigUpdated={(nextConfig) => {
-            setLockConfigVersion((v) => v + 1);
-            if (onProfileUpdated) onProfileUpdated(nextConfig);
-          }}
-        />
       )}
 
       {vaultConfirmModal && (
