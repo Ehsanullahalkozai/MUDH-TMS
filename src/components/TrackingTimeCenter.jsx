@@ -159,6 +159,7 @@ export default function TrackingTimeCenter({
   adminsActionsEnabled = true,
   onRefresh,
   onTrackDoc,
+  initialFilter = 'all',
 }) {
   const L = CENTER_LABELS[lang] || CENTER_LABELS.ps;
   const isRtl = lang === 'ps' || lang === 'dr';
@@ -170,10 +171,16 @@ export default function TrackingTimeCenter({
   const canManageTracking =
     isSuper || (!isLockedForAdmin && ['tracking_team', 'admin', 'manager'].includes(userRole));
 
-  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState(initialFilter || 'all');
+
+  useEffect(() => {
+    if (initialFilter) setCategoryFilter(initialFilter);
+  }, [initialFilter]);
+
   const [searchTerm, setSearchTerm] = useState('');
   const [actionModal, setActionModal] = useState(null); // { type: 'approve' | 'flag' | 'pause', doc }
   const [actionNote, setActionNote] = useState('');
+  const [assignModal, setAssignModal] = useState(null); // { doc, assignedTo, dueDate, priority, notes }
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
@@ -522,6 +529,53 @@ export default function TrackingTimeCenter({
       if (onRefresh) await onRefresh();
     } catch (err) {
       setFeedback({ type: 'error', text: err.message || 'Action failed' });
+    }
+    setSubmitting(false);
+  };
+
+  const handleSaveAssignment = async () => {
+    if (!assignModal?.doc) return;
+    setSubmitting(true);
+    try {
+      const { doc, assignedTo, dueDate, priority, notes } = assignModal;
+      const { error } = await supabase
+        .from('documents')
+        .update({
+          due_date: dueDate || null,
+          priority: priority || 'عادي',
+          sender_receiver: assignedTo || doc.sender_receiver,
+        })
+        .eq('id', doc.id);
+      if (error) throw error;
+
+      if (notes || assignedTo || dueDate) {
+        await supabase.from('document_routing').insert([
+          {
+            document_id: doc.id,
+            step_order: (routingMap[doc.id]?.length || 0) + 1,
+            from_entity: profile?.full_name || (lang === 'ps' ? 'د تعقیب ټیم' : 'تیم تعقیب'),
+            to_entity: assignedTo || (lang === 'ps' ? 'اړونده مرجع' : 'مرجع مربوطه'),
+            routing_type: 'TEAM_ASSIGNMENT',
+            instruction_note: notes
+              ? `${notes} (ضرب‌الاجل: ${dueDate || '—'})`
+              : `ضرب‌الاجل: ${dueDate || '—'}، مسوول: ${assignedTo || '—'}`,
+            digital_signature: signerName,
+            created_by: user?.id || null,
+          },
+        ]);
+      }
+
+      setAssignModal(null);
+      setFeedback({
+        type: 'success',
+        text:
+          lang === 'ps'
+            ? 'د تعقیب ټیم مسوول او وروستۍ نېټه په بریالیتوب ثبت شوه!'
+            : 'مسوول تیم تعقیب و ضرب‌الاجل با موفقیت ثبت شد!',
+      });
+      if (onRefresh) await onRefresh();
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.message || 'Assignment failed' });
     }
     setSubmitting(false);
   };
@@ -975,6 +1029,24 @@ export default function TrackingTimeCenter({
 
                           <button
                             type="button"
+                            onClick={() =>
+                              setAssignModal({
+                                doc,
+                                assignedTo: doc.sender_receiver || '',
+                                dueDate: doc.due_date || '',
+                                priority: doc.priority || 'عادي',
+                                notes: '',
+                              })
+                            }
+                            title={lang === 'en' ? 'Assign / Set Deadline' : 'تخصیص / وروستۍ نېټه ټاکل'}
+                            className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white hover:bg-amber-700 cursor-pointer"
+                          >
+                            <Clock size={13} />
+                            <span>{lang === 'ps' ? 'تخصیص / ضرب‌الاجل' : lang === 'dr' ? 'تخصیص / مهلت' : 'Assign / SLA'}</span>
+                          </button>
+
+                          <button
+                            type="button"
                             onClick={() => onTrackDoc && onTrackDoc(doc)}
                             className="inline-flex items-center gap-1 rounded-lg bg-[#0B3A70] px-2.5 py-1.5 text-[11px] font-extrabold text-white hover:brightness-110"
                           >
@@ -1053,6 +1125,137 @@ export default function TrackingTimeCenter({
                 }`}
               >
                 {submitting ? '...' : L.confirm}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Follow-up Team Assignment & Deadline SLA Modal */}
+      {assignModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div
+            dir={isRtl ? 'rtl' : 'ltr'}
+            className="w-full max-w-lg rounded-2xl border-2 border-[#C8A24A] bg-[#FAF8F2] p-5 shadow-2xl"
+          >
+            <div className="mb-3 flex items-center justify-between border-b border-[#C8A24A]/30 pb-2.5">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-[#0F172A]">
+                <Clock size={17} className="text-[#B8892E]" />
+                <span>
+                  {lang === 'ps'
+                    ? 'د تعقیب ټیم تخصیص او د ضرب‌الاجل ټاکل'
+                    : lang === 'dr'
+                    ? 'تخصیص تیم تعقیب و تعیین ضرب‌الاجل'
+                    : 'Assign Follow-up & Set Target Deadline'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAssignModal(null)}
+                className="rounded-lg bg-slate-200 p-1 text-slate-700 hover:bg-slate-300 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="mb-4 rounded-xl border border-slate-200 bg-white p-3 text-xs">
+              <div className="font-mono font-extrabold text-[#0B3A70]">
+                {assignModal.doc.letter_number || '—'}
+              </div>
+              <div className="mt-1 font-bold text-slate-800">
+                {assignModal.doc.subject || '—'}
+              </div>
+            </div>
+
+            <div className="space-y-3.5">
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  {lang === 'ps'
+                    ? 'د تعقیب مسوول غړی / مرجع *'
+                    : lang === 'dr'
+                    ? 'عضو مسوول پیگیری / مرجع مربوطه *'
+                    : 'Assigned Follow-up Officer / Directorate *'}
+                </label>
+                <input
+                  type="text"
+                  value={assignModal.assignedTo}
+                  onChange={(e) =>
+                    setAssignModal((prev) => ({ ...prev, assignedTo: e.target.value }))
+                  }
+                  placeholder={lang === 'ps' ? 'د کارکوونکي نوم یا مرجع ولیکئ...' : 'نام کارمند یا مرجع را بنویسید...'}
+                  className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-[#0F172A] outline-none focus:border-[#C8A24A]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    {lang === 'ps'
+                      ? 'د اجرا وروستۍ نېټه (Deadline) *'
+                      : lang === 'dr'
+                      ? 'تاریخ ضرب‌الاجل (Deadline) *'
+                      : 'Target Due Date *'}
+                  </label>
+                  <input
+                    type="date"
+                    value={assignModal.dueDate}
+                    onChange={(e) =>
+                      setAssignModal((prev) => ({ ...prev, dueDate: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-[#0F172A] outline-none focus:border-[#C8A24A]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    {lang === 'ps' ? 'لومړیتوب (Priority)' : lang === 'dr' ? 'اولویت (Priority)' : 'Priority'}
+                  </label>
+                  <select
+                    value={assignModal.priority}
+                    onChange={(e) =>
+                      setAssignModal((prev) => ({ ...prev, priority: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-[#0F172A] outline-none focus:border-[#C8A24A]"
+                  >
+                    <option value="عادي">{lang === 'en' ? 'Normal' : 'عادي'}</option>
+                    <option value="عاجل">{lang === 'en' ? 'Urgent' : 'عاجل'}</option>
+                    <option value="ډېر عاجل">{lang === 'en' ? 'Very Urgent' : 'ډېر عاجل'}</option>
+                    <option value="فوري">{lang === 'en' ? 'Immediate' : 'فوري'}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  {lang === 'ps' ? 'د تعقیب یادښت او لارښوونه' : lang === 'dr' ? 'یادداشت و هدایت پیگیری' : 'Follow-up Status Notes'}
+                </label>
+                <textarea
+                  rows={2}
+                  value={assignModal.notes}
+                  onChange={(e) =>
+                    setAssignModal((prev) => ({ ...prev, notes: e.target.value }))
+                  }
+                  placeholder={lang === 'ps' ? 'د اجرا لارښوونه او ملاحظات دلته اضافه کړئ...' : 'هدایت و ملاحظات را اینجا بنویسید...'}
+                  className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-[#0F172A] outline-none focus:border-[#C8A24A]"
+                />
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2 border-t border-slate-200/80 pt-3">
+              <button
+                type="button"
+                onClick={() => setAssignModal(null)}
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                {L.cancel}
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleSaveAssignment}
+                className="rounded-xl bg-amber-600 px-5 py-2 text-xs font-extrabold text-white hover:bg-amber-700 cursor-pointer shadow-sm"
+              >
+                {submitting ? '...' : lang === 'ps' ? 'ثبت او تایید' : lang === 'dr' ? 'ثبت و تأیید' : 'Save & Assign'}
               </button>
             </div>
           </div>

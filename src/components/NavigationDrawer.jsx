@@ -6,66 +6,21 @@ import {
   Send,
   FileText,
   HelpCircle,
+  Scale,
   BarChart3,
+  GitBranch,
+  Clock,
   BookOpen,
-  ChevronLeft,
-  ChevronRight,
   LogOut,
   Settings,
   ShieldCheck,
+  ChevronLeft,
+  ChevronRight,
+  UserCheck,
+  Hourglass,
+  Layers,
+  CalendarClock,
 } from 'lucide-react';
-
-const DRAWER_ITEMS = [
-  {
-    id: 'overview',
-    icon: LayoutDashboard,
-    ps: 'معلوماتو صفحه',
-    dr: 'صفحه معلومات',
-    en: 'Overview Page',
-  },
-  {
-    id: 'incoming',
-    icon: Inbox,
-    ps: 'وارده مکتوبونه',
-    dr: 'مکاتیب وارده',
-    en: 'Incoming Letters',
-  },
-  {
-    id: 'outgoing',
-    icon: Send,
-    ps: 'صادره مکتوبونه',
-    dr: 'مکاتیب صادره',
-    en: 'Outgoing Letters',
-  },
-  {
-    id: 'proposals',
-    icon: FileText,
-    ps: 'وړانديز',
-    dr: 'پیشنهاد',
-    en: 'Proposals',
-  },
-  {
-    id: 'inquiries',
-    icon: HelpCircle,
-    ps: 'پوښتنلیک',
-    dr: 'استعلام',
-    en: 'Inquiries',
-  },
-  {
-    id: 'reports',
-    icon: BarChart3,
-    ps: 'راپورونه',
-    dr: 'گزارشات',
-    en: 'Reports',
-  },
-  {
-    id: 'procedures',
-    icon: BookOpen,
-    ps: 'د نظام لارښود',
-    dr: 'رهنمای سیستم',
-    en: 'System Guidelines',
-  },
-];
 
 export default function NavigationDrawer({
   isOpen,
@@ -80,6 +35,7 @@ export default function NavigationDrawer({
   onOpenSuperAdmin,
   onOpenSettings,
   onLogout,
+  counts = {},
 }) {
   const isRtl = lang === 'ps' || lang === 'dr';
 
@@ -107,13 +63,112 @@ export default function NavigationDrawer({
 
   if (!isOpen) return null;
 
+  // Module 1: Document Exchange (DLMS)
+  const module1Items = [
+    {
+      id: 'overview',
+      icon: LayoutDashboard,
+      ps: 'معلوماتو صفحه',
+      dr: 'صفحه معلومات',
+      en: 'Main DLMS Dashboard',
+      countKey: null,
+      color: 'text-blue-600 bg-blue-50',
+    },
+    {
+      id: 'incoming',
+      icon: Inbox,
+      ps: 'وارده مکتوبونه',
+      dr: 'مکاتیب وارده',
+      en: 'Incoming Letters',
+      countKey: 'incoming',
+      color: 'text-emerald-600 bg-emerald-50',
+    },
+    {
+      id: 'outgoing',
+      icon: Send,
+      ps: 'صادره مکتوبونه',
+      dr: 'مکاتیب صادره',
+      en: 'Outgoing Letters',
+      countKey: 'outgoing',
+      color: 'text-sky-600 bg-sky-50',
+    },
+    {
+      id: 'proposals',
+      icon: FileText,
+      ps: 'وړاندیزونه',
+      dr: 'پیشنهادها',
+      en: 'Proposals',
+      countKey: 'proposals',
+      color: 'text-purple-600 bg-purple-50',
+    },
+    {
+      id: 'inquiries',
+      icon: HelpCircle,
+      ps: 'پوښتنلیکونه',
+      dr: 'استعلام‌ها',
+      en: 'Inquiries',
+      countKey: 'inquiries',
+      color: 'text-amber-600 bg-amber-50',
+    },
+    {
+      id: 'decrees',
+      icon: Scale,
+      ps: 'احکام او فرامین',
+      dr: 'احکام و فرامین',
+      en: 'Decrees & Directives',
+      countKey: 'decrees',
+      color: 'text-indigo-600 bg-indigo-50',
+    },
+    {
+      id: 'reports',
+      icon: BarChart3,
+      ps: 'راپورونه',
+      dr: 'گزارشات',
+      en: 'Reports & Analytics',
+      countKey: 'total',
+      color: 'text-slate-600 bg-slate-100',
+    },
+  ];
+
+  // Module 2: Time Management & Follow-up Team
+  const module2Items = [
+    {
+      id: 'tracking_center',
+      icon: GitBranch,
+      ps: 'د تعقیب ټیم چارې',
+      dr: 'اقدامات تیم تعقیب و ارجاع',
+      en: 'Follow-up Team Workspace',
+      countKey: 'inProgress',
+      color: 'text-teal-600 bg-teal-50',
+    },
+    {
+      id: 'deadlines',
+      icon: CalendarClock,
+      ps: 'د وخت مدیریت او ضرب‌الاجلونه',
+      dr: 'مدیریت زمان و ضرب‌الاجل‌ها',
+      en: 'Time & Deadlines Tracker',
+      countKey: 'urgent',
+      color: 'text-rose-600 bg-rose-50',
+      isUrgent: true,
+    },
+    {
+      id: 'procedures',
+      icon: BookOpen,
+      ps: 'د نظام لارښود',
+      dr: 'رهنمای سیستم',
+      en: 'System Guide',
+      countKey: null,
+      color: 'text-[#B8892E] bg-amber-50',
+    },
+  ];
+
   return (
     <div className="fixed inset-0 z-50 overflow-hidden">
-      {/* Backdrop */}
+      {/* Semi-transparent Backdrop */}
       <div
         onClick={onClose}
         aria-hidden="true"
-        className="fixed inset-0 bg-black/45 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
       />
 
       {/* Drawer Container */}
@@ -121,97 +176,199 @@ export default function NavigationDrawer({
         dir={isRtl ? 'rtl' : 'ltr'}
         className={`fixed inset-y-0 ${
           isRtl ? 'right-0' : 'left-0'
-        } z-50 flex w-full max-w-xs sm:max-w-sm flex-col bg-white shadow-2xl transition-transform animate-in duration-200 ${
+        } z-50 flex w-full max-w-sm flex-col bg-white shadow-2xl transition-transform animate-in duration-200 ${
           isRtl ? 'slide-in-from-right' : 'slide-in-from-left'
         }`}
       >
-        {/* Top Header of Drawer (Matching Screenshot 4) */}
-        <div className="flex items-center justify-between border-b border-slate-200/90 px-5 py-4">
-          {/* User Profile on the prominent side */}
-          <div className="flex items-center gap-3">
-            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#C8A24A]/70 bg-gradient-to-br from-[#0B3A70] to-[#1E3A8A] text-white shadow-xs">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
-              ) : (
-                <span className="text-sm font-black">
-                  {(userName || 'U').charAt(0).toUpperCase()}
-                </span>
-              )}
-            </div>
-            <div className="text-start">
-              <div className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                <span>{userName}</span>
-                {isRtl ? (
-                  <span className="text-xs text-slate-400">◀</span>
+        {/* TOP: User Profile Card (Matching Screenshot 4) */}
+        <div className="border-b border-slate-200/90 bg-gradient-to-b from-[#FAF8F2] to-white p-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#C8A24A] bg-gradient-to-br from-[#0B3A70] to-[#1E3A8A] text-white shadow-md">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
                 ) : (
-                  <span className="text-xs text-slate-400">▶</span>
+                  <span className="text-base font-black">
+                    {(userName || 'U').charAt(0).toUpperCase()}
+                  </span>
                 )}
+                <span className="absolute bottom-0 end-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500" />
               </div>
-              <div className="text-[11px] font-medium text-slate-500 truncate max-w-[170px]">
-                {isSuperAdmin
-                  ? lang === 'ps'
-                    ? 'سوپر اډمین — MUDH'
-                    : lang === 'dr'
-                    ? 'سوپر ادمین — MUDH'
-                    : 'Super Admin — MUDH'
-                  : userEmail || 'MUDH Officer'}
+
+              <div className="text-start min-w-0">
+                <div className="flex items-center gap-1.5 text-base font-extrabold text-slate-900 truncate">
+                  <span>{userName}</span>
+                  <span className="text-xs text-slate-400">{isRtl ? '◀' : '▶'}</span>
+                </div>
+                <div className="text-xs font-semibold text-[#B8892E] truncate">
+                  {isSuperAdmin
+                    ? lang === 'ps'
+                      ? 'د سیسټم عمومي مدیر (Super Admin)'
+                      : lang === 'dr'
+                      ? 'مدیر عمومی سیستم (Super Admin)'
+                      : 'Super Administrator'
+                    : userEmail || 'MUDH Officer'}
+                </div>
+                <div className="text-[10px] text-slate-400 font-mono">
+                  MUDH-TMS v1.0 • Live
+                </div>
               </div>
+            </div>
+
+            {/* Close Button X */}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={lang === 'en' ? 'Close menu' : 'بندول'}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900 cursor-pointer"
+            >
+              <X size={20} />
+            </button>
+          </div>
+        </div>
+
+        {/* DRAWER BODY: The Two Interconnected Modules */}
+        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
+          {/* ============================================================== */}
+          {/* MODULE 1: د اسنادو او مکاتیبو تبادله (Document Exchange - DLMS) */}
+          {/* ============================================================== */}
+          <div>
+            <div className="mb-2.5 flex items-center gap-2 px-2 text-start">
+              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#0B3A70] text-[#E5C158]">
+                <Layers size={13} />
+              </span>
+              <span className="text-xs font-black uppercase tracking-wider text-[#0B3A70]">
+                {lang === 'ps'
+                  ? '۱. د اسنادو او مکاتیبو تبادله (DLMS)'
+                  : lang === 'dr'
+                  ? '۱. تبادل اسناد و مکاتیب (DLMS)'
+                  : '1. Document Exchange (DLMS)'}
+              </span>
+            </div>
+
+            <div className="space-y-1 rounded-2xl border border-slate-100 bg-[#FAF8F2]/60 p-1.5">
+              {module1Items.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                const label = item[lang] || item.ps;
+                const count = item.countKey ? counts[item.countKey] : null;
+
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      if (onSelectTab) onSelectTab(item.id);
+                      onClose();
+                    }}
+                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-start transition cursor-pointer ${
+                      active
+                        ? 'bg-[#0B3A70] font-extrabold text-white shadow-sm'
+                        : 'text-slate-700 hover:bg-white hover:text-slate-900 font-bold'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${
+                          active
+                            ? 'bg-white/20 text-[#E5C158]'
+                            : item.color
+                        }`}
+                      >
+                        <Icon size={16} />
+                      </span>
+                      <span className="text-xs sm:text-[13px] truncate">{label}</span>
+                    </div>
+
+                    {typeof count === 'number' && (
+                      <span
+                        className={`font-mono text-xs font-extrabold px-2 py-0.5 rounded-full ${
+                          active
+                            ? 'bg-white/20 text-white'
+                            : 'bg-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Close button X */}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={lang === 'en' ? 'Close menu' : 'بندول'}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
-          >
-            <X size={20} />
-          </button>
-        </div>
+          {/* ============================================================== */}
+          {/* MODULE 2: د وخت مدیریت او تعقیب ټیم (Time & Follow-up Team)    */}
+          {/* ============================================================== */}
+          <div>
+            <div className="mb-2.5 flex items-center gap-2 px-2 text-start">
+              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-amber-600 text-white">
+                <Clock size={13} />
+              </span>
+              <span className="text-xs font-black uppercase tracking-wider text-amber-900">
+                {lang === 'ps'
+                  ? '۲. د وخت مدیریت او تعقیب ټیم'
+                  : lang === 'dr'
+                  ? '۲. مدیریت زمان و تیم تعقیب'
+                  : '2. Time Management & Follow-up Team'}
+              </span>
+            </div>
 
-        {/* Menu Items List (Exact clean single-line rows with subtle divider lines) */}
-        <nav className="flex-1 overflow-y-auto divide-y divide-slate-100 py-1">
-          {DRAWER_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            const label = item[lang] || item.ps;
+            <div className="space-y-1 rounded-2xl border border-amber-100 bg-amber-50/40 p-1.5">
+              {module2Items.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                const label = item[lang] || item.ps;
+                const count = item.countKey ? counts[item.countKey] : null;
 
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  if (onSelectTab) onSelectTab(item.id);
-                  onClose();
-                }}
-                className={`group flex w-full items-center justify-between px-6 py-4 text-start transition ${
-                  active
-                    ? 'bg-sky-50/80 font-extrabold text-[#0B3A70]'
-                    : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-semibold'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <span
-                    className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      if (onSelectTab) onSelectTab(item.id);
+                      onClose();
+                    }}
+                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-start transition cursor-pointer ${
                       active
-                        ? 'bg-[#0B3A70] text-white shadow-xs'
-                        : 'bg-slate-100 text-slate-600 group-hover:bg-[#0B3A70]/10 group-hover:text-[#0B3A70]'
+                        ? 'bg-amber-600 font-extrabold text-white shadow-sm'
+                        : 'text-slate-700 hover:bg-white hover:text-slate-900 font-bold'
                     }`}
                   >
-                    <Icon size={17} />
-                  </span>
-                  <span className="text-sm">{label}</span>
-                </div>
-                {active && (
-                  <span className="h-2 w-2 rounded-full bg-[#0B3A70]" />
-                )}
-              </button>
-            );
-          })}
-        </nav>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${
+                          active
+                            ? 'bg-white/20 text-white'
+                            : item.color
+                        }`}
+                      >
+                        <Icon size={16} />
+                      </span>
+                      <span className="text-xs sm:text-[13px] truncate">{label}</span>
+                    </div>
 
-        {/* Footer Actions in Drawer */}
+                    {typeof count === 'number' && (
+                      <span
+                        className={`font-mono text-xs font-extrabold px-2 py-0.5 rounded-full ${
+                          active
+                            ? 'bg-white/20 text-white'
+                            : item.isUrgent && count > 0
+                            ? 'bg-red-500 text-white animate-pulse'
+                            : 'bg-amber-200 text-amber-900'
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* BOTTOM: System Controls */}
         <div className="border-t border-slate-200/90 bg-[#FAF8F2] p-4 space-y-2">
           {isSuperAdmin && onOpenSuperAdmin && (
             <button
@@ -220,40 +377,42 @@ export default function NavigationDrawer({
                 onOpenSuperAdmin();
                 onClose();
               }}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-900 shadow-xs transition hover:bg-amber-100"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-900 shadow-xs transition hover:bg-amber-100 cursor-pointer"
             >
               <ShieldCheck size={16} className="text-amber-600" />
               <span>{lang === 'en' ? 'Super Admin Console' : 'د سوپر اډمین کنټرول پینل'}</span>
             </button>
           )}
 
-          {onOpenSettings && (
-            <button
-              type="button"
-              onClick={() => {
-                onOpenSettings();
-                onClose();
-              }}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-xs transition hover:bg-slate-50"
-            >
-              <Settings size={15} className="text-slate-500" />
-              <span>{lang === 'en' ? 'Security & Profile Settings' : 'امنیت او پروفایل تنظیمات'}</span>
-            </button>
-          )}
+          <div className="grid grid-cols-2 gap-2">
+            {onOpenSettings && (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenSettings();
+                  onClose();
+                }}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-xs transition hover:bg-slate-50 cursor-pointer"
+              >
+                <Settings size={14} className="text-slate-500" />
+                <span>{lang === 'en' ? 'Settings' : 'تنظیمات'}</span>
+              </button>
+            )}
 
-          {onLogout && (
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onLogout();
-              }}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-xs font-bold text-red-600 shadow-xs transition hover:bg-red-50"
-            >
-              <LogOut size={15} />
-              <span>{lang === 'en' ? 'Sign Out' : 'له سیسټم څخه وتل'}</span>
-            </button>
-          )}
+            {onLogout && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onLogout();
+                }}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-600 shadow-xs transition hover:bg-red-50 cursor-pointer"
+              >
+                <LogOut size={14} />
+                <span>{lang === 'en' ? 'Sign Out' : 'خروج'}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

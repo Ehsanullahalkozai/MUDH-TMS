@@ -24,7 +24,6 @@ import MudhDocumentsTable from './components/MudhDocumentsTable.jsx';
 import TrackingTimeCenter from './components/TrackingTimeCenter.jsx';
 import ProceduresSection from './components/ProceduresSection.jsx';
 import NavigationDrawer from './components/NavigationDrawer.jsx';
-import MudhUtilityBar from './components/MudhUtilityBar.jsx';
 import AppLockScreen from './components/AppLockScreen.jsx';
 import ProfileLockSettingsModal from './components/ProfileLockSettingsModal.jsx';
 import ZeroTrustDeviceGate from './components/ZeroTrustDeviceGate.jsx';
@@ -88,7 +87,9 @@ const TAB_TITLES = {
   inquiries: { ps: 'استعلامونه', dr: 'استعلام‌ها', en: 'Inquiries' },
   decrees: { ps: 'احکام او فرامین', dr: 'احکام و فرامین', en: 'Directives & Decrees' },
   reports: { ps: 'ټول اسناد او راپورونه', dr: 'همه اسناد و گزارشات', en: 'All Reports' },
-  procedures: { ps: 'طرزالعمل', dr: 'طرزالعمل', en: 'Procedures' },
+  procedures: { ps: 'د نظام کاري لارښود', dr: 'رهنمای سیستم', en: 'System Guidelines' },
+  tracking_center: { ps: 'د تعقیب ټیم چارې', dr: 'اقدامات تیم تعقیب', en: 'Follow-up Team Workspace' },
+  deadlines: { ps: 'د وخت مدیریت او ضرب‌الاجلونه', dr: 'مدیریت زمان و ضرب‌الاجل‌ها', en: 'Time & Deadlines Tracker' },
 };
 
 export default function Dashboard({ user, profile, onProfileUpdated, onLogout, lang = 'ps', setLang }) {
@@ -248,6 +249,34 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
   useEffect(() => {
     fetchDocuments();
     fetchSecuritySettings();
+
+    // 100% Real-time synchronization: Any update in Time Tracking or DLMS immediately refreshes all state
+    let channel = null;
+    try {
+      channel = supabase
+        .channel('mudh_realtime_documents_sync')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'documents' },
+          () => {
+            fetchDocuments();
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'document_routing' },
+          () => {
+            fetchDocuments();
+          }
+        )
+        .subscribe();
+    } catch (e) {
+      console.warn('Realtime sync fallback:', e);
+    }
+
+    return () => {
+      if (channel) supabase.removeChannel(channel);
+    };
   }, []);
 
   useEffect(() => {
@@ -289,6 +318,53 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
     });
     return c;
   }, [documents, routingMap]);
+
+  const drawerCounts = useMemo(() => {
+    const isOut = (d) => {
+      const dt = (d.doc_type || d.type || '').toLowerCase();
+      const sub = (d.subject || '').toLowerCase();
+      return dt.includes('صادر') || dt.includes('صادره') || sub.includes('صادر');
+    };
+    const isProp = (d) => {
+      const dt = (d.doc_type || d.type || '').toLowerCase();
+      const sub = (d.subject || '').toLowerCase();
+      return dt.includes('پیشنهاد') || dt.includes('وړانديز') || dt.includes('وړاندیز') || dt.includes('درخواستی');
+    };
+    const isInq = (d) => {
+      const dt = (d.doc_type || d.type || '').toLowerCase();
+      const sub = (d.subject || '').toLowerCase();
+      return dt.includes('استعلام') || dt.includes('پوښتنلیک');
+    };
+    const isDec = (d) => {
+      const dt = (d.doc_type || d.type || '').toLowerCase();
+      return dt.includes('حکم') || dt.includes('مصوبه');
+    };
+
+    let inCount = 0;
+    let outCount = 0;
+    let propCount = 0;
+    let inqCount = 0;
+    let decCount = 0;
+
+    documents.forEach((d) => {
+      if (isOut(d)) outCount++;
+      else if (isProp(d)) propCount++;
+      else if (isInq(d)) inqCount++;
+      else if (isDec(d)) decCount++;
+      else inCount++;
+    });
+
+    return {
+      incoming: inCount,
+      outgoing: outCount,
+      proposals: propCount,
+      inquiries: inqCount,
+      decrees: decCount,
+      total: documents.length,
+      inProgress: stats.inProgress,
+      urgent: stats.overdue + stats.dueSoon,
+    };
+  }, [documents, stats]);
 
   const matchesActiveTab = (doc) => {
     const dt = (doc.doc_type || doc.type || '').toLowerCase();
@@ -626,19 +702,6 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
       />
 
       <main className="mudh-exec-workspace relative z-10 mx-auto max-w-[1440px] px-3 py-5 sm:px-6">
-        <MudhUtilityBar
-          documents={documents}
-          lang={lang}
-          setLang={setLang}
-          onToggleDrawer={() => setDrawerOpen((v) => !v)}
-          onNavigateTab={(targetTab, filterKey) => {
-            if (filterKey) setStatusFilter(filterKey);
-            else setStatusFilter('all');
-            setActiveTab(targetTab);
-          }}
-          urgentCount={stats.overdue + stats.dueSoon}
-        />
-
         {toastMsg.text && (
           <div
             className={`mb-4 flex items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs font-extrabold ${
@@ -696,7 +759,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
               setActiveTab(targetTab);
             }}
           />
-        ) : activeTab === 'tracking_center' ? (
+        ) : activeTab === 'tracking_center' || activeTab === 'deadlines' ? (
           <TrackingTimeCenter
             documents={documents}
             routingMap={routingMap}
@@ -707,6 +770,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
             adminsActionsEnabled={adminsActionsEnabled}
             onRefresh={fetchDocuments}
             onTrackDoc={setTrackingDoc}
+            initialFilter={activeTab === 'deadlines' ? 'delayed' : 'all'}
           />
         ) : activeTab === 'procedures' ? (
           <ProceduresSection lang={lang} />
@@ -846,6 +910,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
         avatarUrl={activeProfile?.avatar_url}
         lang={lang}
         isSuperAdmin={isSuperAdmin}
+        counts={drawerCounts}
         onOpenSuperAdmin={() => {
           if (!isSuperAdmin) return;
           setIsAdminsPanelView(false);
