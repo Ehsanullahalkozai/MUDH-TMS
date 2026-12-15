@@ -6,8 +6,6 @@ import { DEFAULT_LANG, LANG_DATA } from './i18n.js';
 import { supabase } from './supabaseClient.js';
 import LoginCard from './components/LoginCard.jsx';
 import PasswordResetModal from './components/PasswordResetModal.jsx';
-import mudhLogo from '../MUDH LOGO.jpg';
-import ieaLogo from '../EMARAT LOGO.webp';
 
 const LANGUAGES = [
   { code: 'ps', nativeLabel: 'پښتو' },
@@ -92,7 +90,7 @@ function HeaderBanner({ t }) {
         <div className="rounded-2xl border border-[#C8A24A]/40 bg-[#FAF6EE] px-5 py-5 shadow-sm sm:px-10 sm:py-7">
           <div className="flex items-center justify-between gap-4">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-2xs sm:h-28 sm:w-28">
-              <img src={ieaLogo} alt="IEA" className="h-full w-full object-contain" />
+              <img src="/EMARAT%20LOGO.webp" alt="Islamic Emirate emblem" className="h-full w-full object-contain" />
             </div>
 
             <div className="flex-1 text-center">
@@ -113,7 +111,7 @@ function HeaderBanner({ t }) {
             </div>
 
             <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-2xs sm:h-28 sm:w-28">
-              <img src={mudhLogo} alt="MUDH" className="h-full w-full object-contain" />
+              <img src="/MUDH%20LOGO.jpg" alt="MUDH" className="h-full w-full object-contain" />
             </div>
           </div>
         </div>

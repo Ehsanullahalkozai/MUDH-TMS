@@ -4,8 +4,6 @@ import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from '../supabaseClient.js';
 import { MUDH_ORGANOGRAM } from '../data/mudhOrganogram.js';
 import { analyzeDocumentTime } from '../utils/timeEngine.js';
-import mudhLogo from '../../MUDH LOGO.jpg';
-import ieaLogo from '../../EMARAT LOGO.webp';
 
 const WORKFLOW_STAGES = [
   { id: 'draft', ps: 'مسوده', dr: 'پیش‌نویس', en: 'Draft' },
@@ -268,13 +266,13 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
         <div className="space-y-4 p-3 sm:p-5">
           <div className="rounded-xl border border-slate-300 bg-white p-5 shadow-xs sm:p-7">
             <div className="grid grid-cols-[64px_1fr_64px] items-center gap-2 border-b border-slate-200 pb-4 sm:grid-cols-[84px_1fr_84px]">
-              <img src={ieaLogo} alt="IEA" className="h-16 w-16 object-contain sm:h-20 sm:w-20" />
+              <img src="/EMARAT%20LOGO.webp" alt="Islamic Emirate emblem" className="h-16 w-16 object-contain sm:h-20 sm:w-20" />
               <div className="text-center">
                 <div className="text-base font-extrabold text-slate-900 sm:text-xl">{lang === 'ps' ? 'د افغانستان اسلامي امارت' : 'امارت اسلامی افغانستان'}</div>
                 <div className="mt-1 text-sm font-extrabold text-slate-800 sm:text-base">{lang === 'ps' ? 'د کور او ښار جوړولو وزارت' : 'وزارت شهرسازی و مسکن'}</div>
                 <div className="mt-0.5 text-xs font-bold text-slate-600">{doc.sender_receiver || (lang === 'ps' ? 'د دفتر ریاست' : 'ریاست دفتر')}</div>
               </div>
-              <img src={mudhLogo} alt="MUDH" className="h-16 w-16 object-contain sm:h-20 sm:w-20" />
+              <img src="/MUDH%20LOGO.jpg" alt="MUDH" className="h-16 w-16 object-contain sm:h-20 sm:w-20" />
             </div>
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700">

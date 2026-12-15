@@ -1,16 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import React, { useEffect, useState } from 'react';
 import {
   LayoutGrid,
   Bell,
-  HelpCircle,
   LogOut,
   Crown,
   FilePlus2,
   ShieldAlert,
+  Settings,
 } from 'lucide-react';
-import mudhLogo from '../../MUDH LOGO.jpg';
-import ieaLogo from '../../EMARAT LOGO.webp';
 
 const NAV_TABS = [
   { id: 'overview', ps: 'د معلوماتو صفحه', dr: 'صفحه معلومات', en: 'Overview' },
@@ -33,6 +29,7 @@ export default function DashHeader({
   setActiveTab,
   urgentCount = 0,
   onNewDoc,
+  onOpenLockSettings,
   onOpenSuperAdmin,
   isSuperAdminView = false,
 }) {
@@ -40,34 +37,79 @@ export default function DashHeader({
 
   return (
     <header dir={isRtl ? 'rtl' : 'ltr'} className="w-full shadow-md">
-      {/* نوار باریک رسمی بالا */}
-      <div className="border-b border-white/15 bg-[#082C56] px-3 py-1.5 text-[11px] text-white/90 sm:px-6">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <img src={ieaLogo} alt="IEA" className="h-5 w-5 rounded-full bg-white/90 object-contain p-0.5" />
-            <span className="font-bold">{labels.emirate}</span>
-            <span className="text-white/40">|</span>
-            <img src={mudhLogo} alt="MUDH" className="h-5 w-5 rounded-full bg-white object-contain p-0.5" />
-            <span className="font-bold text-[#E5C158]">{labels.ministry}</span>
+      <div className="border-b border-[#C8A24A]/40 bg-[#FAF6EE] px-3 py-3 sm:px-6 sm:py-4">
+        <div dir="ltr" className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 sm:gap-6">
+          <img
+            src="/MUDH%20LOGO.jpg"
+            alt="MUDH"
+            className="h-14 w-14 shrink-0 rounded-xl bg-white object-contain p-1 shadow-sm sm:h-24 sm:w-24"
+          />
+          <div dir="rtl" className="min-w-0 flex-1 text-center">
+            <p className="quranic mb-1 text-lg font-bold leading-tight text-[#B8892E] sm:text-3xl lg:text-4xl">
+              بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+            </p>
+            <div className="space-y-0.5 text-[10px] font-bold leading-snug text-[#0F172A] sm:text-sm">
+              <p>امارت اسلامی افغانستان <span className="px-1 text-[#B8892E]">|</span> د افغانستان اسلامي امارت <span className="px-1 text-[#B8892E]">|</span> Islamic Emirate of Afghanistan</p>
+              <p className="text-[#8C6214]">وزارت شهرسازی و مسکن <span className="px-1 text-[#B8892E]">|</span> د کور او ښار جوړولو وزارت <span className="px-1 text-[#B8892E]">|</span> Ministry of Urban Development and Housing</p>
+            </div>
+            <p dir="ltr" className="mt-1 font-mono text-[9px] font-bold tracking-widest text-[#64748B] sm:text-[11px]">
+              MUDH-TMS
+            </p>
           </div>
+          <img
+            src="/EMARAT%20LOGO.webp"
+            alt="Islamic Emirate emblem"
+            className="h-14 w-14 shrink-0 rounded-full bg-white object-contain p-1 shadow-sm sm:h-24 sm:w-24"
+          />
+        </div>
+      </div>
 
-          <div className="flex items-center gap-3">
+      <div className="bg-[#082C56] px-3 py-2 text-white sm:px-6">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenLockSettings}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold transition hover:bg-white/20"
+            >
+              <Settings size={14} />
+              <span>{lang === 'en' ? 'Settings' : 'تنظیمات'}</span>
+            </button>
+            <select
+              value={lang}
+              onChange={(e) => setLang && setLang(e.target.value)}
+              aria-label={lang === 'en' ? 'Language' : 'تغییر زبان'}
+              className="cursor-pointer rounded-full border border-white/25 bg-[#0B3A70] px-4 py-2 text-xs font-bold text-white outline-none"
+            >
+              <option value="ps">پښتو</option>
+              <option value="dr">دری</option>
+              <option value="en">English</option>
+            </select>
+            <button
+              type="button"
+              onClick={onLogout}
+              title={lang === 'en' ? 'Sign out' : 'خروج'}
+              className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-red-700"
+            >
+              <LogOut size={14} />
+              <span>{lang === 'en' ? 'Sign out' : 'خروج'}</span>
+            </button>
+          </div>
+          <div className="flex items-center gap-3 text-xs font-bold text-white/90">
             {isSuperAdmin && (
               <button
                 type="button"
                 onClick={onOpenSuperAdmin}
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-bold transition ${
-                  isSuperAdminView
-                    ? 'bg-[#E5C158] text-[#082C56]'
-                    : 'bg-white/10 text-white hover:bg-white/20'
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 transition ${
+                  isSuperAdminView ? 'bg-[#E5C158] text-[#082C56]' : 'bg-white/10 hover:bg-white/20'
                 }`}
               >
-                <ShieldAlert size={12} />
-                <span>{lang === 'ps' ? 'سوپر ادمین' : lang === 'dr' ? 'سوپر ادمین' : 'Super Admin'}</span>
+                <ShieldAlert size={13} />
+                <span>{lang === 'en' ? 'Super Admin' : 'سوپر ادمین'}</span>
               </button>
             )}
-            <span className="inline-flex items-center gap-1 font-bold">
-              {isSuperAdmin && <Crown size={12} className="text-[#E5C158]" />}
+            <span className="inline-flex items-center gap-1">
+              {isSuperAdmin && <Crown size={13} className="text-[#E5C158]" />}
               <span>{userName}</span>
             </span>
           </div>
@@ -144,25 +186,6 @@ export default function DashHeader({
               )}
             </button>
 
-            <select
-              value={lang}
-              onChange={(e) => setLang && setLang(e.target.value)}
-              className="cursor-pointer rounded-lg border border-white/25 bg-[#082C56] px-2.5 py-1.5 text-xs font-bold text-white outline-none"
-            >
-              <option value="ps">پښتو</option>
-              <option value="dr">دری</option>
-              <option value="en">English</option>
-            </select>
-
-            <button
-              type="button"
-              onClick={onLogout}
-              title={labels.logout}
-              className="inline-flex items-center gap-1 rounded-lg bg-red-600/90 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-red-600"
-            >
-              <LogOut size={14} />
-              <span className="hidden sm:inline">{labels.logout}</span>
-            </button>
           </div>
         </div>
       </div>

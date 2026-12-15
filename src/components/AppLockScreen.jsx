@@ -21,7 +21,6 @@ import {
   recordFailedAttempt,
   triggerSilentBreachAlert,
 } from '../utils/zeroTrustSecurity.js';
-import mudhLogo from '../../MUDH LOGO.jpg';
 
 const LABELS = {
   ps: {
@@ -243,7 +242,7 @@ export default function AppLockScreen({
         </div>
 
         <div className="mt-3 flex items-center gap-3 rounded-2xl border border-white/15 bg-white/5 px-4 py-2.5">
-          <img src={mudhLogo} alt="MUDH" className="h-9 w-9 rounded-full bg-white object-contain p-0.5" />
+          <img src="/MUDH%20LOGO.jpg" alt="MUDH" className="h-9 w-9 rounded-full bg-white object-contain p-0.5" />
           <div className="text-start">
             <div className="text-xs font-extrabold text-white">{userName}</div>
             <div dir="ltr" className="text-start font-mono text-[10px] text-sky-200/80">
