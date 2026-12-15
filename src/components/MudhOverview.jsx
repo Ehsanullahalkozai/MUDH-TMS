@@ -1,535 +1,1197 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Clock,
   Globe,
   Calendar,
+  Sun,
+  Moon,
+  Star,
   Send,
   Inbox,
-  FileQuestion,
-  AlertTriangle,
+  HelpCircle,
+  FileText,
   Hourglass,
-  CheckCircle2,
-  History,
-  Scale,
-  ArrowUpRight,
-  Archive,
-  XCircle,
-  FileSignature,
-  UserCheck,
+  AlertTriangle,
   Bell,
+  UserCheck,
+  Edit3,
+  CheckSquare,
+  Package,
+  Ban,
+  Mail,
+  CornerUpLeft,
+  RotateCcw,
+  CornerUpRight,
+  Share2,
+  MessageSquare,
+  ThumbsUp,
+  CheckCircle2,
+  MapPin,
 } from 'lucide-react';
 
-const SHAMSI_MONTHS = [
-  '۱- حمل', '۲- ثور', '۳- جوزا', '۴- سرطان', '۵- اسد', '۶- سنبله',
-  '۷- میزان', '۸- عقرب', '۹- قوس', '۱۰- جدی', '۱۱- دلو', '۱۲- حوت',
-];
-
-const QAMARI_MONTHS = [
-  '۱- محرم', '۲- صفر', '۳- ربیع‌الاول', '۴- ربیع‌الثانی', '۵- جمادی‌الاول', '۶- جمادی‌الثانی',
-  '۷- رجب', '۸- شعبان', '۹- رمضان', '۱۰- شوال', '۱۱- ذی‌القعده', '۱۲- ذی‌الحجه',
-];
-
-const WEEKDAYS_LOCAL = {
-  Sunday: 'یکشنبه',
-  Monday: 'دوشنبه',
-  Tuesday: 'سه‌شنبه',
-  Wednesday: 'چهارشنبه',
-  Thursday: 'پنجشنبه',
-  Friday: 'جمعه',
-  Saturday: 'شنبه',
+const UI_TEXT = {
+  ps: {
+    welcome: 'ښه راغلاست',
+    subtitle: 'په یو ځای او روښانه توګه هرڅه تعقیب کړئ',
+    periods: {
+      today: 'نن ورځ',
+      '7d': 'وروستی 7 ورځې',
+      '14d': 'وروستی 14 ورځې',
+      '1m': 'وروستی 1 میاشت',
+      '3m': 'وروستی 3 میاشتې',
+      '6m': 'وروستی 6 میاشتې',
+      '1y': 'وروستی 1 کال',
+      all: 'ټول وخت',
+    },
+    cards: {
+      localTime: 'محلي ساعت',
+      localSub: 'Asia/Kabul (GMT +4:30)',
+      utcTime: 'د UTC وخت',
+      utcSub: 'همغږي شوی نړیوال وخت',
+      gregorian: 'میلادی نېټه',
+      gregorianSub: 'نړیوال جنترې',
+      shamsi: 'هجري شمسي',
+      shamsiSub: 'هجري شمسي',
+      hijriOfficial: 'رسمي هجري قمري',
+      hijriOfficialSub: 'رسمي هجري قمري',
+      hijriMadani: 'هجري مدني',
+      hijriMadaniSub: 'هجري قمري مدنی',
+    },
+    kpi: {
+      outgoing: 'ټول صادره مکتوبونه',
+      incoming: 'ټول وارده مکتوبونه',
+      inquiries: 'ټول پوښتنلیکونه',
+      proposals: 'ټول وړاندیزونه',
+    },
+    alerts: {
+      header: 'د بېړنیو او تاریخ تېر شویو لیکونو - مکتوبونو نږدې څارنه',
+      dueSoonTitle: 'وروستۍ نېټه چې ۵ ورځې کمې وي',
+      dueSoonSub: 'هغه مکتوبونه چې وروستۍ نېټې ته نږدې کېږي',
+      overdueTitle: 'پای ته رسېدلي ضرب الاجلونه',
+      overdueSub: 'بېړني اقدام ته اړتیا ده.',
+    },
+    departments: {
+      outgoingTitle: 'صادره مکتوبونه',
+      outgoingSub: 'د صادره مکاتیبو مدیریت',
+      incomingTitle: 'وارده مکتوبونه',
+      incomingSub: 'د وارده مکتوبونو مدیریت',
+      inquiriesTitle: 'پوښتنلیکونه',
+      inquiriesSub: 'د پوښتنلیکونو مدیریت',
+      proposalsTitle: 'وړاندیزونه',
+      proposalsSub: 'د وړاندیزونو مدیریت',
+      tiles: {
+        pendingConfirm: 'د تایید په انتظار',
+        pendingSign: 'لاسليک په انتظار',
+        signedDocs: 'امضاشوی مکتوبونه',
+        inArchive: 'آرشیف کې',
+        cancelled: 'لغوه شوی',
+        sentDocs: 'لېږل شوی مکتوبونه',
+        receivedDocs: 'ترلاسه شوي مکتوبونه',
+        archivedKept: 'حفظ شوی',
+        replyDocs: 'ځوابیه مکتوبونه',
+        referred: 'راجع شوي',
+        forwarded: 'فارورډ مکتوبونه',
+        pendingSignSimple: 'امضا په انتظار',
+        sentSimple: 'لېږل شوی',
+        answeredSimple: 'ځواب شوی',
+        pendingSanction: 'د منظوری په انتظار',
+        proposalApproved: 'وړاندیز منظور شو',
+      },
+    },
+  },
+  dr: {
+    welcome: 'خوش آمدید',
+    subtitle: 'همه موارد را در یک جا و به گونه شفاف تعقیب نمایید',
+    periods: {
+      today: 'امروز',
+      '7d': '۷ روز گذشته',
+      '14d': '۱۴ روز گذشته',
+      '1m': '۱ ماه گذشته',
+      '3m': '۳ ماه گذشته',
+      '6m': '۶ ماه گذشته',
+      '1y': '۱ سال گذشته',
+      all: 'همه زمان‌ها',
+    },
+    cards: {
+      localTime: 'ساعت محلی',
+      localSub: 'Asia/Kabul (GMT +4:30)',
+      utcTime: 'ساعت UTC',
+      utcSub: 'زمان هماهنگ جهانی',
+      gregorian: 'تاریخ میلادی',
+      gregorianSub: 'تقویم بین‌المللی',
+      shamsi: 'هجری شمسی',
+      shamsiSub: 'هجری شمسی',
+      hijriOfficial: 'هجری قمری رسمی',
+      hijriOfficialSub: 'هجری قمری رسمی',
+      hijriMadani: 'هجری مدنی',
+      hijriMadaniSub: 'هجری قمری مدنی',
+    },
+    kpi: {
+      outgoing: 'مجموع مکاتیب صادره',
+      incoming: 'مجموع مکاتیب وارده',
+      inquiries: 'مجموع استعلام‌ها',
+      proposals: 'مجموع پیشنهادها',
+    },
+    alerts: {
+      header: 'نظارت نزدیک مکاتیب فوری و منقضی شده',
+      dueSoonTitle: 'تاریخ نهایی کمتر از ۵ روز',
+      dueSoonSub: 'مکاتیبی که به تاریخ ضرب‌الاجل نزدیک می‌شوند',
+      overdueTitle: 'ضرب‌الاجل‌های پایان یافته',
+      overdueSub: 'اقدام فوری نیاز است.',
+    },
+    departments: {
+      outgoingTitle: 'مکاتیب صادره',
+      outgoingSub: 'مدیریت مکاتیب صادره',
+      incomingTitle: 'مکاتیب وارده',
+      incomingSub: 'مدیریت مکاتیب وارده',
+      inquiriesTitle: 'استعلام‌ها',
+      inquiriesSub: 'مدیریت استعلام‌ها',
+      proposalsTitle: 'پیشنهادها',
+      proposalsSub: 'مدیریت پیشنهادها',
+      tiles: {
+        pendingConfirm: 'در انتظار تأیید',
+        pendingSign: 'در انتظار امضا',
+        signedDocs: 'مکاتیب امضا شده',
+        inArchive: 'در آرشیف',
+        cancelled: 'لغو شده',
+        sentDocs: 'مکاتیب ارسال شده',
+        receivedDocs: 'مکاتیب دریافت شده',
+        archivedKept: 'حفظ شده',
+        replyDocs: 'مکاتیب جوابیه',
+        referred: 'راجع شده',
+        forwarded: 'مکاتیب فوروارد شده',
+        pendingSignSimple: 'در انتظار امضا',
+        sentSimple: 'ارسال شده',
+        answeredSimple: 'پاسخ داده شده',
+        pendingSanction: 'در انتظار منظوری',
+        proposalApproved: 'پیشنهاد منظور گردید',
+      },
+    },
+  },
+  en: {
+    welcome: 'Welcome',
+    subtitle: 'Track and monitor everything clearly in one place',
+    periods: {
+      today: 'Today',
+      '7d': 'Last 7 Days',
+      '14d': 'Last 14 Days',
+      '1m': 'Last 1 Month',
+      '3m': 'Last 3 Months',
+      '6m': 'Last 6 Months',
+      '1y': 'Last 1 Year',
+      all: 'All Time',
+    },
+    cards: {
+      localTime: 'Local Time',
+      localSub: 'Asia/Kabul (GMT +4:30)',
+      utcTime: 'UTC Time',
+      utcSub: 'Coordinated Universal Time',
+      gregorian: 'Gregorian Date',
+      gregorianSub: 'International Calendar',
+      shamsi: 'Solar Hijri',
+      shamsiSub: 'Solar Hijri Calendar',
+      hijriOfficial: 'Official Lunar Hijri',
+      hijriOfficialSub: 'Umm al-Qura Calendar',
+      hijriMadani: 'Madani Hijri',
+      hijriMadaniSub: 'Civil Islamic Calendar',
+    },
+    kpi: {
+      outgoing: 'All Outgoing Letters',
+      incoming: 'All Incoming Letters',
+      inquiries: 'All Inquiries',
+      proposals: 'All Proposals',
+    },
+    alerts: {
+      header: 'Close Monitoring of Urgent & Overdue Letters/Documents',
+      dueSoonTitle: 'Due within 5 Days',
+      dueSoonSub: 'Documents approaching completion deadline',
+      overdueTitle: 'Expired Deadlines / Overdue',
+      overdueSub: 'Immediate action required.',
+    },
+    departments: {
+      outgoingTitle: 'Outgoing Letters',
+      outgoingSub: 'Outgoing Letters Directorate',
+      incomingTitle: 'Incoming Letters',
+      incomingSub: 'Incoming Letters Directorate',
+      inquiriesTitle: 'Inquiries',
+      inquiriesSub: 'Inquiries Management',
+      proposalsTitle: 'Proposals',
+      proposalsSub: 'Proposals Management',
+      tiles: {
+        pendingConfirm: 'Pending Confirmation',
+        pendingSign: 'Pending Signature',
+        signedDocs: 'Signed Letters',
+        inArchive: 'In Archive',
+        cancelled: 'Cancelled',
+        sentDocs: 'Sent Letters',
+        receivedDocs: 'Received Letters',
+        archivedKept: 'Archived / Retained',
+        replyDocs: 'Response Letters',
+        referred: 'Referred',
+        forwarded: 'Forwarded Letters',
+        pendingSignSimple: 'Pending Signature',
+        sentSimple: 'Sent',
+        answeredSimple: 'Answered',
+        pendingSanction: 'Pending Approval',
+        proposalApproved: 'Proposal Approved',
+      },
+    },
+  },
 };
-
-function formatCalendarWithNum(dateObj, calType) {
-  try {
-    const locale =
-      calType === 'shamsi'
-        ? 'en-US-u-ca-persian'
-        : calType === 'qamari_official'
-        ? 'en-US-u-ca-islamic-umalqura'
-        : 'en-US-u-ca-islamic-civil';
-
-    const parts = new Intl.DateTimeFormat(locale, {
-      timeZone: 'Asia/Kabul',
-      weekday: 'long',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-    }).formatToParts(dateObj);
-
-    const wkEn = parts.find((p) => p.type === 'weekday')?.value || '';
-    const y = parts.find((p) => p.type === 'year')?.value || '';
-    const m = parseInt(parts.find((p) => p.type === 'month')?.value || '1', 10);
-    const d = parts.find((p) => p.type === 'day')?.value || '';
-    const wkLocal = WEEKDAYS_LOCAL[wkEn] || wkEn;
-    const mName =
-      calType === 'shamsi'
-        ? SHAMSI_MONTHS[m - 1] || m
-        : QAMARI_MONTHS[m - 1] || m;
-
-    return `${wkLocal}، ${d} (${mName}) ${y}`;
-  } catch {
-    return '';
-  }
-}
 
 export default function MudhOverview({
   documents = [],
   userName = 'احسان الله الکوزی',
   lang = 'ps',
   onFilterSelect,
+  onNavigateTab,
 }) {
   const isRtl = lang === 'ps' || lang === 'dr';
-  const [now, setNow] = useState(new Date());
+  const txt = UI_TEXT[lang] || UI_TEXT.ps;
+  const [now, setNow] = useState(() => new Date());
   const [periodFilter, setPeriodFilter] = useState('7d');
 
+  // Live ticking clock
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
   }, []);
 
-  const filteredByPeriod = documents.filter((d) => {
-    if (periodFilter === 'all' || !d.created_at) return true;
-    const diffDays = (now.getTime() - new Date(d.created_at).getTime()) / (1000 * 60 * 60 * 24);
-    const maxDaysMap = {
+  // Filter documents by time period
+  const filteredDocs = useMemo(() => {
+    if (periodFilter === 'all' || !Array.isArray(documents)) return documents;
+    const nowMs = now.getTime();
+    const dayLimits = {
       today: 1,
       '7d': 7,
       '14d': 14,
       '1m': 30,
-      '2m': 60,
       '3m': 90,
       '6m': 180,
       '1y': 365,
-      '2y': 730,
-      '3y': 1095,
-      '4y': 1460,
-      '5y': 1825,
     };
-    const limit = maxDaysMap[periodFilter];
-    return limit ? diffDays <= limit : true;
-  });
-  const isDecree = (d) =>
-    (d.doc_type || '').includes('حکم') || (d.doc_type || '').includes('مصوبه') || !d.doc_type;
-  const isIncoming = (d) =>
-    (d.doc_type || '').includes('مکتوب') || (d.doc_type || '').includes('استعلام');
-  const isOutgoing = (d) =>
-    (d.doc_type || '').includes('قرارداد') || (d.doc_type || '').includes('ګزارش');
-  const isProposal = (d) =>
-    (d.doc_type || '').includes('پیشنهاد') || (d.doc_type || '').includes('درخواستی');
+    const maxDays = dayLimits[periodFilter];
+    if (!maxDays) return documents;
 
-  const decreesList = filteredByPeriod.filter(isDecree);
-  const incomingList = filteredByPeriod.filter(isIncoming);
-  const outgoingList = filteredByPeriod.filter(isOutgoing);
-  const proposalsList = filteredByPeriod.filter(isProposal);
+    return documents.filter((d) => {
+      const dateStr = d.created_at || d.sent_date || d.decree_date || d.arrival_date;
+      if (!dateStr) return true;
+      const ageDays = (nowMs - new Date(dateStr).getTime()) / (1000 * 60 * 60 * 24);
+      return ageDays <= maxDays;
+    });
+  }, [documents, periodFilter, now]);
 
-  const urgentUnder5Days = filteredByPeriod.filter((d) => {
-    if (!d.due_date || d.completion_date) return false;
-    const diffDays = (new Date(d.due_date) - now) / (1000 * 60 * 60 * 24);
-    return diffDays >= 0 && diffDays <= 5;
-  }).length;
+  // Department classification
+  const isOutgoing = (d) => {
+    const dt = (d.doc_type || d.type || '').toLowerCase();
+    const sub = (d.subject || '').toLowerCase();
+    return dt.includes('صادر') || dt.includes('صادره') || sub.includes('صادر');
+  };
 
-  const overdueCount = filteredByPeriod.filter((d) => {
-    if (!d.due_date || d.completion_date) return false;
-    return new Date(d.due_date + 'T23:59:59') < now;
-  }).length;
+  const isIncoming = (d) => {
+    const dt = (d.doc_type || d.type || '').toLowerCase();
+    const sub = (d.subject || '').toLowerCase();
+    if (isOutgoing(d) || isInquiry(d) || isProposal(d)) return false;
+    return dt.includes('وارد') || dt.includes('وارده') || dt.includes('مکتوب') || sub.includes('وارد');
+  };
 
-  const kaboulTime = now.toLocaleTimeString('en-US', {
-    timeZone: 'Asia/Kabul',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-  const utcTime = now.toLocaleTimeString('en-GB', { timeZone: 'UTC' });
-  const gregorianStr = now.toLocaleDateString('en-US', {
-    timeZone: 'Asia/Kabul',
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  const isInquiry = (d) => {
+    const dt = (d.doc_type || d.type || '').toLowerCase();
+    const sub = (d.subject || '').toLowerCase();
+    return dt.includes('استعلام') || dt.includes('پوښتنلیک') || sub.includes('استعلام');
+  };
 
-  const shamsiStr = formatCalendarWithNum(now, 'shamsi') || gregorianStr;
-  const hijriOfficialStr = formatCalendarWithNum(now, 'qamari_official') || gregorianStr;
-  const hijriCivilStr = formatCalendarWithNum(now, 'qamari_civil') || gregorianStr;
+  const isProposal = (d) => {
+    const dt = (d.doc_type || d.type || '').toLowerCase();
+    const sub = (d.subject || '').toLowerCase();
+    return dt.includes('پیشنهاد') || dt.includes('وړانديز') || dt.includes('وړاندیز') || dt.includes('درخواستی') || sub.includes('پیشنهاد');
+  };
 
-  const StatusTile = ({ title, count, bgHex, icon: Icon, filterKey }) => (
-    <button
-      type="button"
-      onClick={() => onFilterSelect && onFilterSelect(filterKey)}
-      className="flex items-center justify-between rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 text-start shadow-xs transition hover:-translate-y-0.5 hover:border-[#C8A24A] hover:shadow-md"
-    >
-      <span className="text-[11px] font-bold text-slate-700">{title}</span>
-      <div className="flex items-center gap-2">
-        <span className="text-base font-extrabold text-[#0F172A]">{count}</span>
-        <span
-          style={{ backgroundColor: bgHex }}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white shadow-xs"
-        >
-          <Icon size={16} />
-        </span>
-      </div>
-    </button>
-  );
+  const outgoingDocs = useMemo(() => filteredDocs.filter(isOutgoing), [filteredDocs]);
+  const incomingDocs = useMemo(() => filteredDocs.filter(isIncoming), [filteredDocs]);
+  const inquiryDocs = useMemo(() => filteredDocs.filter(isInquiry), [filteredDocs]);
+  const proposalDocs = useMemo(() => filteredDocs.filter(isProposal), [filteredDocs]);
+
+  // Urgent counts
+  const dueSoonDocs = useMemo(() => {
+    const nowMs = now.getTime();
+    return filteredDocs.filter((d) => {
+      if (!d.due_date || d.completion_date) return false;
+      const exec = (d.execution_status || d.status || '').toLowerCase();
+      if (['completed', 'completed_ontime', 'completed_delayed', 'done', 'verified_approved'].includes(exec)) return false;
+      const diffMs = new Date(d.due_date + 'T23:59:59').getTime() - nowMs;
+      const diffDays = diffMs / (1000 * 60 * 60 * 24);
+      return diffDays >= 0 && diffDays <= 5;
+    });
+  }, [filteredDocs, now]);
+
+  const overdueDocs = useMemo(() => {
+    const nowMs = now.getTime();
+    return filteredDocs.filter((d) => {
+      if (!d.due_date || d.completion_date) return false;
+      const exec = (d.execution_status || d.status || '').toLowerCase();
+      if (['completed', 'completed_ontime', 'completed_delayed', 'done', 'verified_approved'].includes(exec)) return false;
+      return new Date(d.due_date + 'T23:59:59').getTime() < nowMs;
+    });
+  }, [filteredDocs, now]);
+
+  // Department tile counter helper
+  const countByStatus = (docsList, statusKey) => {
+    return docsList.filter((d) => {
+      const s = (d.status || '').toLowerCase();
+      const exec = (d.execution_status || '').toLowerCase();
+      const combined = `${s} ${exec}`;
+
+      switch (statusKey) {
+        case 'pendingConfirm':
+          return (
+            combined.includes('تایید') ||
+            combined.includes('pending') ||
+            combined.includes('جریان') ||
+            combined.includes('wait') ||
+            (!d.status && !d.execution_status)
+          );
+        case 'pendingSign':
+        case 'pendingSignSimple':
+          return combined.includes('امضا') || combined.includes('لاسليک') || combined.includes('sign');
+        case 'signedDocs':
+          return combined.includes('امضاشوی') || combined.includes('امضا شوی') || combined.includes('signed');
+        case 'inArchive':
+        case 'archivedKept':
+          return combined.includes('آرشیف') || combined.includes('حفظ') || combined.includes('archive');
+        case 'cancelled':
+          return combined.includes('لغوه') || combined.includes('cancel') || combined.includes('باطل');
+        case 'sentDocs':
+        case 'sentSimple':
+          return combined.includes('لېږل') || combined.includes('ارسال') || combined.includes('sent');
+        case 'receivedDocs':
+          return combined.includes('ترلاسه') || combined.includes('دریافت') || combined.includes('received') || combined.includes('وارد');
+        case 'replyDocs':
+        case 'answeredSimple':
+          return combined.includes('ځواب') || combined.includes('جواب') || combined.includes('replied');
+        case 'referred':
+          return combined.includes('راجع') || combined.includes('ارجاع') || combined.includes('referred');
+        case 'forwarded':
+          return combined.includes('فارورډ') || combined.includes('forward');
+        case 'pendingSanction':
+          return combined.includes('منظوری') || combined.includes('منظور') || combined.includes('sanction');
+        case 'proposalApproved':
+          return combined.includes('منظور شو') || combined.includes('تایید') || combined.includes('approved');
+        default:
+          return false;
+      }
+    }).length;
+  };
+
+  // Clock formatters
+  const localTimeString = useMemo(() => {
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Kabul',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true,
+      }).formatToParts(now);
+
+      const dayPeriod = parts.find((p) => p.type === 'dayPeriod')?.value || 'PM';
+      const hour = parts.find((p) => p.type === 'hour')?.value || '12';
+      const minute = parts.find((p) => p.type === 'minute')?.value || '00';
+      const second = parts.find((p) => p.type === 'second')?.value || '00';
+
+      return `${dayPeriod} ${hour}:${minute}:${second}`;
+    } catch {
+      return now.toLocaleTimeString('en-US', { timeZone: 'Asia/Kabul', hour12: true });
+    }
+  }, [now]);
+
+  const utcTimeString = useMemo(() => {
+    try {
+      return now.toLocaleTimeString('en-GB', {
+        timeZone: 'UTC',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      });
+    } catch {
+      return '16:00:00';
+    }
+  }, [now]);
+
+  const gregorianDateString = useMemo(() => {
+    try {
+      return now.toLocaleDateString('en-US', {
+        timeZone: 'Asia/Kabul',
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      });
+    } catch {
+      return 'Tuesday, December 15, 2026';
+    }
+  }, [now]);
+
+  const solarHijriString = useMemo(() => {
+    try {
+      const psFormatter = new Intl.DateTimeFormat(lang === 'dr' ? 'fa-AF-u-ca-persian' : 'ps-AF-u-ca-persian', {
+        timeZone: 'Asia/Kabul',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        weekday: 'long',
+      });
+      return psFormatter.format(now).replace('AP ', '');
+    } catch {
+      return '۱۴۰۵ لیندۍ ۲۴، سه‌شنبه';
+    }
+  }, [now, lang]);
+
+  const lunarHijriOfficialString = useMemo(() => {
+    try {
+      const arFormatter = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
+        timeZone: 'Asia/Kabul',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        weekday: 'long',
+      });
+      return arFormatter.format(now);
+    } catch {
+      return 'الثلاثاء، ۶ رجب ۱۴۴۸ هـ';
+    }
+  }, [now]);
+
+  const lunarHijriMadaniString = useMemo(() => {
+    try {
+      const civilFormatter = new Intl.DateTimeFormat('ar-u-ca-islamic-civil', {
+        timeZone: 'Asia/Kabul',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        weekday: 'long',
+      });
+      return civilFormatter.format(now);
+    } catch {
+      return 'الثلاثاء، ۵ رجب ۱۴۴۸ هـ';
+    }
+  }, [now]);
+
+  const handleTileClick = (tabId, statusFilterKey = null) => {
+    if (onNavigateTab) {
+      onNavigateTab(tabId, statusFilterKey);
+    } else if (onFilterSelect) {
+      onFilterSelect(statusFilterKey || tabId);
+    }
+  };
 
   return (
-    <div dir={isRtl ? 'rtl' : 'ltr'} className="mb-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#C8A24A]/50 bg-white p-4 shadow-sm">
-        <div>
-          <h2 className="text-lg font-extrabold text-[#0F172A] sm:text-xl">
-            {lang === 'ps'
-              ? `ښه راغلاست، ${userName}`
-              : lang === 'dr'
-              ? `خوش آمدید، ${userName}`
-              : `Welcome, ${userName}`}
-          </h2>
-          <p className="mt-0.5 text-xs font-medium text-slate-500">
-            {lang === 'ps'
-              ? 'ټول موضوعات په یوه صفحه کې وګورئ او معلومات ترلاسه کړئ.'
-              : lang === 'dr'
-              ? 'تمام موضوعات را در یک صفحه مشاهده و معلومات حاصل نمایید.'
-              : 'View and monitor all ministry directives and letters in one unified overview.'}
-          </p>
-        </div>
-
-        <select
-          value={periodFilter}
-          onChange={(e) => setPeriodFilter(e.target.value)}
-          className="rounded-xl border border-slate-300 bg-[#FAF8F2] px-4 py-2 text-xs font-extrabold text-[#0F172A] shadow-xs"
-        >
-          <option value="today">{lang === 'ps' ? 'نن ورځ' : lang === 'dr' ? 'امروز' : 'Today'}</option>
-          <option value="7d">{lang === 'ps' ? '۷ ورځې' : lang === 'dr' ? '۷ روز گذشته' : '7 Days'}</option>
-          <option value="14d">{lang === 'ps' ? '۱۴ ورځې' : lang === 'dr' ? '۱۴ روز گذشته' : '14 Days'}</option>
-          <option value="1m">{lang === 'ps' ? '۱ میاشت' : lang === 'dr' ? '۱ ماه گذشته' : '1 Month'}</option>
-          <option value="2m">{lang === 'ps' ? '۲ میاشتې' : lang === 'dr' ? '۲ ماه گذشته' : '2 Months'}</option>
-          <option value="3m">{lang === 'ps' ? '۳ میاشتې' : lang === 'dr' ? '۳ ماه گذشته' : '3 Months'}</option>
-          <option value="6m">{lang === 'ps' ? '۶ میاشتې' : lang === 'dr' ? '۶ ماه گذشته' : '6 Months'}</option>
-          <option value="1y">{lang === 'ps' ? '۱ کال' : lang === 'dr' ? '۱ سال گذشته' : '1 Year'}</option>
-          <option value="2y">{lang === 'ps' ? '۲ کاله' : lang === 'dr' ? '۲ سال گذشته' : '2 Years'}</option>
-          <option value="3y">{lang === 'ps' ? '۳ کاله' : lang === 'dr' ? '۳ سال گذشته' : '3 Years'}</option>
-          <option value="4y">{lang === 'ps' ? '۴ کاله' : lang === 'dr' ? '۴ سال گذشته' : '4 Years'}</option>
-          <option value="5y">{lang === 'ps' ? '۵ کاله' : lang === 'dr' ? '۵ سال گذشته' : '5 Years'}</option>
-          <option value="all">{lang === 'ps' ? 'ټول وخت' : lang === 'dr' ? 'همه زمان‌ها' : 'All Time'}</option>
-        </select>
-      </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="flex items-center justify-between rounded-2xl border border-[#C8A24A]/40 bg-white p-3.5 shadow-sm">
-          <div>
-            <div className="text-[11px] font-bold text-slate-400">
-              {lang === 'ps' ? 'محلي ساعت' : lang === 'dr' ? 'ساعت محلی' : 'Local Time'}
-            </div>
-            <div dir="ltr" className="mt-1 text-start font-mono text-sm font-extrabold text-[#0F172A]">
-              {kaboulTime}
-            </div>
-            <div dir="ltr" className="text-start text-[11px] text-slate-500">
-              Asia/Kabul (GMT+4:30)
-            </div>
+    <div dir={isRtl ? 'rtl' : 'ltr'} className="space-y-6 pb-12">
+      {/* ============================================================== */}
+      {/* 1. TOP MAIN DASHBOARD CONTAINER (Screenshot 1)                 */}
+      {/* ============================================================== */}
+      <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-7">
+        {/* Header Greeting & Filter Row */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-5">
+          <div className="text-start">
+            <h1 className="text-2xl font-extrabold text-[#1D4ED8] sm:text-3xl">
+              {txt.welcome} {userName}
+            </h1>
+            <p className="mt-1 text-sm font-medium text-slate-500">
+              {txt.subtitle}
+            </p>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-sky-50 text-sky-600">
-            <Clock size={18} />
+
+          <div className="flex items-center gap-2">
+            <select
+              value={periodFilter}
+              onChange={(e) => setPeriodFilter(e.target.value)}
+              className="cursor-pointer rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-2.5 text-xs font-bold text-slate-800 shadow-xs outline-none transition hover:border-[#1D4ED8] focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/10"
+            >
+              <option value="today">{txt.periods.today}</option>
+              <option value="7d">{txt.periods['7d']}</option>
+              <option value="14d">{txt.periods['14d']}</option>
+              <option value="1m">{txt.periods['1m']}</option>
+              <option value="3m">{txt.periods['3m']}</option>
+              <option value="6m">{txt.periods['6m']}</option>
+              <option value="1y">{txt.periods['1y']}</option>
+              <option value="all">{txt.periods.all}</option>
+            </select>
           </div>
         </div>
 
-        <div className="flex items-center justify-between rounded-2xl border border-[#C8A24A]/40 bg-white p-3.5 shadow-sm">
-          <div>
-            <div className="text-[11px] font-bold text-slate-400">
-              {lang === 'ps' ? 'نړیوال ساعت' : lang === 'dr' ? 'ساعت جهانی' : 'Universal Time'}
+        {/* 6 Multi-Calendar & Clock Cards (Screenshot 1) */}
+        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+          {/* Card 1: Local Kabul Time */}
+          <div className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:shadow-sm">
+            <div className="text-start">
+              <span className="text-[11px] font-bold text-slate-400">
+                {txt.cards.localTime}
+              </span>
+              <div dir="ltr" className="my-0.5 text-start font-mono text-xl font-extrabold text-slate-900 sm:text-2xl">
+                {localTimeString}
+              </div>
+              <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+                <span>{txt.cards.localSub}</span>
+                <MapPin size={12} className="text-[#2563EB]" />
+              </div>
             </div>
-            <div dir="ltr" className="mt-1 text-start font-mono text-sm font-extrabold text-[#0F172A]">
-              {utcTime}
-            </div>
-            <div className="text-[11px] text-slate-500">
-              {lang === 'ps' ? 'نړیوال همغږی وخت' : lang === 'dr' ? 'زمان هماهنگ جهانی' : 'UTC Standard'}
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#2563EB]">
+              <Clock size={22} />
             </div>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-            <Globe size={18} />
+
+          {/* Card 2: UTC Time */}
+          <div className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:shadow-sm">
+            <div className="text-start">
+              <span className="text-[11px] font-bold text-slate-400">
+                {txt.cards.utcTime}
+              </span>
+              <div dir="ltr" className="my-0.5 text-start font-mono text-xl font-extrabold text-slate-900 sm:text-2xl">
+                {utcTimeString}
+              </div>
+              <span className="text-[11px] font-semibold text-slate-500">
+                {txt.cards.utcSub}
+              </span>
+            </div>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#2563EB]">
+              <Globe size={22} />
+            </div>
+          </div>
+
+          {/* Card 3: Gregorian Date */}
+          <div className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:shadow-sm">
+            <div className="text-start">
+              <span className="text-[11px] font-bold text-slate-400">
+                {txt.cards.gregorian}
+              </span>
+              <div dir="ltr" className="my-0.5 text-start text-sm font-extrabold text-slate-900 sm:text-base">
+                {gregorianDateString}
+              </div>
+              <span className="text-[11px] font-semibold text-slate-500">
+                {txt.cards.gregorianSub}
+              </span>
+            </div>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#2563EB]">
+              <Calendar size={22} />
+            </div>
+          </div>
+
+          {/* Card 4: Solar Hijri */}
+          <div className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:shadow-sm">
+            <div className="text-start">
+              <span className="text-[11px] font-bold text-slate-400">
+                {txt.cards.shamsi}
+              </span>
+              <div className="my-0.5 text-sm font-extrabold text-slate-900 sm:text-base">
+                {solarHijriString}
+              </div>
+              <span className="text-[11px] font-semibold text-slate-500">
+                {txt.cards.shamsiSub}
+              </span>
+            </div>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#2563EB]">
+              <Sun size={22} />
+            </div>
+          </div>
+
+          {/* Card 5: Official Lunar Hijri */}
+          <div className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:shadow-sm">
+            <div className="text-start">
+              <span className="text-[11px] font-bold text-slate-400">
+                {txt.cards.hijriOfficial}
+              </span>
+              <div className="my-0.5 text-sm font-extrabold text-slate-900 sm:text-base">
+                {lunarHijriOfficialString}
+              </div>
+              <span className="text-[11px] font-semibold text-slate-500">
+                {txt.cards.hijriOfficialSub}
+              </span>
+            </div>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#2563EB]">
+              <Moon size={22} />
+            </div>
+          </div>
+
+          {/* Card 6: Madani Hijri */}
+          <div className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:shadow-sm">
+            <div className="text-start">
+              <span className="text-[11px] font-bold text-slate-400">
+                {txt.cards.hijriMadani}
+              </span>
+              <div className="my-0.5 text-sm font-extrabold text-slate-900 sm:text-base">
+                {lunarHijriMadaniString}
+              </div>
+              <span className="text-[11px] font-semibold text-slate-500">
+                {txt.cards.hijriMadaniSub}
+              </span>
+            </div>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#2563EB]">
+              <Star size={22} />
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-between rounded-2xl border border-[#C8A24A]/40 bg-white p-3.5 shadow-sm">
-          <div>
-            <div className="text-[11px] font-bold text-slate-400">
-              {lang === 'ps' ? 'میلادي' : lang === 'dr' ? 'میلادی' : 'Gregorian'}
-            </div>
-            <div dir="ltr" className="mt-1 text-start text-xs font-extrabold text-[#0F172A]">
-              {gregorianStr}
-            </div>
-            <div className="text-[11px] text-slate-500">
-              {lang === 'ps' ? 'نړیوال تقویم' : lang === 'dr' ? 'تقویم جهانی' : 'International Calendar'}
-            </div>
-          </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
-            <Calendar size={18} />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between rounded-2xl border border-[#C8A24A]/40 bg-white p-3.5 shadow-sm">
-          <div>
-            <div className="text-[11px] font-bold text-slate-400">
-              {lang === 'ps' ? 'هجري شمسي' : lang === 'dr' ? 'هجری شمسی' : 'Solar Hijri'}
-            </div>
-            <div className="mt-1 text-xs font-extrabold text-[#0F172A]">{shamsiStr}</div>
-            <div className="text-[11px] text-slate-500">
-              {lang === 'ps' ? 'افغاني هجري شمسي تقویم' : lang === 'dr' ? 'تقویم هجری شمسی افغانی' : 'Afghan Solar Calendar'}
-            </div>
-          </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-50 text-[#B8892E]">
-            <Calendar size={18} />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between rounded-2xl border border-[#C8A24A]/40 bg-white p-3.5 shadow-sm">
-          <div>
-            <div className="text-[11px] font-bold text-slate-400">
-              {lang === 'ps' ? 'رسمي هجري قمري' : lang === 'dr' ? 'هجری قمری رسمی' : 'Official Lunar Hijri'}
-            </div>
-            <div className="mt-1 text-xs font-extrabold text-[#0F172A]">{hijriOfficialStr}</div>
-            <div className="text-[11px] text-slate-500">
-              {lang === 'ps' ? 'رسمي قمري تقویم' : lang === 'dr' ? 'هجری قمری رسمی' : 'Official Lunar'}
-            </div>
-          </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-purple-50 text-purple-600">
-            <Calendar size={18} />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between rounded-2xl border border-[#C8A24A]/40 bg-white p-3.5 shadow-sm">
-          <div>
-            <div className="text-[11px] font-bold text-slate-400">
-              {lang === 'ps' ? 'مدني هجري قمري' : lang === 'dr' ? 'هجری قمری مدنی' : 'Civil Lunar Hijri'}
-            </div>
-            <div className="mt-1 text-xs font-extrabold text-[#0F172A]">
-              {hijriCivilStr}
-            </div>
-            <div className="text-[11px] text-slate-500">
-              {lang === 'ps' ? 'اسلامي مدني تقویم' : lang === 'dr' ? 'تقویم اسلامی (مدنی)' : 'Islamic Civil'}
-            </div>
-          </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-50 text-teal-600">
-            <Calendar size={18} />
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <button
-          type="button"
-          onClick={() => onFilterSelect && onFilterSelect('all')}
-          className="flex items-center justify-between rounded-2xl border border-[#C8A24A]/50 bg-white p-4 text-start shadow-sm hover:bg-[#FAF6EE]"
-        >
-          <div>
-            <div className="text-2xl font-extrabold text-[#0F172A]">{decreesList.length}</div>
-            <div className="mt-1 text-xs font-bold text-slate-600">
-              {lang === 'ps' ? 'ټول احکام او فرامین' : lang === 'dr' ? 'مجموع احکام و فرامین' : 'Total Directives'}
-            </div>
-          </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
-            <Scale size={22} />
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onFilterSelect && onFilterSelect('all')}
-          className="flex items-center justify-between rounded-2xl border border-[#C8A24A]/50 bg-white p-4 text-start shadow-sm hover:bg-[#FAF6EE]"
-        >
-          <div>
-            <div className="text-2xl font-extrabold text-[#0F172A]">{incomingList.length}</div>
-            <div className="mt-1 text-xs font-bold text-slate-600">
-              {lang === 'ps' ? 'ټول وارده مکتوبونه' : lang === 'dr' ? 'مجموع مکاتیب وارده' : 'Incoming Letters'}
-            </div>
-          </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-            <Inbox size={22} />
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onFilterSelect && onFilterSelect('all')}
-          className="flex items-center justify-between rounded-2xl border border-[#C8A24A]/50 bg-white p-4 text-start shadow-sm hover:bg-[#FAF6EE]"
-        >
-          <div>
-            <div className="text-2xl font-extrabold text-[#0F172A]">{outgoingList.length}</div>
-            <div className="mt-1 text-xs font-bold text-slate-600">
-              {lang === 'ps' ? 'ټول صادره مکتوبونه' : lang === 'dr' ? 'مجموع مکاتیب صادره' : 'Outgoing Letters'}
-            </div>
-          </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-            <Send size={22} />
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onFilterSelect && onFilterSelect('all')}
-          className="flex items-center justify-between rounded-2xl border border-[#C8A24A]/50 bg-white p-4 text-start shadow-sm hover:bg-[#FAF6EE]"
-        >
-          <div>
-            <div className="text-2xl font-extrabold text-[#0F172A]">{proposalsList.length}</div>
-            <div className="mt-1 text-xs font-bold text-slate-600">
-              {lang === 'ps' ? 'ټول وړاندیزونه او استعلامونه' : lang === 'dr' ? 'مجموع پیشنهادها و استعلام‌ها' : 'Proposals & Inquiries'}
-            </div>
-          </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-purple-100 text-purple-700">
-            <FileQuestion size={22} />
-          </div>
-        </button>
-      </div>
-      <div className="rounded-2xl border border-[#C8A24A]/50 bg-white p-4 shadow-sm">
-        <div className="mb-3 flex items-center gap-2 border-b border-slate-100 pb-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
-            <Bell size={16} />
-          </span>
-          <h3 className="text-sm font-extrabold text-[#0F172A]">
-            {lang === 'ps'
-              ? 'پر بېړنیو او پای ته رسېدلو ضرب‌الاجلونو دقیق نظارت'
-              : lang === 'dr'
-              ? 'نظارت دقیق بر مکاتیب و احکام فوری و دارای اعتبار پایان‌یافته'
-              : 'Strict Monitoring on Urgent & Expired Deadlines'}
-          </h3>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {/* 4 Top Summary KPI Cards (Screenshots 1 & 2) */}
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {/* KPI 1: All Outgoing Letters */}
           <button
             type="button"
-            onClick={() => onFilterSelect && onFilterSelect('due_soon')}
-            className="flex items-center justify-between rounded-2xl border border-amber-300 bg-[#FFFDF7] p-4 text-start transition hover:bg-amber-50"
+            onClick={() => handleTileClick('outgoing')}
+            className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-5 text-start shadow-xs transition hover:-translate-y-0.5 hover:border-blue-500 hover:shadow-md cursor-pointer"
           >
             <div>
-              <div className="text-xs font-extrabold text-amber-900">
-                {lang === 'ps'
-                  ? 'هغه احکام او مکتوبونه چې تر ۵ ورځو کم وخت لري'
-                  : lang === 'dr'
-                  ? 'مکاتیب و احکامی که کمتر از ۵ روز وقت دارد'
-                  : 'Less than 5 Days Remaining'}
+              <div className="font-mono text-3xl font-extrabold text-slate-900">
+                {outgoingDocs.length}
               </div>
-              <div className="mt-1 text-[11px] text-amber-700">
-                {lang === 'ps' ? 'د مهلت پای ته نږدې اسناد' : lang === 'dr' ? 'مکاتیب نزدیک به پایان مهلت' : 'Approaching deadline'}
+              <div className="mt-1 text-sm font-bold text-slate-700">
+                {txt.kpi.outgoing}
               </div>
             </div>
-            <div className="flex items-center gap-2.5">
-              <span className="text-2xl font-extrabold text-amber-800">{urgentUnder5Days}</span>
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500 text-white">
-                <Hourglass size={20} />
-              </span>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-xs">
+              <Send size={20} />
             </div>
           </button>
 
+          {/* KPI 2: All Incoming Letters */}
           <button
             type="button"
-            onClick={() => onFilterSelect && onFilterSelect('overdue')}
-            className="flex items-center justify-between rounded-2xl border border-red-300 bg-[#FFF8F8] p-4 text-start transition hover:bg-red-50"
+            onClick={() => handleTileClick('incoming')}
+            className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-5 text-start shadow-xs transition hover:-translate-y-0.5 hover:border-emerald-500 hover:shadow-md cursor-pointer"
           >
             <div>
-              <div className="text-xs font-extrabold text-red-900">
-                {lang === 'ps'
-                  ? 'پای ته رسېدلي ضرب‌الاجلونه'
-                  : lang === 'dr'
-                  ? 'مهلت‌های منقضی شده'
-                  : 'Expired / Overdue Deadlines'}
+              <div className="font-mono text-3xl font-extrabold text-slate-900">
+                {incomingDocs.length}
               </div>
-              <div className="mt-1 text-[11px] text-red-700">
-                {lang === 'ps' ? 'بېړنۍ رسیدګي الزامي ده' : lang === 'dr' ? 'رسیدگی فوری الزامی است' : 'Immediate action required'}
+              <div className="mt-1 text-sm font-bold text-slate-700">
+                {txt.kpi.incoming}
               </div>
             </div>
-            <div className="flex items-center gap-2.5">
-              <span className="text-2xl font-extrabold text-red-700">{overdueCount}</span>
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-600 text-white">
-                <AlertTriangle size={20} />
-              </span>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#059669] text-white shadow-xs">
+              <Inbox size={22} />
+            </div>
+          </button>
+
+          {/* KPI 3: All Inquiries */}
+          <button
+            type="button"
+            onClick={() => handleTileClick('inquiries')}
+            className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-5 text-start shadow-xs transition hover:-translate-y-0.5 hover:border-amber-500 hover:shadow-md cursor-pointer"
+          >
+            <div>
+              <div className="font-mono text-3xl font-extrabold text-slate-900">
+                {inquiryDocs.length}
+              </div>
+              <div className="mt-1 text-sm font-bold text-slate-700">
+                {txt.kpi.inquiries}
+              </div>
+            </div>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#D97706] text-white shadow-xs">
+              <HelpCircle size={22} />
+            </div>
+          </button>
+
+          {/* KPI 4: All Proposals */}
+          <button
+            type="button"
+            onClick={() => handleTileClick('proposals')}
+            className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-5 text-start shadow-xs transition hover:-translate-y-0.5 hover:border-purple-500 hover:shadow-md cursor-pointer"
+          >
+            <div>
+              <div className="font-mono text-3xl font-extrabold text-slate-900">
+                {proposalDocs.length}
+              </div>
+              <div className="mt-1 text-sm font-bold text-slate-700">
+                {txt.kpi.proposals}
+              </div>
+            </div>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#7C3AED] text-white shadow-xs">
+              <FileText size={22} />
             </div>
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[#C8A24A]/50 bg-white p-4 shadow-sm">
-          <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
-            <div>
-              <h3 className="text-sm font-extrabold text-[#0F172A]">
-                {lang === 'ps' ? 'احکام او فرامین (د تعقیب برخه)' : lang === 'dr' ? 'احکام و فرامین (بخش تعقیب)' : 'Directives & Decrees'}
-              </h3>
-              <p className="text-[11px] text-slate-500">
-                {lang === 'ps' ? 'د احکامو پړاو په پړاو تعقیب' : lang === 'dr' ? 'مدیریت و پیگیری احکام' : 'Step-by-step decree tracking'}
-              </p>
+      {/* ============================================================== */}
+      {/* 2. URGENT & OVERDUE ALERT SECTION (Screenshot 2)                */}
+      {/* ============================================================== */}
+      <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-7 space-y-4">
+        {/* Section Header */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#6366F1] text-white shadow-xs">
+              <Bell size={20} />
             </div>
-            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-800">
-              {decreesList.length}
-            </span>
-          </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <StatusTile title={lang === 'ps' ? 'تر کار لاندې' : 'تحت کار'} count={decreesList.filter((d) => !d.completion_date).length} bgHex="#0284C7" icon={Clock} filterKey="in_progress" />
-            <StatusTile title={lang === 'ps' ? 'پر وخت تحقق' : 'تحقق به‌موقع'} count={decreesList.filter((d) => d.status === 'completed_ontime').length} bgHex="#16A34A" icon={CheckCircle2} filterKey="completed_ontime" />
-            <StatusTile title={lang === 'ps' ? 'له ځنډ سره تحقق' : 'تحقق با تأخیر'} count={decreesList.filter((d) => d.status === 'completed_delayed').length} bgHex="#D97706" icon={History} filterKey="completed_delayed" />
-            <StatusTile title={lang === 'ps' ? 'معلق / حقوقي' : 'معلق / بررسی حقوقی'} count={decreesList.filter((d) => d.status === 'suspended').length} bgHex="#7C3AED" icon={Scale} filterKey="suspended" />
+            <h2 className="text-sm font-extrabold text-slate-900 sm:text-base">
+              {txt.alerts.header}
+            </h2>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#C8A24A]/50 bg-white p-4 shadow-sm">
-          <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
-            <div>
-              <h3 className="text-sm font-extrabold text-[#0F172A]">
-                {lang === 'ps' ? 'وارده مکتوبونه' : lang === 'dr' ? 'مکاتیب وارده' : 'Incoming Letters'}
-              </h3>
-              <p className="text-[11px] text-slate-500">
-                {lang === 'ps' ? 'د وارده مکتوبونو مدیریت' : lang === 'dr' ? 'مدیریت مکاتیب وارده' : 'Incoming correspondence'}
-              </p>
+        {/* Alert 1: Due within 5 days (Amber) */}
+        <button
+          type="button"
+          onClick={() => handleTileClick('reports', 'due_soon')}
+          className="flex w-full items-center justify-between rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-5 text-start transition hover:shadow-sm cursor-pointer"
+        >
+          <div className="text-start">
+            <span className="text-xs font-bold text-amber-900">
+              {txt.alerts.dueSoonTitle}
+            </span>
+            <div className="my-1 font-mono text-2xl font-black text-amber-950 sm:text-3xl">
+              {dueSoonDocs.length}
             </div>
-            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-extrabold text-emerald-800">
-              {incomingList.length}
+            <span className="text-xs font-medium text-amber-700">
+              {txt.alerts.dueSoonSub}
             </span>
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <StatusTile title={lang === 'ps' ? 'ترلاسه شوي مکتوبونه' : 'مکاتیب دریافت شده'} count={incomingList.length} bgHex="#2563EB" icon={Inbox} filterKey="all" />
-            <StatusTile title={lang === 'ps' ? 'ځواب شوي مکتوبونه' : 'مکاتیب جواب شده'} count={incomingList.filter((d) => Boolean(d.completion_date)).length} bgHex="#EA580C" icon={CheckCircle2} filterKey="completed_ontime" />
-            <StatusTile title={lang === 'ps' ? 'راجع او فارورډ شوي' : 'راجع شده / فارورد'} count={incomingList.filter((d) => Boolean(d.sender_receiver)).length} bgHex="#F59E0B" icon={ArrowUpRight} filterKey="in_progress" />
-            <StatusTile title={lang === 'ps' ? 'حفظ او آرشیف شوي' : 'حفظ شده'} count={incomingList.filter((d) => d.status === 'suspended').length} bgHex="#16A34A" icon={Archive} filterKey="suspended" />
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F97316] text-white shadow-xs">
+            <Hourglass size={24} />
+          </div>
+        </button>
+
+        {/* Alert 2: Expired Deadlines / Overdue (Red) */}
+        <button
+          type="button"
+          onClick={() => handleTileClick('reports', 'overdue')}
+          className="flex w-full items-center justify-between rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-5 text-start transition hover:shadow-sm cursor-pointer"
+        >
+          <div className="text-start">
+            <span className="text-xs font-bold text-red-900">
+              {txt.alerts.overdueTitle}
+            </span>
+            <div className="my-1 font-mono text-2xl font-black text-red-950 sm:text-3xl">
+              {overdueDocs.length}
+            </div>
+            <span className="text-xs font-medium text-red-700">
+              {txt.alerts.overdueSub}
+            </span>
+          </div>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EF4444] text-white shadow-xs">
+            <AlertTriangle size={24} />
+          </div>
+        </button>
+      </div>
+
+      {/* ============================================================== */}
+      {/* 3. FOUR COLORED DEPARTMENTAL STATUS GRIDS (Screenshot 3)        */}
+      {/* ============================================================== */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* DEPARTMENT 1: Outgoing Letters (Top Accent Blue) */}
+        <div className="overflow-hidden rounded-3xl border border-slate-200/90 border-t-4 border-t-blue-600 bg-white p-5 shadow-xs sm:p-6">
+          <div className="border-b border-slate-100 pb-3 text-start">
+            <h3 className="text-base font-extrabold text-slate-900">
+              {txt.departments.outgoingTitle}
+            </h3>
+            <p className="text-xs font-medium text-slate-500">
+              {txt.departments.outgoingSub}
+            </p>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {/* Tile 1: Pending Confirm (Blue) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('outgoing', 'pendingConfirm')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-blue-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.pendingConfirm}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(outgoingDocs, 'pendingConfirm')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-white">
+                  <UserCheck size={16} />
+                </span>
+              </div>
+            </button>
+
+            {/* Tile 2: Pending Sign (Green) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('outgoing', 'pendingSign')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-emerald-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.pendingSign}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(outgoingDocs, 'pendingSign')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#059669] text-white">
+                  <Edit3 size={16} />
+                </span>
+              </div>
+            </button>
+
+            {/* Tile 3: Signed Docs (Amber) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('outgoing', 'signedDocs')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-amber-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.signedDocs}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(outgoingDocs, 'signedDocs')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D97706] text-white">
+                  <CheckSquare size={16} />
+                </span>
+              </div>
+            </button>
+
+            {/* Tile 4: In Archive (Purple) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('outgoing', 'inArchive')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-purple-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.inArchive}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(outgoingDocs, 'inArchive')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#7C3AED] text-white">
+                  <Package size={16} />
+                </span>
+              </div>
+            </button>
+
+            {/* Tile 5: Cancelled (Red) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('outgoing', 'cancelled')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-red-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.cancelled}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(outgoingDocs, 'cancelled')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DC2626] text-white">
+                  <Ban size={16} />
+                </span>
+              </div>
+            </button>
+
+            {/* Tile 6: Sent Docs (Cyan) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('outgoing', 'sentDocs')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-cyan-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.sentDocs}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(outgoingDocs, 'sentDocs')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0891B2] text-white">
+                  <Send size={16} />
+                </span>
+              </div>
+            </button>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#C8A24A]/50 bg-white p-4 shadow-sm">
-          <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
-            <div>
-              <h3 className="text-sm font-extrabold text-[#0F172A]">
-                {lang === 'ps' ? 'صادره مکتوبونه' : lang === 'dr' ? 'مکاتیب صادره' : 'Outgoing Letters'}
-              </h3>
-              <p className="text-[11px] text-slate-500">
-                {lang === 'ps' ? 'د صادره مکتوبونو مدیریت' : lang === 'dr' ? 'مدیریت مکاتیب صادره' : 'Outgoing workflow'}
-              </p>
-            </div>
-            <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-extrabold text-sky-800">
-              {outgoingList.length}
-            </span>
+        {/* DEPARTMENT 2: Incoming Letters (Top Accent Green) */}
+        <div className="overflow-hidden rounded-3xl border border-slate-200/90 border-t-4 border-t-emerald-500 bg-white p-5 shadow-xs sm:p-6">
+          <div className="border-b border-slate-100 pb-3 text-start">
+            <h3 className="text-base font-extrabold text-slate-900">
+              {txt.departments.incomingTitle}
+            </h3>
+            <p className="text-xs font-medium text-slate-500">
+              {txt.departments.incomingSub}
+            </p>
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <StatusTile title={lang === 'ps' ? 'د تایید په انتظار' : 'منتظر تاییدی'} count={outgoingList.filter((d) => !d.completion_date).length} bgHex="#0284C7" icon={UserCheck} filterKey="in_progress" />
-            <StatusTile title={lang === 'ps' ? 'د امضا په انتظار' : 'منتظر امضا'} count={0} bgHex="#16A34A" icon={FileSignature} filterKey="in_progress" />
-            <StatusTile title={lang === 'ps' ? 'امضا شوي' : 'امضاشده'} count={outgoingList.filter((d) => Boolean(d.completion_date)).length} bgHex="#EAB308" icon={CheckCircle2} filterKey="completed_ontime" />
-            <StatusTile title={lang === 'ps' ? 'په آرشیف کې' : 'در آرشیف'} count={0} bgHex="#9333EA" icon={Archive} filterKey="all" />
-            <StatusTile title={lang === 'ps' ? 'لېږل شوي' : 'ارسال شده'} count={outgoingList.length} bgHex="#06B6D4" icon={Send} filterKey="all" />
-            <StatusTile title={lang === 'ps' ? 'لغوه شوي' : 'لغو شده'} count={0} bgHex="#DC2626" icon={XCircle} filterKey="suspended" />
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {/* Tile 1: Received Docs (Blue) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('incoming', 'receivedDocs')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-blue-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.receivedDocs}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(incomingDocs, 'receivedDocs')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-white">
+                  <Mail size={16} />
+                </span>
+              </div>
+            </button>
+
+            {/* Tile 2: Archived / Retained (Green) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('incoming', 'archivedKept')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-emerald-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.archivedKept}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(incomingDocs, 'archivedKept')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#059669] text-white">
+                  <Inbox size={16} />
+                </span>
+              </div>
+            </button>
+
+            {/* Tile 3: Reply Docs (Amber) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('incoming', 'replyDocs')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-amber-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.replyDocs}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(incomingDocs, 'replyDocs')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D97706] text-white">
+                  <CornerUpLeft size={16} />
+                </span>
+              </div>
+            </button>
+
+            {/* Tile 4: Referred (Amber) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('incoming', 'referred')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-amber-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.referred}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(incomingDocs, 'referred')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D97706] text-white">
+                  <RotateCcw size={16} />
+                </span>
+              </div>
+            </button>
+
+            {/* Tile 5: Forwarded (Amber) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('incoming', 'forwarded')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-amber-400 hover:bg-white hover:shadow-xs cursor-pointer sm:col-span-2 md:col-span-1"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.forwarded}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(incomingDocs, 'forwarded')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D97706] text-white">
+                  <CornerUpRight size={16} />
+                </span>
+              </div>
+            </button>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#C8A24A]/50 bg-white p-4 shadow-sm">
-          <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
-            <div>
-              <h3 className="text-sm font-extrabold text-[#0F172A]">
-                {lang === 'ps' ? 'وړاندیزونه او استعلامونه' : lang === 'dr' ? 'پیشنهادها و استعلام‌ها' : 'Proposals & Inquiries'}
-              </h3>
-              <p className="text-[11px] text-slate-500">
-                {lang === 'ps' ? 'د وړاندیزونو او استعلامونو څار' : lang === 'dr' ? 'پیگیری پیشنهادها و استعلام‌ها' : 'Proposals tracking'}
-              </p>
-            </div>
-            <span className="rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-extrabold text-purple-800">
-              {proposalsList.length}
-            </span>
+        {/* DEPARTMENT 3: Inquiries (Top Accent Amber) */}
+        <div className="overflow-hidden rounded-3xl border border-slate-200/90 border-t-4 border-t-amber-500 bg-white p-5 shadow-xs sm:p-6">
+          <div className="border-b border-slate-100 pb-3 text-start">
+            <h3 className="text-base font-extrabold text-slate-900">
+              {txt.departments.inquiriesTitle}
+            </h3>
+            <p className="text-xs font-medium text-slate-500">
+              {txt.departments.inquiriesSub}
+            </p>
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <StatusTile title={lang === 'ps' ? 'تر غور لاندې' : 'تحت بررسی'} count={proposalsList.filter((d) => !d.completion_date).length} bgHex="#0284C7" icon={Clock} filterKey="in_progress" />
-            <StatusTile title={lang === 'ps' ? 'منظور شوي' : 'منظور شده'} count={proposalsList.filter((d) => Boolean(d.completion_date)).length} bgHex="#16A34A" icon={CheckCircle2} filterKey="completed_ontime" />
-            <StatusTile title={lang === 'ps' ? 'تعدیل یا نظر غوښتنه' : 'نیازمند اصلاح'} count={proposalsList.filter((d) => d.status === 'suspended').length} bgHex="#D97706" icon={History} filterKey="suspended" />
-            <StatusTile title={lang === 'ps' ? 'رد شوي' : 'رد شده'} count={0} bgHex="#DC2626" icon={XCircle} filterKey="overdue" />
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {/* Tile 1: Pending Confirm (Blue) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('inquiries', 'pendingConfirm')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-blue-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.pendingConfirm}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(inquiryDocs, 'pendingConfirm')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-white">
+                  <Clock size={16} />
+                </span>
+              </div>
+            </button>
+
+            {/* Tile 2: Pending Sign (Green) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('inquiries', 'pendingSignSimple')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-emerald-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.pendingSignSimple}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(inquiryDocs, 'pendingSignSimple')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#059669] text-white">
+                  <Edit3 size={16} />
+                </span>
+              </div>
+            </button>
+
+            {/* Tile 3: Sent (Amber) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('inquiries', 'sentSimple')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-amber-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.sentSimple}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(inquiryDocs, 'sentSimple')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D97706] text-white">
+                  <Share2 size={16} />
+                </span>
+              </div>
+            </button>
+
+            {/* Tile 4: Answered (Cyan) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('inquiries', 'answeredSimple')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-cyan-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.answeredSimple}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(inquiryDocs, 'answeredSimple')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0891B2] text-white">
+                  <MessageSquare size={16} />
+                </span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        {/* DEPARTMENT 4: Proposals (Top Accent Purple) */}
+        <div className="overflow-hidden rounded-3xl border border-slate-200/90 border-t-4 border-t-purple-500 bg-white p-5 shadow-xs sm:p-6">
+          <div className="border-b border-slate-100 pb-3 text-start">
+            <h3 className="text-base font-extrabold text-slate-900">
+              {txt.departments.proposalsTitle}
+            </h3>
+            <p className="text-xs font-medium text-slate-500">
+              {txt.departments.proposalsSub}
+            </p>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {/* Tile 1: Pending Confirm (Blue) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('proposals', 'pendingConfirm')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-blue-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.pendingConfirm}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(proposalDocs, 'pendingConfirm')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-white">
+                  <Hourglass size={16} />
+                </span>
+              </div>
+            </button>
+
+            {/* Tile 2: Pending Sign (Green) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('proposals', 'pendingSign')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-emerald-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.pendingSign}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(proposalDocs, 'pendingSign')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#059669] text-white">
+                  <Edit3 size={16} />
+                </span>
+              </div>
+            </button>
+
+            {/* Tile 3: Pending Sanction (Amber) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('proposals', 'pendingSanction')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-amber-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.pendingSanction}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(proposalDocs, 'pendingSanction')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D97706] text-white">
+                  <ThumbsUp size={16} />
+                </span>
+              </div>
+            </button>
+
+            {/* Tile 4: Proposal Approved (Teal) */}
+            <button
+              type="button"
+              onClick={() => handleTileClick('proposals', 'proposalApproved')}
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-start transition hover:border-teal-400 hover:bg-white hover:shadow-xs cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-700">
+                {txt.departments.tiles.proposalApproved}
+              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-base font-extrabold text-slate-900">
+                  {countByStatus(proposalDocs, 'proposalApproved')}
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0D9488] text-white">
+                  <CheckCircle2 size={16} />
+                </span>
+              </div>
+            </button>
           </div>
         </div>
       </div>

@@ -3,346 +3,195 @@ import {
   Bell,
   HelpCircle,
   Globe,
-  Menu,
-  X,
+  Clock,
+  LayoutGrid,
   CheckCircle2,
-  ChevronRight,
-  User,
-  LayoutDashboard,
-  Scale,
-  Inbox,
-  Send,
-  FileQuestion,
-  BarChart3,
-  BookOpen,
+  X,
+  SidebarClose,
+  PanelLeftClose,
 } from 'lucide-react';
 
-export default function MudhTopPopovers({
+export default function MudhUtilityBar({
   documents = [],
-  userName = 'احسان الله الکوزی',
   lang = 'ps',
   setLang,
-  onSelectCategory,
+  onToggleDrawer,
+  onNavigateTab,
+  urgentCount = 0,
 }) {
   const isRtl = lang === 'ps' || lang === 'dr';
-  const [openMenu, setOpenMenu] = useState(null); // 'guide' | 'notif' | 'lang' | 'drawer' | null
-  const [completedGuides, setCompletedGuides] = useState(['general']);
+  const [openPopover, setOpenPopover] = useState(null); // 'lang' | 'notif' | 'help' | null
 
-  const toggleMenu = (name) => {
-    setOpenMenu((prev) => (prev === name ? null : name));
+  const togglePopover = (name) => {
+    setOpenPopover((prev) => (prev === name ? null : name));
   };
 
-  const toggleGuideDone = (id) => {
-    setCompletedGuides((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
-  // Live urgent & overdue notifications
+  // Urgent docs list
   const now = new Date();
-  const alerts = documents.filter((d) => {
+  const urgentDocs = (documents || []).filter((d) => {
     if (!d.due_date || d.completion_date) return false;
     const diffDays = (new Date(d.due_date) - now) / (1000 * 60 * 60 * 24);
     return diffDays <= 5;
   });
 
-  const guideItems = [
-    {
-      id: 'general',
-      ps: 'عمومي لارښود (MUDH-TMS)',
-      dr: 'رهنمایی عمومی (MUDH-TMS)',
-      en: 'General Guide (MUDH-TMS)',
-    },
-    {
-      id: 'decrees',
-      ps: 'د احکامو او وارده مکتوبونو لارښود',
-      dr: 'رهنمایی احکام و وارده',
-      en: 'Directives & Incoming Guide',
-    },
-    {
-      id: 'inquiry',
-      ps: 'د استعلام او پیشنهاد لارښود',
-      dr: 'رهنمایی استعلام و پیشنهاد',
-      en: 'Inquiry & Proposal Guide',
-    },
-    {
-      id: 'reports',
-      ps: 'د وخت مدیریت او راپورونو لارښود',
-      dr: 'رهنمایی مدیریت زمان و گزارشات',
-      en: 'Time Management & Reports Guide',
-    },
-  ];
-  const drawerItems = [
-    {
-      key: 'all',
-      icon: LayoutDashboard,
-      ps: 'د معلوماتو عمومي صفحه',
-      dr: 'صفحه معلومات',
-      en: 'Overview Dashboard',
-    },
-    {
-      key: 'decrees',
-      icon: Scale,
-      ps: 'احکام او فرامین (تعقیب)',
-      dr: 'احکام و فرامین (تعقیب)',
-      en: 'Directives & Decrees',
-    },
-    {
-      key: 'incoming',
-      icon: Inbox,
-      ps: 'وارده مکتوبونه',
-      dr: 'مکاتیب وارده',
-      en: 'Incoming Letters',
-    },
-    {
-      key: 'outgoing',
-      icon: Send,
-      ps: 'صادره مکتوبونه',
-      dr: 'مکاتیب صادره',
-      en: 'Outgoing Letters',
-    },
-    {
-      key: 'proposals',
-      icon: FileQuestion,
-      ps: 'وړاندیزونه او استعلامونه',
-      dr: 'پیشنهادها و استعلام‌ها',
-      en: 'Proposals & Inquiries',
-    },
-    {
-      key: 'overdue',
-      icon: BarChart3,
-      ps: 'راپورونه او ځنډېدلي اسناد',
-      dr: 'گزارشات و اسناد دارای تأخیر',
-      en: 'Reports & Delayed Items',
-    },
-    {
-      key: 'guide',
-      icon: BookOpen,
-      ps: 'زده‌کړې او کاري لارښود',
-      dr: 'آموزش‌ها و رهنمود کاری',
-      en: 'Tutorials & User Guide',
-    },
-  ];
-
   return (
-    <div dir={isRtl ? 'rtl' : 'ltr'} className="relative mb-4">
-      {/* Compact Utility Bar (Side Drawer Button + Lang + Notifications + Help Guide) */}
-      <div className="flex items-center justify-between rounded-2xl border border-[#C8A24A]/50 bg-[#0F172A] px-3 py-2 text-white shadow-md">
-        <div className="flex items-center gap-2">
-          {/* Drawer Menu Button */}
+    <div dir={isRtl ? 'rtl' : 'ltr'} className="relative mb-5">
+      {/* Top Sub-Nav Bar (Exact match to Screenshot 1) */}
+      <div className="flex items-center justify-between rounded-2xl border border-[#C8A24A]/40 bg-[#08284D] px-4 py-2.5 text-white shadow-md">
+        {/* Left cluster (LTR) / Right cluster (RTL) */}
+        <div className="flex items-center gap-2.5 sm:gap-4">
+          {/* 1. Slide-out Navigation Drawer Toggle */}
           <button
             type="button"
-            onClick={() => toggleMenu('drawer')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-extrabold text-[#E5C158] hover:bg-white/20"
+            onClick={onToggleDrawer}
+            title={lang === 'en' ? 'Open navigation drawer' : 'د مینو خلاصول'}
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 hover:text-[#E5C158] cursor-pointer"
           >
-            <Menu size={16} />
-            <span>{lang === 'ps' ? 'مینو' : lang === 'dr' ? 'منو' : 'Menu'}</span>
+            <PanelLeftClose size={18} className={isRtl ? 'rotate-180' : ''} />
           </button>
 
-          {/* Language Switcher Popover Trigger */}
+          {/* 2. Globe Language Switcher */}
           <button
             type="button"
-            onClick={() => toggleMenu('lang')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
+            onClick={() => togglePopover('lang')}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20 cursor-pointer"
           >
-            <Globe size={15} className="text-[#E5C158]" />
+            <Globe size={15} className="text-[#38BDF8]" />
             <span>{lang === 'ps' ? 'پښتو' : lang === 'dr' ? 'دری' : 'English'}</span>
           </button>
-        </div>
 
-        <div className="flex items-center gap-2">
-          {/* Notifications Bell Trigger */}
+          {/* 3. Notifications Bell */}
           <button
             type="button"
-            onClick={() => toggleMenu('notif')}
-            className="relative rounded-xl bg-white/10 p-2 text-white hover:bg-white/20"
-            title={lang === 'ps' ? 'خبرتیاوې' : 'اطلاعیه‌ها'}
+            onClick={() => togglePopover('notif')}
+            title={lang === 'en' ? 'Urgent Notifications' : 'بېړني خبرتیاوې'}
+            className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 cursor-pointer"
           >
             <Bell size={16} />
-            {alerts.length > 0 && (
-              <span className="absolute -top-1 -end-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-extrabold text-white">
-                {alerts.length}
+            {urgentCount > 0 && (
+              <span className="absolute -top-1 -end-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-extrabold text-white">
+                {urgentCount}
               </span>
             )}
           </button>
 
-          {/* Interactive Guide (?) Trigger */}
+          {/* 4. Clock / Tracking Shortcut */}
           <button
             type="button"
-            onClick={() => toggleMenu('guide')}
-            className="rounded-xl bg-white/10 p-2 text-[#E5C158] hover:bg-white/20"
-            title={lang === 'ps' ? 'لارښود' : 'رهنمایی'}
+            onClick={() => onNavigateTab && onNavigateTab('tracking_center')}
+            title={lang === 'en' ? 'Tracking & Time Center' : 'د اسنادو او وخت مدیریت مرکز'}
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 cursor-pointer"
+          >
+            <Clock size={16} className="text-[#FBBF24]" />
+          </button>
+
+          {/* 5. Help / Guide Question Mark */}
+          <button
+            type="button"
+            onClick={() => onNavigateTab && onNavigateTab('procedures')}
+            title={lang === 'en' ? 'System Guidelines' : 'د نظام کاري لارښود'}
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 cursor-pointer"
           >
             <HelpCircle size={16} />
           </button>
         </div>
+
+        {/* Right side: 9-Dot App Drawer Grid (LayoutGrid) */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onToggleDrawer}
+            title={lang === 'en' ? 'Navigation Menu' : 'د نظام عمومي منو'}
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 hover:text-[#E5C158] cursor-pointer"
+          >
+            <LayoutGrid size={19} />
+          </button>
+        </div>
       </div>
-      {/* 1. Interactive Guide Popover (?) */}
-      {openMenu === 'guide' && (
-        <div className="mt-2 rounded-2xl border-2 border-[#C8A24A] bg-white p-4 text-xs shadow-xl">
-          <div className="mb-2.5 flex items-center justify-between border-b border-slate-100 pb-2">
-            <span className="font-extrabold text-[#0F172A]">
-              {lang === 'ps'
-                ? 'د لارښوونې یوه برخه انتخاب کړئ'
-                : lang === 'dr'
-                ? 'یک بخش رهنمایی را انتخاب کنید'
-                : 'Select a Guide Section'}
+
+      {/* Language Switcher Popover */}
+      {openPopover === 'lang' && (
+        <div className="absolute top-14 start-0 z-30 w-64 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
+          <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2">
+            <span className="text-xs font-bold text-slate-800">
+              {lang === 'en' ? 'Select System Language' : 'د ژبې انتخاب'}
             </span>
-            <button type="button" onClick={() => setOpenMenu(null)} className="text-slate-400">
-              <X size={16} />
+            <button
+              type="button"
+              onClick={() => setOpenPopover(null)}
+              className="text-slate-400 hover:text-slate-600"
+            >
+              <X size={14} />
             </button>
           </div>
-          <div className="space-y-2">
-            {guideItems.map((g) => {
-              const done = completedGuides.includes(g.id);
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => toggleGuideDone(g.id)}
-                  className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-[#FAF8F2] px-3 py-2 text-start hover:border-[#C8A24A]"
-                >
-                  <span className="font-bold text-[#0F172A]">{g[lang] || g.ps}</span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
-                      done ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
-                    }`}
-                  >
-                    {done
-                      ? lang === 'ps'
-                        ? 'بشپړ شو'
-                        : lang === 'dr'
-                        ? 'تکمیل شد'
-                        : 'Completed'
-                      : lang === 'ps'
-                      ? 'نه دی لوستل شوی'
-                      : lang === 'dr'
-                      ? 'نادیده گرفته شده'
-                      : 'Unread'}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* 2. Live Notifications Popover (🔔) */}
-      {openMenu === 'notif' && (
-        <div className="mt-2 rounded-2xl border-2 border-[#C8A24A] bg-white p-4 text-xs shadow-xl">
-          <div className="mb-2.5 flex items-center justify-between border-b border-slate-100 pb-2">
-            <span className="font-extrabold text-[#0F172A]">
-              {lang === 'ps' ? 'خبرتیاوې' : lang === 'dr' ? 'اطلاعیه‌ها' : 'Notifications'} ({alerts.length})
-            </span>
-            <button type="button" onClick={() => setOpenMenu(null)} className="text-slate-400">
-              <X size={16} />
-            </button>
-          </div>
-          {alerts.length === 0 ? (
-            <p className="py-4 text-center text-slate-500">
-              {lang === 'ps'
-                ? 'تر اوسه کومه بېړنۍ خبرتیا نشته.'
-                : lang === 'dr'
-                ? 'هنوز اعلانی وجود ندارد.'
-                : 'No urgent notifications right now.'}
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {alerts.slice(0, 5).map((item) => (
-                <div key={item.id} className="rounded-xl border border-amber-200 bg-amber-50 p-2.5">
-                  <div className="font-extrabold text-amber-950">
-                    {item.letter_number} — {item.subject}
-                  </div>
-                  <div className="mt-0.5 text-[11px] text-amber-800">
-                    {lang === 'ps' ? 'وروستۍ نېټه:' : 'ضرب‌الاجل:'} {item.due_date}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* 3. Language Switcher Popover (🌐) */}
-      {openMenu === 'lang' && (
-        <div className="mt-2 rounded-2xl border-2 border-[#C8A24A] bg-white p-3 text-xs shadow-xl">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="space-y-1.5 text-xs">
             {[
-              { code: 'ps', label: 'پښتو' },
-              { code: 'dr', label: 'دری' },
-              { code: 'en', label: 'English (US)' },
-            ].map((l) => (
+              { code: 'ps', label: 'پښتو (Pashto)' },
+              { code: 'dr', label: 'دری (Dari)' },
+              { code: 'en', label: 'English' },
+            ].map((item) => (
               <button
-                key={l.code}
+                key={item.code}
                 type="button"
                 onClick={() => {
-                  if (setLang) setLang(l.code);
-                  setOpenMenu(null);
+                  if (setLang) setLang(item.code);
+                  setOpenPopover(null);
                 }}
-                className={`flex items-center justify-between rounded-xl border px-3 py-2 font-extrabold ${
-                  lang === l.code
-                    ? 'border-[#C8A24A] bg-[#FAF6EE] text-[#0F172A]'
-                    : 'border-slate-200 text-slate-600'
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-start font-bold transition ${
+                  lang === item.code
+                    ? 'bg-blue-50 text-[#1D4ED8]'
+                    : 'text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <span>{l.label}</span>
-                {lang === l.code && <CheckCircle2 size={14} className="text-emerald-600" />}
+                <span>{item.label}</span>
+                {lang === item.code && <CheckCircle2 size={14} />}
               </button>
             ))}
           </div>
         </div>
       )}
-      {/* 4. Slide-Out Side Navigation Drawer */}
-      {openMenu === 'drawer' && (
-        <div className="fixed inset-0 z-50 flex bg-black/50">
-          <div className="h-full w-72 bg-white p-4 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0F172A] text-[#E5C158]">
-                  <User size={18} />
-                </div>
-                <div>
-                  <div className="text-xs font-extrabold text-[#0F172A]">{userName}</div>
-                  <div className="text-[10px] font-bold text-[#B8892E]">MUDH-TMS</div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setOpenMenu(null)}
-                className="rounded-lg bg-slate-100 p-1.5 text-slate-600"
-              >
-                <X size={18} />
-              </button>
-            </div>
 
-            <div className="space-y-1 text-xs">
-              {drawerItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => {
-                      if (item.key === 'guide') {
-                        setOpenMenu('guide');
-                        return;
-                      }
-                      if (onSelectCategory) onSelectCategory(item.key);
-                      setOpenMenu(null);
-                    }}
-                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 font-bold text-slate-700 hover:bg-[#FAF6EE] hover:text-[#0F172A]"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon size={16} className="text-[#B8892E]" />
-                      <span>{item[lang] || item.ps}</span>
-                    </span>
-                    <ChevronRight size={14} className={isRtl ? 'rotate-180 text-slate-400' : 'text-slate-400'} />
-                  </button>
-                );
-              })}
-            </div>
+      {/* Notifications Popover */}
+      {openPopover === 'notif' && (
+        <div className="absolute top-14 start-10 z-30 w-80 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
+          <div className="mb-2.5 flex items-center justify-between border-b border-slate-100 pb-2">
+            <span className="text-xs font-extrabold text-slate-900">
+              {lang === 'en' ? 'Urgent Notifications' : 'بېړني اسناد او خبرتیاوې'} ({urgentDocs.length})
+            </span>
+            <button
+              type="button"
+              onClick={() => setOpenPopover(null)}
+              className="text-slate-400 hover:text-slate-600"
+            >
+              <X size={14} />
+            </button>
           </div>
-          <div className="flex-1" onClick={() => setOpenMenu(null)} />
+          {urgentDocs.length === 0 ? (
+            <p className="py-4 text-center text-xs text-slate-500">
+              {lang === 'en' ? 'No urgent letters at this time.' : 'دا مهال کوم بېړنی سند نشته.'}
+            </p>
+          ) : (
+            <div className="max-h-60 overflow-y-auto space-y-2">
+              {urgentDocs.slice(0, 6).map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => {
+                    if (onNavigateTab) onNavigateTab('reports', 'due_soon');
+                    setOpenPopover(null);
+                  }}
+                  className="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 text-xs transition hover:bg-amber-100 cursor-pointer"
+                >
+                  <div className="font-extrabold text-amber-950">
+                    {item.letter_number || 'Doc'} — {item.subject || 'Letter'}
+                  </div>
+                  <div className="mt-1 flex items-center justify-between text-[11px] text-amber-800">
+                    <span>{item.sender_receiver || item.doc_type || 'MUDH'}</span>
+                    <span className="font-mono font-bold">{item.due_date}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

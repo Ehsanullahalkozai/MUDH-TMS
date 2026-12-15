@@ -32,6 +32,7 @@ export default function DashHeader({
   onOpenLockSettings,
   onOpenSuperAdmin,
   isSuperAdminView = false,
+  onToggleDrawer,
 }) {
   const isRtl = lang === 'ps' || lang === 'dr';
 
@@ -117,9 +118,14 @@ export default function DashHeader({
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 py-2 lg:py-0">
           {/* راست: آیکون شبکه و عنوان سیستم */}
           <div className="flex items-center gap-3 py-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white">
+            <button
+              type="button"
+              onClick={onToggleDrawer}
+              title={lang === 'en' ? 'Open navigation drawer' : 'خلاصولو منو'}
+              className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white transition hover:bg-white/20 cursor-pointer"
+            >
               <LayoutGrid size={20} />
-            </div>
+            </button>
             <div>
               <div className="text-sm font-extrabold tracking-wide sm:text-base">
                 {lang === 'ps'

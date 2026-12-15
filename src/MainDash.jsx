@@ -23,6 +23,8 @@ import MudhOverview from './components/MudhOverview.jsx';
 import MudhDocumentsTable from './components/MudhDocumentsTable.jsx';
 import TrackingTimeCenter from './components/TrackingTimeCenter.jsx';
 import ProceduresSection from './components/ProceduresSection.jsx';
+import NavigationDrawer from './components/NavigationDrawer.jsx';
+import MudhUtilityBar from './components/MudhUtilityBar.jsx';
 import AppLockScreen from './components/AppLockScreen.jsx';
 import ProfileLockSettingsModal from './components/ProfileLockSettingsModal.jsx';
 import ZeroTrustDeviceGate from './components/ZeroTrustDeviceGate.jsx';
@@ -122,6 +124,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
   const [statusFilter, setStatusFilter] = useState('all');
   const [showModal, setShowModal] = useState(false);
   const [trackingDoc, setTrackingDoc] = useState(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   // App Lock & Zero-Trust Security states
   const [showLockSettings, setShowLockSettings] = useState(false);
@@ -288,12 +291,26 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
   }, [documents, routingMap]);
 
   const matchesActiveTab = (doc) => {
-    const dt = (doc.doc_type || '').toLowerCase();
-    if (activeTab === 'incoming') return dt.includes('مکتوب');
-    if (activeTab === 'outgoing') return dt.includes('قرارداد') || dt.includes('راپور') || dt.includes('ګزارش');
-    if (activeTab === 'proposals') return dt.includes('پیشنهاد') || dt.includes('وړانديز') || dt.includes('غوښتنلیک') || dt.includes('درخواستی');
-    if (activeTab === 'inquiries') return dt.includes('استعلام');
-    if (activeTab === 'decrees') return dt.includes('حکم') || dt.includes('مصوبه') || !dt;
+    const dt = (doc.doc_type || doc.type || '').toLowerCase();
+    const sub = (doc.subject || '').toLowerCase();
+    const combined = `${dt} ${sub}`;
+
+    if (activeTab === 'outgoing') {
+      return combined.includes('صادر') || combined.includes('صادره') || combined.includes('قرارداد') || combined.includes('راپور') || combined.includes('ګزارش');
+    }
+    if (activeTab === 'incoming') {
+      if (combined.includes('صادر') || combined.includes('استعلام') || combined.includes('پیشنهاد') || combined.includes('وړاند')) return false;
+      return combined.includes('وارد') || combined.includes('وارده') || combined.includes('مکتوب');
+    }
+    if (activeTab === 'proposals') {
+      return combined.includes('پیشنهاد') || combined.includes('وړانديز') || combined.includes('وړاندیز') || combined.includes('غوښتنلیک') || combined.includes('درخواستی');
+    }
+    if (activeTab === 'inquiries') {
+      return combined.includes('استعلام') || combined.includes('پوښتنلیک');
+    }
+    if (activeTab === 'decrees') {
+      return combined.includes('حکم') || combined.includes('مصوبه') || !dt;
+    }
     return true;
   };
 
@@ -605,9 +622,23 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
           setIsAdminsPanelView((v) => !v);
         }}
         isAdminsPanelView={isAdminsPanelView}
+        onToggleDrawer={() => setDrawerOpen((v) => !v)}
       />
 
       <main className="mudh-exec-workspace relative z-10 mx-auto max-w-[1440px] px-3 py-5 sm:px-6">
+        <MudhUtilityBar
+          documents={documents}
+          lang={lang}
+          setLang={setLang}
+          onToggleDrawer={() => setDrawerOpen((v) => !v)}
+          onNavigateTab={(targetTab, filterKey) => {
+            if (filterKey) setStatusFilter(filterKey);
+            else setStatusFilter('all');
+            setActiveTab(targetTab);
+          }}
+          urgentCount={stats.overdue + stats.dueSoon}
+        />
+
         {toastMsg.text && (
           <div
             className={`mb-4 flex items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs font-extrabold ${
@@ -658,6 +689,11 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
             onFilterSelect={(f) => {
               setStatusFilter(f);
               setActiveTab('reports');
+            }}
+            onNavigateTab={(targetTab, filterKey) => {
+              if (filterKey) setStatusFilter(filterKey);
+              else setStatusFilter('all');
+              setActiveTab(targetTab);
             }}
           />
         ) : activeTab === 'tracking_center' ? (
@@ -792,6 +828,30 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
         onHardwarePromptActive={setHardwarePromptActive}
         blurShieldEnabled={blurShieldEnabled}
         onToggleBlurShield={() => setBlurShieldEnabled((v) => !v)}
+        onLogout={onLogout}
+      />
+
+      <NavigationDrawer
+        isOpen={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        activeTab={activeTab}
+        onSelectTab={(tabId) => {
+          setIsSuperAdminView(false);
+          setIsAdminsPanelView(false);
+          setActiveTab(tabId);
+          setStatusFilter('all');
+        }}
+        userName={displayUserName}
+        userEmail={user?.email}
+        avatarUrl={activeProfile?.avatar_url}
+        lang={lang}
+        isSuperAdmin={isSuperAdmin}
+        onOpenSuperAdmin={() => {
+          if (!isSuperAdmin) return;
+          setIsAdminsPanelView(false);
+          setIsSuperAdminView(true);
+        }}
+        onOpenSettings={() => setShowLockSettings(true)}
         onLogout={onLogout}
       />
     </div>

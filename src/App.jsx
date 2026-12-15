@@ -196,20 +196,32 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getSession().then(({ data: { session: s } }) => {
-      if (active) { setSession(s); setLoading(false); }
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => {
+    supabase.auth
+      .getSession()
+      .then(({ data: { session: s } = {} } = {}) => {
+        if (active) {
+          setSession(s || null);
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        console.warn('Supabase auth getSession error:', err);
+        if (active) setLoading(false);
+      });
+    const { data: { subscription } = {} } = supabase.auth.onAuthStateChange((_e, s) => {
       if (active) setSession(s);
-    });
-    return () => { active = false; subscription.unsubscribe(); };
+    }) || {};
+    return () => {
+      active = false;
+      subscription?.unsubscribe?.();
+    };
   }, []);
 
   useEffect(() => {
     if (!session?.user) { setProfile(null); return; }
     supabase.from('profiles').select('*').eq('id', session.user.id).single().then(({ data }) => {
       if (data) setProfile(data);
-    });
+    }).catch(() => {});
   }, [session]);
 
   if (loading) {
