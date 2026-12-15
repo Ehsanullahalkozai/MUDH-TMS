@@ -10,6 +10,7 @@ import {
   KeyRound,
   Lock,
   X,
+  Eye,
 } from 'lucide-react';
 import { supabase } from './supabaseClient.js';
 import DashHeader from './components/DashHeader.jsx';
@@ -23,6 +24,7 @@ import MudhDocumentsTable from './components/MudhDocumentsTable.jsx';
 import TrackingTimeCenter from './components/TrackingTimeCenter.jsx';
 import ProceduresSection from './components/ProceduresSection.jsx';
 import AppLockScreen from './components/AppLockScreen.jsx';
+import ProfileLockSettingsModal from './components/ProfileLockSettingsModal.jsx';
 import ZeroTrustDeviceGate from './components/ZeroTrustDeviceGate.jsx';
 import { AntiCaptureZone, GlobalBlurShield } from './components/SessionShield.jsx';
 import { analyzeDocumentTime } from './utils/timeEngine.js';
@@ -87,30 +89,26 @@ const TAB_TITLES = {
   procedures: { ps: 'طرزالعمل', dr: 'طرزالعمل', en: 'Procedures' },
 };
 
-const SUPER_ADMIN_EMAILS = new Set([
-  'alkozai.ahsan@gmail.com',
-  'alkozai.ehsan@gmail.com',
-  'ehsanullahalkozai@gmail.com',
-]);
-
 export default function Dashboard({ user, profile, onProfileUpdated, onLogout, lang = 'ps', setLang }) {
   const labels = UI_LABELS[lang] || UI_LABELS.ps;
   const isRtl = lang === 'ps' || lang === 'dr';
 
-  const dbRole = (profile?.role || '').toLowerCase();
-  const accountEmail = (profile?.email || user?.email || '').trim().toLowerCase();
-  const isSuperAdmin = dbRole === 'super_admin' || SUPER_ADMIN_EMAILS.has(accountEmail);
+  const [impersonatedProfile, setImpersonatedProfile] = useState(null);
+
+  // Active profile taking impersonation into account for preview
+  const activeProfile = impersonatedProfile || profile;
+
+  // Strict DB-role derivation (never rely on hardcoded emails for UI access)
+  const isRealSuperAdmin = (profile?.role || '').toLowerCase() === 'super_admin';
+  const dbRole = (activeProfile?.role || '').toLowerCase();
+  const isSuperAdmin = isRealSuperAdmin && !impersonatedProfile;
   const isAdmin = dbRole === 'admin';
-  const isAdminOrSuper = isSuperAdmin || isAdmin;
+  const isAdminOrSuper = isRealSuperAdmin || isAdmin;
 
-  const [impersonatedUser, setImpersonatedUser] = useState(null);
-  const activeProfile = impersonatedUser || profile;
-
-  const displayUserName = impersonatedUser
-    ? `${impersonatedUser.full_name || ''} ${impersonatedUser.last_name || ''}`.trim()
-    : lang === 'en'
-    ? profile?.full_name_en || profile?.full_name || user?.email || 'User'
-    : profile?.full_name || user?.email || 'کارکوونکی';
+  const displayUserName =
+    lang === 'en'
+      ? activeProfile?.full_name_en || activeProfile?.full_name || user?.email || 'User'
+      : activeProfile?.full_name || user?.email || 'کارکوونکی';
 
   const [activeTab, setActiveTab] = useState('overview');
   const [isSuperAdminView, setIsSuperAdminView] = useState(false);
@@ -125,27 +123,19 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
   const [showModal, setShowModal] = useState(false);
   const [trackingDoc, setTrackingDoc] = useState(null);
 
+  // App Lock & Zero-Trust Security states
+  const [showLockSettings, setShowLockSettings] = useState(false);
   const [isScreenLocked, setIsScreenLocked] = useState(false);
   const [lockConfigVersion, setLockConfigVersion] = useState(0);
   const initialLockCheckedRef = useRef(false);
 
-  const [blurShieldEnabled, setBlurShieldEnabled] = useState(() => {
-    const preferenceKey = `mudh_blur_shield_enabled_${user?.id || user?.email || 'device'}`;
-    const stored = localStorage.getItem(preferenceKey);
-    if (stored !== null) return stored === 'true';
-    const legacy = localStorage.getItem('mudh_blur_shield_enabled');
-    if (legacy !== null) {
-      localStorage.setItem(preferenceKey, legacy);
-      localStorage.removeItem('mudh_blur_shield_enabled');
-      return legacy !== 'false';
-    }
-    return true;
-  });
+  const [blurShieldEnabled, setBlurShieldEnabled] = useState(true);
   const [hardwarePromptActive, setHardwarePromptActive] = useState(false);
   const [deviceGateState, setDeviceGateState] = useState({ checked: false, allowed: true, status: 'approved', info: null });
   const [unresolvedBreachCount, setUnresolvedBreachCount] = useState(0);
 
-  const [vaultConfirmModal, setVaultConfirmModal] = useState(null);
+  // In-app modals for delete / multi-sig approval request / notice
+  const [vaultConfirmModal, setVaultConfirmModal] = useState(null); // { actionType, doc, payload, title }
   const [vaultReason, setVaultReason] = useState('');
   const [vaultSubmitting, setVaultSubmitting] = useState(false);
   const [toastMsg, setToastMsg] = useState({ type: '', text: '' });
@@ -154,15 +144,6 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
     () => resolveEffectiveLockConfig(profile, user?.id),
     [profile, user?.id, lockConfigVersion]
   );
-
-  const toggleBlurShield = () => {
-    const preferenceKey = `mudh_blur_shield_enabled_${user?.id || user?.email || 'device'}`;
-    setBlurShieldEnabled((current) => {
-      const next = !current;
-      localStorage.setItem(preferenceKey, String(next));
-      return next;
-    });
-  };
 
   useEffect(() => {
     if (!lockConfig.app_lock_enabled) {
@@ -195,13 +176,19 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
         p_webauthn_key_id: webAuthnKeyId || profile?.app_lock_webauthn_id || null,
       });
 
+      // Fail gracefully if migration 005 hasn't been executed on Supabase yet
       if (error) {
         setDeviceGateState({ checked: true, allowed: true, status: 'unmigrated', info: dna });
         return;
       }
 
       if (data && data.allowed === false) {
-        setDeviceGateState({ checked: true, allowed: false, status: data.status || 'pending', info: dna });
+        setDeviceGateState({
+          checked: true,
+          allowed: false,
+          status: data.status || 'pending',
+          info: dna,
+        });
       } else {
         setDeviceGateState({ checked: true, allowed: true, status: data?.status || 'approved', info: dna });
       }
@@ -211,8 +198,11 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
   };
 
   useEffect(() => {
-    if (profile) checkDeviceDnaGate();
+    if (profile) {
+      checkDeviceDnaGate();
+    }
   }, [profile?.id, profile?.role]);
+
   const fetchUnresolvedBreachCount = async () => {
     if (!isSuperAdmin) return;
     const { count, error } = await supabase
@@ -320,11 +310,13 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
       return statusFilter === 'all' || classifyStatus(doc) === statusFilter;
     });
   }, [documents, routingMap, searchTerm, statusFilter, activeTab]);
+
   const handleStatusChange = async (docId, newStatus) => {
     const doc = documents.find((d) => d.id === docId);
     const isComplete = newStatus === 'completed_ontime' || newStatus === 'completed_delayed' || newStatus === 'verified_approved';
 
-    if (isSuperAdmin && !impersonatedUser) {
+    // Super Admin executes immediately without multi-sig delay
+    if (isSuperAdmin) {
       const { error } = await supabase
         .from('documents')
         .update({
@@ -337,7 +329,8 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
       return;
     }
 
-    if (!isAdmin && (!impersonatedUser || impersonatedUser.role !== 'admin')) {
+    // Regular users cannot perform sensitive status overrides
+    if (!isAdmin) {
       setToastMsg({
         type: 'error',
         text:
@@ -348,6 +341,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
       return;
     }
 
+    // Admin user: check Master Security Switch
     if (!adminsActionsEnabled) {
       setToastMsg({
         type: 'error',
@@ -359,6 +353,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
       return;
     }
 
+    // Route through Multi-Admin Vault
     setVaultReason('');
     setVaultConfirmModal({
       actionType: newStatus === 'verified_approved' ? 'verify_approve_document' : 'update_document_status',
@@ -368,24 +363,26 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
         execution_status: newStatus,
         ...(isComplete ? { completion_date: new Date().toISOString().split('T')[0] } : {}),
       },
-      title: lang === 'ps' ? `د سند حالت بدلول (${newStatus})` : `تغییر حالت سند (${newStatus})`,
+      title:
+        lang === 'ps'
+          ? `د سند حالت بدلول (${newStatus})`
+          : `تغییر حالت سند (${newStatus})`,
     });
   };
 
   const handleDeleteOrRequest = async (doc) => {
-    const effectiveRole = (activeProfile?.role || '').toLowerCase();
-    const effectiveIsSuper = isSuperAdmin && !impersonatedUser;
-    const effectiveIsAdmin = effectiveRole === 'admin';
-
-    if (!effectiveIsSuper && !effectiveIsAdmin) {
+    if (!isAdminOrSuper) {
       setToastMsg({
         type: 'error',
-        text: lang === 'ps' ? 'عادي کارکوونکي د سند د حذف صلاحیت نلري.' : 'کاربران عادی صلاحیت حذف سند را ندارند.',
+        text:
+          lang === 'ps'
+            ? 'عادي کارکوونکي د سند د حذف صلاحیت نلري.'
+            : 'کاربران عادی صلاحیت حذف سند را ندارند.',
       });
       return;
     }
 
-    if (effectiveIsAdmin && !adminsActionsEnabled) {
+    if (isAdmin && !adminsActionsEnabled) {
       setToastMsg({
         type: 'error',
         text:
@@ -401,7 +398,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
       actionType: 'delete_document',
       doc,
       payload: {},
-      title: effectiveIsSuper
+      title: isSuperAdmin
         ? lang === 'ps'
           ? `د سند مستقیم حذف (${doc.letter_number})`
           : `حذف مستقیم سند (${doc.letter_number})`
@@ -415,7 +412,8 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
     if (!vaultConfirmModal) return;
     const { actionType, doc, payload } = vaultConfirmModal;
 
-    if (isSuperAdmin && !impersonatedUser) {
+    // Super Admin 100% direct authority
+    if (isSuperAdmin) {
       setVaultSubmitting(true);
       if (actionType === 'delete_document') {
         const { error } = await supabase.from('documents').delete().eq('id', doc.id);
@@ -433,6 +431,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
       return;
     }
 
+    // Admin: submit into multi_admin_approvals
     if (!vaultReason.trim()) {
       setToastMsg({
         type: 'error',
@@ -442,7 +441,10 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
     }
 
     setVaultSubmitting(true);
-    const { data: activeAdmins } = await supabase.from('profiles').select('id, is_active').eq('role', 'admin');
+    const { data: activeAdmins } = await supabase
+      .from('profiles')
+      .select('id, is_active')
+      .eq('role', 'admin');
     const activeIds = (activeAdmins || []).filter((a) => a.is_active !== false).map((a) => a.id);
 
     const { error } = await supabase.from('multi_admin_approvals').insert([
@@ -453,8 +455,8 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
         target_label: `${doc.letter_number || '—'} — ${doc.subject || ''}`,
         payload,
         reason: vaultReason.trim(),
-        initiated_by: activeProfile?.id || user?.id || null,
-        initiated_by_email: activeProfile?.email || user?.email || '',
+        initiated_by: user?.id || null,
+        initiated_by_email: user?.email || '',
         initiated_by_name: displayUserName,
         required_admin_ids: activeIds,
         approved_by_ids: [],
@@ -477,6 +479,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
     setVaultSubmitting(false);
     setVaultConfirmModal(null);
   };
+
   const renderStatusBadge = (cat) => {
     const map = {
       in_progress: { text: labels.inProgress, cls: 'bg-sky-100 text-sky-800', Icon: Clock },
@@ -497,12 +500,48 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
   };
 
   const currentTabTitle = TAB_TITLES[activeTab]?.[lang] || TAB_TITLES[activeTab]?.ps || '';
-  const effectiveIsAdminOrSuper =
-    (isSuperAdmin && !impersonatedUser) || (activeProfile?.role || '').toLowerCase() === 'admin';
 
   return (
-    <div dir={isRtl ? 'rtl' : 'ltr'} className="min-h-screen bg-[#F1F5F9] text-[#0F172A]">
-      <GlobalBlurShield enabled={blurShieldEnabled} suspendBlur={hardwarePromptActive} lang={lang} />
+    <div dir={isRtl ? 'rtl' : 'ltr'} className="mudh-exec-bg relative min-h-screen overflow-x-hidden text-[#0F172A]">
+      {/* Subtle low-opacity Islamic geometric lattice watermark pattern */}
+      <div
+        aria-hidden="true"
+        className="mudh-islamic-lattice pointer-events-none fixed inset-0 z-0 opacity-[0.055]"
+      />
+      {/* Super Admin Impersonation Top Return Banner */}
+      {impersonatedProfile && (
+        <div className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 px-4 py-2 text-xs font-black text-[#082C56] shadow-md">
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-[#082C56] p-1 text-amber-400">
+              <Eye size={13} />
+            </span>
+            <span>
+              {lang === 'ps'
+                ? `تاسو اوس د (${impersonatedProfile.full_name || impersonatedProfile.email}) په حساب کې د نندارې (View Mode) په حال کې یاست.`
+                : lang === 'dr'
+                ? `شما اکنون در حساب (${impersonatedProfile.full_name || impersonatedProfile.email}) در حالت مشاهده (View Mode) قرار دارید.`
+                : `Viewing as (${impersonatedProfile.full_name || impersonatedProfile.email}) [View Mode].`}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setImpersonatedProfile(null)}
+            className="rounded-xl bg-[#082C56] px-3.5 py-1 text-xs font-extrabold text-white hover:bg-[#0B3A70] transition shadow-xs cursor-pointer"
+          >
+            {lang === 'ps'
+              ? 'بېرته سوپر ادمین ته ورګرځېدل'
+              : lang === 'dr'
+              ? 'بازگشت به سوپر ادمین'
+              : 'Return to Super Admin'}
+          </button>
+        </div>
+      )}
+
+      <GlobalBlurShield
+        enabled={blurShieldEnabled}
+        suspendBlur={hardwarePromptActive}
+        lang={lang}
+      />
 
       {deviceGateState.checked && !deviceGateState.allowed && (
         <ZeroTrustDeviceGate
@@ -535,21 +574,14 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
         setLang={setLang}
         userName={displayUserName}
         userEmail={activeProfile?.email || user?.email || ''}
-        user={user}
-        profile={profile}
         isSuperAdmin={isSuperAdmin}
-        isAdminOrSuper={effectiveIsAdminOrSuper}
+        isAdminOrSuper={isAdminOrSuper}
         adminsActionsEnabled={adminsActionsEnabled}
         appLockEnabled={Boolean(lockConfig.app_lock_enabled)}
-        lockConfig={lockConfig}
         blurShieldEnabled={blurShieldEnabled}
-        onToggleBlurShield={toggleBlurShield}
+        onToggleBlurShield={() => setBlurShieldEnabled((v) => !v)}
         unresolvedBreachCount={unresolvedBreachCount}
-        onLockConfigUpdated={(nextConfig) => {
-          setLockConfigVersion((version) => version + 1);
-          if (onProfileUpdated) onProfileUpdated(nextConfig);
-        }}
-        onHardwarePromptActive={setHardwarePromptActive}
+        onOpenLockSettings={() => setShowLockSettings(true)}
         onLockNow={() => setIsScreenLocked(true)}
         onLogout={onLogout}
         activeTab={activeTab}
@@ -568,31 +600,14 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
         }}
         isSuperAdminView={isSuperAdminView}
         onOpenAdminsPanel={() => {
-          if (!effectiveIsAdminOrSuper) return;
+          if (!isAdminOrSuper) return;
           setIsSuperAdminView(false);
           setIsAdminsPanelView((v) => !v);
         }}
         isAdminsPanelView={isAdminsPanelView}
       />
 
-      <main className="mx-auto max-w-[1440px] px-3 py-5 sm:px-6">
-        {impersonatedUser && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-extrabold text-slate-950 shadow-sm">
-            <span>
-              {lang === 'ps'
-                ? `تاسو اوس د (${displayUserName} — ${impersonatedUser.department || ''}) حساب ته ننوتي یاست`
-                : `شما اکنون وارد حساب (${displayUserName} — ${impersonatedUser.department || ''}) شده‌اید`}
-            </span>
-            <button
-              type="button"
-              onClick={() => setImpersonatedUser(null)}
-              className="rounded-lg bg-slate-900 px-3 py-1 text-white hover:bg-slate-800"
-            >
-              {lang === 'ps' ? 'بېرته خپل اصلي حساب ته راګرځېدل' : 'بازگشت به حساب اصلی'}
-            </button>
-          </div>
-        )}
-
+      <main className="mudh-exec-workspace relative z-10 mx-auto max-w-[1440px] px-3 py-5 sm:px-6">
         {toastMsg.text && (
           <div
             className={`mb-4 flex items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs font-extrabold ${
@@ -607,6 +622,8 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
             </button>
           </div>
         )}
+
+        {/* Strict DB-role rendering for Super Admin Panel wrapped in AntiCaptureZone */}
         {isSuperAdminView && isSuperAdmin ? (
           <AntiCaptureZone enabled={true}>
             <SuperAdminPanel
@@ -616,19 +633,18 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
               onSecuritySettingsChanged={(val) => setAdminsActionsEnabled(val)}
               onDocsChanged={fetchDocuments}
               onBreachCountChanged={setUnresolvedBreachCount}
-              onImpersonateUser={(u) => {
-                setImpersonatedUser(u);
+              onImpersonateUser={(target) => {
+                setImpersonatedProfile(target);
                 setIsSuperAdminView(false);
-                setActiveTab('overview');
               }}
             />
           </AntiCaptureZone>
-        ) : isAdminsPanelView && effectiveIsAdminOrSuper ? (
+        ) : isAdminsPanelView && isAdminOrSuper ? (
           <AntiCaptureZone enabled={true}>
             <AdminsPanel
               lang={lang}
               user={user}
-              profile={activeProfile}
+              profile={profile}
               documents={documents}
               adminsActionsEnabled={adminsActionsEnabled}
               onDocsChanged={fetchDocuments}
@@ -651,7 +667,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
             loading={loadingDocs}
             lang={lang}
             user={user}
-            profile={activeProfile}
+            profile={profile}
             adminsActionsEnabled={adminsActionsEnabled}
             onRefresh={fetchDocuments}
             onTrackDoc={setTrackingDoc}
@@ -675,7 +691,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
               onTrackDoc={setTrackingDoc}
               onStatusChange={handleStatusChange}
               onDeleteDoc={handleDeleteOrRequest}
-              isAdminOrSuper={effectiveIsAdminOrSuper}
+              isAdminOrSuper={isAdminOrSuper}
             />
           </>
         )}
@@ -683,38 +699,101 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
 
       <DocModal isOpen={showModal} onClose={() => setShowModal(false)} onSaved={fetchDocuments} user={user} lang={lang} />
       {trackingDoc && (
-        <DocTrackingModal doc={trackingDoc} onClose={() => setTrackingDoc(null)} onUpdated={fetchDocuments} user={user} profile={activeProfile} lang={lang} />
+        <DocTrackingModal doc={trackingDoc} onClose={() => setTrackingDoc(null)} onUpdated={fetchDocuments} user={user} profile={profile} lang={lang} />
       )}
 
+      {/* Multi-Sig Vault / Super Admin Action Confirmation Modal */}
       {vaultConfirmModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div dir={isRtl ? 'rtl' : 'ltr'} className="w-full max-w-lg rounded-2xl border-2 border-[#C8A24A] bg-[#FAF8F2] p-5 shadow-2xl">
+          <div
+            dir={isRtl ? 'rtl' : 'ltr'}
+            className="w-full max-w-lg rounded-2xl border border-[#C59B27]/60 border-t-[3px] border-t-[#C59B27] bg-[#FAF8F2] p-5 shadow-2xl"
+          >
             <div className="mb-3 flex items-center justify-between border-b border-[#C8A24A]/30 pb-2.5">
               <div className="flex items-center gap-2 text-sm font-extrabold text-[#0F172A]">
-                {isSuperAdmin && !impersonatedUser ? <Lock size={16} className="text-red-600" /> : <KeyRound size={16} className="text-[#B8892E]" />}
+                {isSuperAdmin ? <Lock size={16} className="text-red-600" /> : <KeyRound size={16} className="text-[#B8892E]" />}
                 <span>{vaultConfirmModal.title}</span>
               </div>
-              <button type="button" onClick={() => setVaultConfirmModal(null)} className="rounded-lg bg-slate-200 p-1 text-slate-700">
+              <button
+                type="button"
+                onClick={() => setVaultConfirmModal(null)}
+                className="rounded-lg bg-slate-200 p-1 text-slate-700"
+              >
                 <X size={16} />
               </button>
             </div>
-            {(!isSuperAdmin || impersonatedUser) && (
-              <div className="mb-4">
-                <label className="mb-1 block text-xs font-bold text-slate-700">{lang === 'ps' ? 'رسمي دلیل *' : 'دلیل رسمی *'}</label>
-                <textarea rows={3} value={vaultReason} onChange={(e) => setVaultReason(e.target.value)} className="input-box w-full text-xs" />
+
+            <div className="mb-3 rounded-xl border border-slate-200 bg-white p-3 text-xs">
+              <div className="font-mono font-extrabold text-[#0B3A70]">{vaultConfirmModal.doc?.letter_number}</div>
+              <div className="mt-1 font-bold text-slate-800">{vaultConfirmModal.doc?.subject}</div>
+            </div>
+
+            {!isSuperAdmin && (
+              <div className="mb-3">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  {lang === 'ps' ? 'د ګاو صندوق لپاره رسمي دلیل *' : 'دلیل رسمی برای گاوصندوق *'}
+                </label>
+                <textarea
+                  rows={3}
+                  value={vaultReason}
+                  onChange={(e) => setVaultReason(e.target.value)}
+                  placeholder={
+                    lang === 'ps'
+                      ? 'دا غوښتنه د ټولو فعالو اډمینانو تر تایید پورې نه عملي کیږي...'
+                      : 'این درخواست پس از تأیید تمام ادمین‌های فعال اجرا خواهد شد...'
+                  }
+                  className="w-full rounded-xl border border-slate-300 bg-white p-3 text-xs outline-none focus:border-[#C8A24A]"
+                />
               </div>
             )}
-            <div className="flex items-center justify-end gap-2">
-              <button type="button" onClick={() => setVaultConfirmModal(null)} className="rounded-xl bg-slate-200 px-4 py-2 text-xs font-bold text-slate-700">
-                {lang === 'ps' ? 'لغوه کول' : 'انصراف'}
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setVaultConfirmModal(null)}
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700"
+              >
+                {lang === 'ps' ? 'لغوه' : 'لغو'}
               </button>
-              <button type="button" disabled={vaultSubmitting} onClick={handleConfirmVaultOrSuperAction} className="rounded-xl bg-[#0B3A70] px-4 py-2 text-xs font-extrabold text-white">
-                {vaultSubmitting ? '...' : lang === 'ps' ? 'تایید او اجرا' : 'تأیید و اجرا'}
+              <button
+                type="button"
+                disabled={vaultSubmitting}
+                onClick={handleConfirmVaultOrSuperAction}
+                className={`rounded-xl px-5 py-2 text-xs font-extrabold text-white ${
+                  isSuperAdmin ? 'bg-red-600 hover:bg-red-700' : 'bg-[#0B3A70] hover:bg-[#17569B]'
+                }`}
+              >
+                {vaultSubmitting
+                  ? '...'
+                  : isSuperAdmin
+                  ? lang === 'ps'
+                    ? 'مستقیم اجرا'
+                    : 'اجرای مستقیم'
+                  : lang === 'ps'
+                  ? 'ګاو صندوق ته استول'
+                  : 'ارسال به گاوصندوق'}
               </button>
             </div>
           </div>
         </div>
       )}
+
+      <ProfileLockSettingsModal
+        isOpen={showLockSettings}
+        onClose={() => setShowLockSettings(false)}
+        user={user}
+        profile={profile}
+        lang={lang}
+        onLockConfigUpdated={(patch) => {
+          setLockConfigVersion((v) => v + 1);
+          if (onProfileUpdated) onProfileUpdated(patch);
+        }}
+        onLockNow={() => setIsScreenLocked(true)}
+        onHardwarePromptActive={setHardwarePromptActive}
+        blurShieldEnabled={blurShieldEnabled}
+        onToggleBlurShield={() => setBlurShieldEnabled((v) => !v)}
+        onLogout={onLogout}
+      />
     </div>
   );
 }
