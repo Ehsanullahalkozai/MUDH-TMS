@@ -89,7 +89,7 @@ function HeaderBanner({ t }) {
       <div className="mx-auto max-w-7xl">
         <div className="rounded-2xl border border-[#C8A24A]/40 bg-[#FAF6EE] px-5 py-5 shadow-sm sm:px-10 sm:py-7">
           <div className="flex items-center justify-between gap-4">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-2xs sm:h-28 sm:w-28">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-[#C8A24A]/40 bg-white p-2 shadow-sm sm:h-24 sm:w-24">
               <img src="/EMARAT%20LOGO.webp" alt="Islamic Emirate emblem" className="h-full w-full object-contain" />
             </div>
 
@@ -110,7 +110,7 @@ function HeaderBanner({ t }) {
               </p>
             </div>
 
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-2xs sm:h-28 sm:w-28">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#C8A24A]/40 bg-white p-2 shadow-sm sm:h-24 sm:w-24">
               <img src="/MUDH%20LOGO.jpg" alt="MUDH" className="h-full w-full object-contain" />
             </div>
           </div>
@@ -267,12 +267,13 @@ export default function App() {
         </div>
       </main>
 
-      <PasswordResetModal
-        isOpen={showResetModal}
-        onClose={() => setShowResetModal(false)}
-        initialEmail={resetModalEmail}
-        lang={lang}
-      />
+      {showResetModal && (
+        <PasswordResetModal
+          onClose={() => setShowResetModal(false)}
+          userEmail={resetModalEmail}
+          lang={lang}
+        />
+      )}
 
       <OfficialFooter t={t} />
     </div>

@@ -39,28 +39,24 @@ export default function DashHeader({
     <header dir={isRtl ? 'rtl' : 'ltr'} className="w-full shadow-md">
       <div className="border-b border-[#C8A24A]/40 bg-[#FAF6EE] px-3 py-3 sm:px-6 sm:py-4">
         <div dir="ltr" className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 sm:gap-6">
-          <img
-            src="/MUDH%20LOGO.jpg"
-            alt="MUDH"
-            className="h-14 w-14 shrink-0 rounded-xl bg-white object-contain p-1 shadow-sm sm:h-24 sm:w-24"
-          />
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#C8A24A]/40 bg-white p-1.5 shadow-sm sm:h-24 sm:w-24">
+            <img src="/MUDH%20LOGO.jpg" alt="MUDH" className="h-full w-full object-contain" />
+          </div>
           <div dir="rtl" className="min-w-0 flex-1 text-center">
             <p className="quranic mb-1 text-lg font-bold leading-tight text-[#B8892E] sm:text-3xl lg:text-4xl">
               بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
             </p>
-            <div className="space-y-0.5 text-[10px] font-bold leading-snug text-[#0F172A] sm:text-sm">
-              <p>امارت اسلامی افغانستان <span className="px-1 text-[#B8892E]">|</span> د افغانستان اسلامي امارت <span className="px-1 text-[#B8892E]">|</span> Islamic Emirate of Afghanistan</p>
-              <p className="text-[#8C6214]">وزارت شهرسازی و مسکن <span className="px-1 text-[#B8892E]">|</span> د کور او ښار جوړولو وزارت <span className="px-1 text-[#B8892E]">|</span> Ministry of Urban Development and Housing</p>
+            <div className="space-y-0.5 text-[9px] font-bold leading-snug text-[#0F172A] sm:text-sm">
+              <p className="flex flex-wrap items-center justify-center gap-x-1.5">امارت اسلامی افغانستان <span className="text-[#B8892E]">|</span> د افغانستان اسلامي امارت <span className="text-[#B8892E]">|</span> Islamic Emirate of Afghanistan</p>
+              <p className="flex flex-wrap items-center justify-center gap-x-1.5 text-[#8C6214]">وزارت شهرسازی و مسکن <span className="text-[#B8892E]">|</span> د کور او ښار جوړولو وزارت <span className="text-[#B8892E]">|</span> Ministry of Urban Development and Housing</p>
             </div>
             <p dir="ltr" className="mt-1 font-mono text-[9px] font-bold tracking-widest text-[#64748B] sm:text-[11px]">
               MUDH-TMS
             </p>
           </div>
-          <img
-            src="/EMARAT%20LOGO.webp"
-            alt="Islamic Emirate emblem"
-            className="h-14 w-14 shrink-0 rounded-full bg-white object-contain p-1 shadow-sm sm:h-24 sm:w-24"
-          />
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#C8A24A]/40 bg-white p-1.5 shadow-sm sm:h-24 sm:w-24">
+            <img src="/EMARAT%20LOGO.webp" alt="Islamic Emirate emblem" className="h-full w-full object-contain" />
+          </div>
         </div>
       </div>
 
@@ -70,7 +66,7 @@ export default function DashHeader({
             <button
               type="button"
               onClick={onOpenLockSettings}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold transition hover:bg-white/20"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 text-xs font-bold transition hover:bg-white/20"
             >
               <Settings size={14} />
               <span>{lang === 'en' ? 'Settings' : 'تنظیمات'}</span>
@@ -79,7 +75,7 @@ export default function DashHeader({
               value={lang}
               onChange={(e) => setLang && setLang(e.target.value)}
               aria-label={lang === 'en' ? 'Language' : 'تغییر زبان'}
-              className="cursor-pointer rounded-full border border-white/25 bg-[#0B3A70] px-4 py-2 text-xs font-bold text-white outline-none"
+              className="h-9 cursor-pointer rounded-full border border-white/25 bg-[#0B3A70] px-4 text-xs font-bold text-white outline-none transition hover:bg-white/20"
             >
               <option value="ps">پښتو</option>
               <option value="dr">دری</option>
@@ -89,7 +85,7 @@ export default function DashHeader({
               type="button"
               onClick={onLogout}
               title={lang === 'en' ? 'Sign out' : 'خروج'}
-              className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-red-700"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-red-400/40 bg-red-600 px-4 text-xs font-bold text-white transition hover:bg-red-700"
             >
               <LogOut size={14} />
               <span>{lang === 'en' ? 'Sign out' : 'خروج'}</span>

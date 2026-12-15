@@ -155,7 +155,7 @@ export default function PasswordResetModal({ onClose, userEmail = '', lang = 'ps
     <section
       aria-labelledby="password-reset-title"
       aria-modal={embedded ? undefined : 'true'}
-      className={`w-full ${embedded ? '' : 'max-w-md rounded-2xl border border-[#C8A24A]/50 bg-[#FAF8F2] p-5 shadow-2xl sm:p-7'}`}
+      className={`w-full ${embedded ? '' : 'max-w-md rounded-2xl border border-[#C8A24A]/50 bg-[#FAF8F2] p-6 shadow-xl sm:p-8'}`}
       dir={isEnglish ? 'ltr' : 'rtl'}
       role={embedded ? undefined : 'dialog'}
     >
@@ -237,7 +237,7 @@ export default function PasswordResetModal({ onClose, userEmail = '', lang = 'ps
 
   if (embedded) return formContent;
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4" role="presentation">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 sm:p-6" role="presentation">
       {formContent}
     </div>
   );
