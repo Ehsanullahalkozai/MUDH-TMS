@@ -1,29 +1,25 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   LayoutGrid,
   Bell,
+  HelpCircle,
   LogOut,
   Crown,
   FilePlus2,
   ShieldAlert,
-  KeyRound,
-  Lock,
-  Settings,
 } from 'lucide-react';
 import mudhLogo from '../../MUDH LOGO.jpg';
 import ieaLogo from '../../EMARAT LOGO.webp';
-import SettingsModal from './SettingsModal.jsx';
 
 const NAV_TABS = [
   { id: 'overview', ps: 'د معلوماتو صفحه', dr: 'صفحه معلومات', en: 'Overview' },
-  { id: 'tracking_center', ps: 'د تعقیب او وخت مدیریت مرکز', dr: 'مرکز تعقیب و مدیریت زمان', en: 'Tracking & Time Center' },
   { id: 'incoming', ps: 'وارده مکتوبونه', dr: 'مکاتیب وارده', en: 'Incoming' },
   { id: 'outgoing', ps: 'صادره مکتوبونه', dr: 'مکاتیب صادره', en: 'Outgoing' },
   { id: 'proposals', ps: 'وړاندیزونه', dr: 'پیشنهادها', en: 'Proposals' },
   { id: 'inquiries', ps: 'استعلامونه', dr: 'استعلام‌ها', en: 'Inquiries' },
   { id: 'decrees', ps: 'احکام او فرامین', dr: 'احکام و فرامین', en: 'Directives' },
   { id: 'reports', ps: 'راپورونه', dr: 'گزارشات', en: 'Reports' },
-  { id: 'procedures', ps: 'طرزالعمل', dr: 'طرزالعمل', en: 'Procedures' },
 ];
 
 export default function DashHeader({
@@ -31,20 +27,7 @@ export default function DashHeader({
   lang,
   setLang,
   userName,
-  userEmail = '',
-  user,
-  profile,
-  isSuperAdmin = false,
-  isAdminOrSuper = false,
-  adminsActionsEnabled = true,
-  appLockEnabled = false,
-  lockConfig,
-  blurShieldEnabled = true,
-  onToggleBlurShield,
-  unresolvedBreachCount = 0,
-  onLockConfigUpdated,
-  onHardwarePromptActive,
-  onLockNow,
+  isSuperAdmin,
   onLogout,
   activeTab = 'overview',
   setActiveTab,
@@ -52,15 +35,12 @@ export default function DashHeader({
   onNewDoc,
   onOpenSuperAdmin,
   isSuperAdminView = false,
-  onOpenAdminsPanel,
-  isAdminsPanelView = false,
 }) {
   const isRtl = lang === 'ps' || lang === 'dr';
-  const [showSettings, setShowSettings] = useState(false);
 
   return (
-    <>
     <header dir={isRtl ? 'rtl' : 'ltr'} className="w-full shadow-md">
+      {/* نوار باریک رسمی بالا */}
       <div className="border-b border-white/15 bg-[#082C56] px-3 py-1.5 text-[11px] text-white/90 sm:px-6">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -71,62 +51,33 @@ export default function DashHeader({
             <span className="font-bold text-[#E5C158]">{labels.ministry}</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {isAdminOrSuper && (
-              <button
-                type="button"
-                onClick={onOpenAdminsPanel}
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 font-bold transition ${
-                  isAdminsPanelView
-                    ? 'bg-[#E5C158] text-[#082C56]'
-                    : 'bg-white/10 text-white hover:bg-white/20'
-                }`}
-              >
-                {!adminsActionsEnabled && !isSuperAdmin ? <Lock size={12} className="text-red-300" /> : <KeyRound size={12} />}
-                <span>{lang === 'ps' ? 'د اډمینانو پینل' : lang === 'dr' ? 'پنل ادمین‌ها' : 'Admins Panel'}</span>
-              </button>
-            )}
-
+          <div className="flex items-center gap-3">
             {isSuperAdmin && (
               <button
                 type="button"
                 onClick={onOpenSuperAdmin}
-                className={`relative inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 font-bold transition ${
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-bold transition ${
                   isSuperAdminView
                     ? 'bg-[#E5C158] text-[#082C56]'
-                    : unresolvedBreachCount > 0
-                    ? 'bg-red-600 text-white hover:bg-red-700'
                     : 'bg-white/10 text-white hover:bg-white/20'
                 }`}
               >
                 <ShieldAlert size={12} />
                 <span>{lang === 'ps' ? 'سوپر ادمین' : lang === 'dr' ? 'سوپر ادمین' : 'Super Admin'}</span>
-                {unresolvedBreachCount > 0 && (
-                  <span className="ms-1 rounded-full bg-white px-1.5 text-[10px] font-extrabold text-red-700">
-                    {unresolvedBreachCount}
-                  </span>
-                )}
               </button>
             )}
-
             <span className="inline-flex items-center gap-1 font-bold">
               {isSuperAdmin && <Crown size={12} className="text-[#E5C158]" />}
               <span>{userName}</span>
             </span>
-            <button
-              type="button"
-              onClick={() => setShowSettings(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5C158]/50 bg-white/10 px-2.5 py-1.5 font-bold text-white transition hover:bg-white/20"
-            >
-              <Settings size={13} />
-              <span>{lang === 'en' ? 'Settings' : 'تنظیمات'}</span>
-            </button>
           </div>
         </div>
       </div>
 
+      {/* نوار آبی اصلی دقیقاً مطابق تصویر DLMS */}
       <div className="bg-[#0B3A70] px-3 text-white sm:px-6">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 py-2 lg:py-0">
+          {/* راست: آیکون شبکه و عنوان سیستم */}
           <div className="flex items-center gap-3 py-2">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white">
               <LayoutGrid size={20} />
@@ -145,9 +96,10 @@ export default function DashHeader({
             </div>
           </div>
 
+          {/* وسط: تب‌های منو */}
           <nav className="flex flex-wrap items-center gap-1">
             {NAV_TABS.map((tab) => {
-              const active = !isSuperAdminView && !isAdminsPanelView && activeTab === tab.id;
+              const active = !isSuperAdminView && activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
@@ -155,7 +107,7 @@ export default function DashHeader({
                   onClick={() => setActiveTab && setActiveTab(tab.id)}
                   className={`cursor-pointer px-3.5 py-3 text-xs font-bold transition sm:text-[13px] ${
                     active
-                      ? 'border-b-2 border-[#E5C158] bg-[#17569B] text-white shadow-inner'
+                      ? 'bg-[#17569B] text-white shadow-inner border-b-2 border-[#E5C158]'
                       : 'text-sky-100 hover:bg-white/10 hover:text-white'
                   }`}
                 >
@@ -165,6 +117,7 @@ export default function DashHeader({
             })}
           </nav>
 
+          {/* چپ: ثبت سند جدید، زنگ هشدار، تغییر زبان و خروج */}
           <div className="flex items-center gap-2 py-1.5">
             {onNewDoc && (
               <button
@@ -185,7 +138,7 @@ export default function DashHeader({
             >
               <Bell size={16} />
               {urgentCount > 0 && (
-                <span className="absolute -end-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-extrabold text-white">
+                <span className="absolute -top-1 -end-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-extrabold text-white">
                   {urgentCount}
                 </span>
               )}
@@ -213,23 +166,6 @@ export default function DashHeader({
           </div>
         </div>
       </div>
-
     </header>
-    {showSettings && (
-      <SettingsModal
-        onClose={() => setShowSettings(false)}
-        lang={lang}
-        user={user || { email: userEmail }}
-        profile={profile}
-        appLockEnabled={appLockEnabled}
-        lockConfig={lockConfig}
-        blurShieldEnabled={blurShieldEnabled}
-        onToggleBlurShield={onToggleBlurShield}
-        onLockConfigUpdated={onLockConfigUpdated}
-        onHardwarePromptActive={onHardwarePromptActive}
-        onLockNow={onLockNow}
-      />
-    )}
-    </>
   );
 }
