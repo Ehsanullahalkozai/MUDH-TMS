@@ -22,9 +22,11 @@ import {
   Users,
   Ban,
   Check,
+  GitBranch,
 } from 'lucide-react';
 import { supabase, supabaseUrl, supabaseAnonKey } from '../supabaseClient.js';
 import { MUDH_ORGANOGRAM } from '../data/mudhOrganogram.js';
+import SecuritySettingsModal from './SecuritySettingsModal.jsx';
 import InternationalPhoneInput from './InternationalPhoneInput.jsx';
 import { setLocalLockCache } from '../utils/appLockCrypto.js';
 import { insertSealedAuditLog, verifyAuditRecordSeal } from '../utils/zeroTrustSecurity.js';
@@ -45,7 +47,7 @@ export default function SuperAdminPanel({
 
   const tr = (ps, dr, en) => (isPs ? ps : isEn ? en : dr);
 
-  const [activeSection, setActiveSection] = useState('users'); // 'users' | 'breaches' | 'devices' | 'audit'
+  const [activeSection, setActiveSection] = useState('users'); // 'users' | 'units' | 'breaches' | 'devices' | 'audit'
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -644,6 +646,19 @@ export default function SuperAdminPanel({
           </div>
           <button
             type="button"
+            onClick={() => setActiveSection('units')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
+              activeSection === 'units'
+                ? 'bg-[#082C56] text-white shadow'
+                : 'text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <GitBranch size={15} />
+            <span>{tr('ریاستونه او څانګې', 'ریاست‌ها و بخش‌ها', 'Directorates & Units')}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveSection('breaches')}
             className="rounded-xl bg-white px-4 py-2 text-xs font-extrabold text-red-700 shadow hover:bg-red-50"
           >
@@ -750,6 +765,8 @@ export default function SuperAdminPanel({
           <span>{msg.text}</span>
         </div>
       )}
+
+      {activeSection === 'units' && <SecuritySettingsModal lang={lang} profile={profile} />}
 
       {/* ==================== SECTION 1: USERS & MASTER SWITCH ==================== */}
       {activeSection === 'users' && (

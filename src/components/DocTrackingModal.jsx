@@ -1,9 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { X, Send, Printer, Upload, FileText, CheckCircle2, Eye, ExternalLink, Plus } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from '../supabaseClient.js';
 import { MUDH_ORGANOGRAM } from '../data/mudhOrganogram.js';
 import { analyzeDocumentTime } from '../utils/timeEngine.js';
+import {
+  buildLegacyMinistryRecipients,
+  findProfileUnit,
+  flattenUnitTree,
+  getUnitLabel,
+  getVerticalTargets,
+} from '../utils/ministryHierarchy.js';
+
+const ROUTING_ACTIONS = {
+  approval: { type: 'VERTICAL_APPROVAL', ps: 'تاییدول', dr: 'تأیید', en: 'Approval', vertical: true },
+  signature: { type: 'VERTICAL_SIGNATURE', ps: 'لاسلیک', dr: 'امضا', en: 'Signature', vertical: true },
+  dispatch: { type: 'HORIZONTAL_DISPATCH', ps: 'مرسل الیه / استول', dr: 'مرسل‌الیه / ارسال', en: 'Dispatch', vertical: false },
+  cc: { type: 'HORIZONTAL_CC', ps: 'کاپي / CC', dr: 'کاپی / CC', en: 'Copy / CC', vertical: false },
+  coordination: { type: 'HORIZONTAL_COORDINATION', ps: 'هماهنګي / نظرخواهي', dr: 'هماهنگی / نظرخواهی', en: 'Coordination / Consultation', vertical: false },
+};
 
 const WORKFLOW_STAGES = [
   { id: 'draft', ps: 'مسوده', dr: 'پیش‌نویس', en: 'Draft' },
@@ -22,6 +37,11 @@ const ROUTING_EVENT_LABELS = {
   TRACKING_APPROVED: { ps: 'د تعقیب ټیم تایید', dr: 'تأیید تیم تعقیب', en: 'Tracking Team Approved' },
   MINISTER_FLAGGED: { ps: 'وزیر صاحب ته د ځنډ نښه', dr: 'نشان تأخیر برای مقام وزارت', en: 'Flagged for Minister' },
   MINISTER_RESOLVED: { ps: 'د وزیر صاحب تصمیم ثبت شو', dr: 'تصمیم مقام وزارت ثبت شد', en: 'Minister Decision Recorded' },
+  VERTICAL_APPROVAL: ROUTING_ACTIONS.approval,
+  VERTICAL_SIGNATURE: ROUTING_ACTIONS.signature,
+  HORIZONTAL_DISPATCH: ROUTING_ACTIONS.dispatch,
+  HORIZONTAL_CC: ROUTING_ACTIONS.cc,
+  HORIZONTAL_COORDINATION: ROUTING_ACTIONS.coordination,
 };
 
 function formatRoutingTypeLabel(rawType, lang) {
@@ -41,21 +61,41 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
   const [showAddRow, setShowAddRow] = useState(true);
 
   const [fromEntity, setFromEntity] = useState(doc?.sender_receiver || '');
-  const [sectorId, setSectorId] = useState(MUDH_ORGANOGRAM[0]?.id || '');
-  const [toEntity, setToEntity] = useState(MUDH_ORGANOGRAM[0]?.units[0]?.ps || '');
-  const [routingType, setRoutingType] = useState('');
+  const [departmentUnits, setDepartmentUnits] = useState([]);
+  const [unitLoadError, setUnitLoadError] = useState('');
+  const [routingIntent, setRoutingIntent] = useState('dispatch');
+  const [targetUnitId, setTargetUnitId] = useState('');
+  const [routingError, setRoutingError] = useState('');
   const [instructionNote, setInstructionNote] = useState('');
   const [delayReason, setDelayReason] = useState(doc?.delay_reason || '');
   const [isAchieved, setIsAchieved] = useState(Boolean(doc?.completion_date));
   const [completionDate, setCompletionDate] = useState(doc?.completion_date || new Date().toISOString().split('T')[0]);
   const [stageScanFile, setStageScanFile] = useState(null);
-  const selectedSector = MUDH_ORGANOGRAM.find((s) => s.id === sectorId) || MUDH_ORGANOGRAM[0];
-
-  const handleSectorChange = (newId) => {
-    setSectorId(newId);
-    const sec = MUDH_ORGANOGRAM.find((s) => s.id === newId);
-    if (sec?.units?.length) setToEntity(sec.units[0][lang] || sec.units[0].ps);
-  };
+  const currentUnit = useMemo(() => findProfileUnit(departmentUnits, profile), [departmentUnits, profile]);
+  const verticalRecipients = useMemo(
+    () => getVerticalTargets(departmentUnits, profile).map((unit) => ({
+      id: unit.id,
+      label: getUnitLabel(unit, lang),
+      path: flattenUnitTree(departmentUnits, lang).find((item) => item.id === unit.id)?.path || [],
+    })),
+    [departmentUnits, profile, lang]
+  );
+  const horizontalRecipients = useMemo(() => {
+    const databaseRecipients = flattenUnitTree(departmentUnits, lang).map((unit) => ({
+      id: unit.id,
+      label: unit.label,
+      path: unit.path,
+    }));
+    const knownLabels = new Set(databaseRecipients.map((item) => item.label.trim().toLocaleLowerCase()));
+    return [
+      ...databaseRecipients,
+      ...buildLegacyMinistryRecipients(MUDH_ORGANOGRAM, lang).filter(
+        (item) => !knownLabels.has(item.label.trim().toLocaleLowerCase())
+      ),
+    ];
+  }, [departmentUnits, lang]);
+  const activeRecipients = ROUTING_ACTIONS[routingIntent].vertical ? verticalRecipients : horizontalRecipients;
+  const selectedRecipient = activeRecipients.find((recipient) => recipient.id === targetUnitId) || null;
 
   const fetchHistory = async () => {
     if (!doc?.id) return;
@@ -64,6 +104,21 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
     setHistory(data || []);
     setLoading(false);
   };
+
+  useEffect(() => {
+    let active = true;
+    const fetchUnits = async () => {
+      const { data, error } = await supabase.from('departments').select('*').order('name', { ascending: true });
+      if (!active) return;
+      if (error) setUnitLoadError(error.message);
+      else {
+        setDepartmentUnits(data || []);
+        setUnitLoadError('');
+      }
+    };
+    fetchUnits();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (doc) {
@@ -142,9 +197,21 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
   };
   const handleForward = async (e) => {
     e.preventDefault();
+    if (!selectedRecipient) {
+      setRoutingError(lang === 'en' ? 'Select a valid recipient for this routing type.' : 'د دې مسیر لپاره معتبره مرجع وټاکئ.');
+      return;
+    }
+    if (ROUTING_ACTIONS[routingIntent].vertical && !verticalRecipients.some((recipient) => recipient.id === selectedRecipient.id)) {
+      setRoutingError(lang === 'en' ? 'Approval and signature must go to an ancestor in your own branch.' : 'تایید او لاسلیک باید یوازې ستاسو د خپلې څانګې مافوق ته واستول شي.');
+      return;
+    }
     setSubmitting(true);
+    setRoutingError('');
     const nextStep = existingScans.length + 1;
     let uploadedScanUrl = null;
+    const targetPath = selectedRecipient.path.join(' ➔ ');
+    const routingAction = ROUTING_ACTIONS[routingIntent];
+    const sourceEntity = currentUnit ? getUnitLabel(currentUnit, lang) : fromEntity.trim() || '—';
 
     if (stageScanFile) {
       const ext = stageScanFile.name.split('.').pop();
@@ -158,42 +225,50 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
 
     const updatedScans = [...existingScans];
     if (uploadedScanUrl) {
-      updatedScans.push({ step: nextStep, label: `${toEntity} (${routingType})`, url: uploadedScanUrl, uploaded_at: new Date().toISOString() });
+      updatedScans.push({ step: nextStep, label: `${targetPath} (${routingAction[lang]})`, url: uploadedScanUrl, uploaded_at: new Date().toISOString() });
     }
 
-    const cleanStage = routingType.trim();
     const signer = lang === 'en' ? profile?.full_name_en || 'Ehsanullah Alokozai' : profile?.full_name || 'احسان الله الکوزی';
-    await supabase.from('document_routing').insert([{
+    const { error: routeError } = await supabase.from('document_routing').insert([{
       document_id: doc.id,
       step_order: history.length + 1,
-      from_entity: fromEntity.trim() || '—',
-      to_entity: toEntity,
-      routing_type: cleanStage || (lang === 'en' ? 'Action' : 'اجراآت'),
+      from_entity: sourceEntity,
+      to_entity: targetPath,
+      routing_type: routingAction.type,
       instruction_note: instructionNote.trim() || null,
       delay_reason: delayReason.trim() || null,
       scan_url: uploadedScanUrl,
       digital_signature: signer,
       created_by: user?.id || null,
     }]);
+    if (routeError) {
+      setRoutingError(routeError.message);
+      setSubmitting(false);
+      return;
+    }
 
     const nextStatus = isAchieved ? (timeInfo.isDelayed ? 'completed_delayed' : 'completed_ontime') : 'in_progress';
-    await supabase.from('documents').update({
-      sender_receiver: toEntity,
+    const { error: documentError } = await supabase.from('documents').update({
+      sender_receiver: targetPath,
       current_stage: isAchieved
         ? (lang === 'ps' ? 'نهایی شوی / تحقق' : lang === 'dr' ? 'نهایی شده' : 'Finalized')
-        : cleanStage
-        ? `${toEntity} — ${cleanStage}`
-        : toEntity,
+        : `${targetPath} — ${routingAction[lang]}`,
       completion_date: isAchieved ? completionDate : null,
       delay_reason: delayReason.trim() || null,
       stage_scans: updatedScans,
       status: nextStatus,
       execution_status: nextStatus,
     }).eq('id', doc.id);
+    if (documentError) {
+      setRoutingError(documentError.message);
+      setSubmitting(false);
+      await fetchHistory();
+      return;
+    }
 
     setActiveStage(isAchieved ? 'finalized' : 'referred');
-    setFromEntity(toEntity);
-    setRoutingType('');
+    setFromEntity(targetPath);
+    setTargetUnitId('');
     setInstructionNote('');
     setStageScanFile(null);
     setSubmitting(false);
@@ -396,41 +471,31 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
 
             {showAddRow && (
               <form onSubmit={handleForward} className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                {routingError && <div role="alert" className="mb-3 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs font-bold text-red-800">{routingError}</div>}
+                {unitLoadError && <div role="alert" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">{unitLoadError}</div>}
+                <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <button type="button" onClick={() => { setRoutingIntent('approval'); setTargetUnitId(''); setRoutingError(''); }} className={`rounded-lg border px-3 py-2 text-xs font-extrabold ${ROUTING_ACTIONS[routingIntent].vertical ? 'border-[#0B3A70] bg-[#0B3A70] text-white' : 'border-slate-300 bg-white text-slate-700'}`}>
+                    عمودي تایید او افقي همغږي — د تایید او لاسلیک مسیر
+                  </button>
+                  <button type="button" onClick={() => { setRoutingIntent('dispatch'); setTargetUnitId(''); setRoutingError(''); }} className={`rounded-lg border px-3 py-2 text-xs font-extrabold ${!ROUTING_ACTIONS[routingIntent].vertical ? 'border-[#0B3A70] bg-[#0B3A70] text-white' : 'border-slate-300 bg-white text-slate-700'}`}>
+                    د همغږۍ او ارتباط لاره
+                  </button>
+                </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 block font-bold text-slate-600">معینیت / اړونده برخه</label>
-                    <select value={sectorId} onChange={(e) => handleSectorChange(e.target.value)} className="input-box w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold">
-                      {MUDH_ORGANOGRAM.map((sec) => <option key={sec.id} value={sec.id}>{sec[lang] || sec.ps}</option>)}
+                    <label className="mb-1 block font-bold text-slate-600">{ROUTING_ACTIONS[routingIntent].vertical ? 'عمودي تایید او افقي همغږي / Vertical Approval' : 'د همغږۍ او ارتباط لاره / Horizontal Coordination'}</label>
+                    <select value={routingIntent} onChange={(e) => { setRoutingIntent(e.target.value); setTargetUnitId(''); setRoutingError(''); }} className="input-box w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold">
+                      {Object.entries(ROUTING_ACTIONS).filter(([, action]) => action.vertical === ROUTING_ACTIONS[routingIntent].vertical).map(([id, action]) => <option key={id} value={id}>{action[lang]}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block font-bold text-slate-600">اړونده ریاست / آمریت</label>
-                    <select value={toEntity} onChange={(e) => setToEntity(e.target.value)} className="input-box w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-bold">
-                      {(selectedSector?.units || []).map((u, idx) => <option key={idx} value={u[lang] || u.ps}>{u[lang] || u.ps}</option>)}
+                    <label className="mb-1 block font-bold text-slate-600">{ROUTING_ACTIONS[routingIntent].vertical ? 'د خپلې څانګې مافوق / Vertical ancestor' : 'مرسل الیه / ریاستونه او څانګې'}</label>
+                    <select required value={targetUnitId} onChange={(e) => setTargetUnitId(e.target.value)} className="input-box w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-bold">
+                      <option value="">{lang === 'en' ? 'Select a unit' : 'مرجع وټاکئ'}</option>
+                      {activeRecipients.map((recipient) => <option key={recipient.id} value={recipient.id}>{recipient.path.join(' ➔ ')}</option>)}
                     </select>
                   </div>
-                  <div>
-                    <label className="mb-1 block font-bold text-slate-600">
-                      {lang === 'ps'
-                        ? 'د مرحلې نوم (په ازاده توګه ولیکئ)'
-                        : lang === 'dr'
-                        ? 'نام مرحله (به صورت آزاد بنویسید)'
-                        : 'Stage Name (Free Text)'}
-                    </label>
-                    <input
-                      type="text"
-                      value={routingType}
-                      onChange={(e) => setRoutingType(e.target.value)}
-                      placeholder={
-                        lang === 'ps'
-                          ? 'د مرحلې نوم په ازاده توګه ولیکئ...'
-                          : lang === 'dr'
-                          ? 'نام مرحله را آزادانه بنویسید...'
-                          : 'Enter any stage name freely...'
-                      }
-                      className="input-box w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold"
-                    />
-                  </div>
+                  <div className="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs font-bold text-sky-900 sm:col-span-1">{selectedRecipient ? `مسیر: ${selectedRecipient.path.join(' ➔ ')}` : currentUnit ? `ستاسو څانګه: ${getUnitLabel(currentUnit, lang)}` : 'د کارکوونکي څانګه ونه پېژندل شوه'}</div>
                 </div>
 
                 <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -451,7 +516,7 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
                       <input type="checkbox" checked={isAchieved} onChange={(e) => setIsAchieved(e.target.checked)} />
                       <span>تکمیل شو</span>
                     </label>
-                    <button type="submit" disabled={submitting} className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-[#0B3A70] px-3 py-1.5 font-extrabold text-white">
+                    <button type="submit" disabled={submitting || !selectedRecipient} className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-[#0B3A70] px-3 py-1.5 font-extrabold text-white disabled:opacity-50">
                       <Send size={13} /><span>{submitting ? '...' : 'ثبتول'}</span>
                     </button>
                   </div>
