@@ -28,7 +28,7 @@ BEGIN
   -- Ensure 3 Deputy Ministries directly under Minister
   INSERT INTO public.departments (name, name_ps, name_dr, name_en, unit_type, parent_id) VALUES
     ('Urban Affairs Deputy', 'د ښاري چارو معینیت', 'معینیت امور شهری', 'Deputy Ministry of Urban Affairs', 'deputy_ministry', v_root_id),
-    ('Housing and Construction Deputy', 'د مسکن او ودانیزو چارو معینیت', 'معینیت مسکن و امور ساختمانی', 'Deputy Ministry of Housing & Construction', 'deputy_ministry', v_root_id),
+    ('Housing and Construction Deputy', 'د مسکن او ودانیزو چارو معینیت (مافوق رتبه بست)', 'معینیت مسکن و امور ساختمانی (بست مافوق رتبه)', 'Deputy Ministry of Housing & Construction (Above-Grade)', 'deputy_ministry', v_root_id),
     ('Finance and Administration Deputy', 'مالي او اداري معینیت', 'معینیت مالی و اداری', 'Deputy Ministry of Finance & Administration', 'deputy_ministry', v_root_id)
   ON CONFLICT (name) DO UPDATE
   SET name_ps = EXCLUDED.name_ps,

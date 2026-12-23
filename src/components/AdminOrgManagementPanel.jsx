@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
+  Award,
+  Briefcase,
   Building2,
   ChevronDown,
   ChevronLeft,
@@ -11,6 +13,7 @@ import {
   FolderPlus,
   FolderTree,
   GitBranch,
+  Languages,
   Layers,
   List,
   Plus,
@@ -25,9 +28,12 @@ import {
 import { supabase } from '../supabaseClient.js';
 import { ORGANOGRAM_1405_TREE } from '../data/mudhOrganogram.js';
 import {
+  GRADE_OPTIONS,
   PARENT_TYPES_BY_UNIT_TYPE,
   UNIT_TYPES,
+  autoTranslateUnitName,
   classifyMinisterBranch,
+  extractGradeBadge,
   flattenUnitTree,
   getDefaultChildUnitType,
   getUnitLabel,
@@ -43,6 +49,7 @@ const EMPTY_FORM = {
   name_en: '',
   unit_type: 'directorate',
   parent_id: '',
+  grade: '',
 };
 
 const MASTER_FOLDERS = [
@@ -51,9 +58,9 @@ const MASTER_FOLDERS = [
     ps: 'معینیتونه',
     dr: 'معینیت‌ها',
     en: 'Deputy Ministries',
-    desc_ps: 'درې تخصصي او اداري معینیتونه او اړوند ریاستونه',
-    desc_dr: 'سه معینیت تخصصی و اداری و ریاست‌های مربوطه',
-    desc_en: 'Three specialized & administrative deputy ministries and their directorates',
+    desc_ps: 'تخصصي او اداري معینیتونه — د خلاصولو لپاره پر هر معینیت کلک وکړئ',
+    desc_dr: 'معینیت‌های تخصصی و اداری — برای باز کردن روی هر معینیت کلیک کنید',
+    desc_en: 'Specialized & administrative deputy ministries — click any folder to drill down',
     defaultUnitType: 'deputy_ministry',
     cardClass: 'border-[#0B3A70]/35 bg-white',
     headerClass: 'bg-gradient-to-r from-[#0B3A70]/[0.08] via-[#0B3A70]/[0.04] to-[#C8A24A]/[0.12] border-b border-[#0B3A70]/15',
@@ -113,6 +120,17 @@ function normalizeText(value) {
     .replace(/\s+/g, ' ');
 }
 
+function appendGradeToLabel(text, gradeId, langKey) {
+  const clean = String(text || '').trim();
+  if (!clean || !gradeId) return clean;
+  if (/بست|grade/i.test(clean)) return clean;
+  const g = GRADE_OPTIONS.find((item) => item.id === gradeId);
+  if (!g) return clean;
+  if (langKey === 'en') return `${clean} (${g.en})`;
+  if (langKey === 'dr') return `${clean} (${g.dr})`;
+  return `${clean} (${g.ps})`;
+}
+
 export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
   const isEnglish = lang === 'en';
   const isDari = lang === 'dr' || lang === 'fa';
@@ -130,7 +148,7 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
   const [view, setView] = useState('tree'); // 'tree' | 'list'
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Expand state for units and master folders
+  // Collapsed-by-default: only Ministry Root is expanded initially; all Deputy Ministries, General Directorates & Directorates start closed
   const [expanded, setExpanded] = useState({});
   const [masterExpanded, setMasterExpanded] = useState({
     deputy_ministries: true,
@@ -138,13 +156,16 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
     independent_units: true,
   });
 
-  // Add / Edit Modal state
+  // Add / Edit / Post / Staff Modal state
   const [editorModalOpen, setEditorModalOpen] = useState(false);
-  const [editorTab, setEditorTab] = useState('subfolder'); // 'subfolder' | 'staff'
+  const [editorTab, setEditorTab] = useState('subfolder'); // 'subfolder' | 'post' | 'staff'
   const [form, setForm] = useState(EMPTY_FORM);
+  const [autoTranslateEnabled, setAutoTranslateEnabled] = useState(true);
+  const [touchedFields, setTouchedFields] = useState({ ps: false, dr: false, en: false, name: false });
   const [targetStaffUnit, setTargetStaffUnit] = useState(null);
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [staffBastTitle, setStaffBastTitle] = useState('');
+  const [staffGrade, setStaffGrade] = useState('5');
 
   // Move Unit Modal state
   const [moveTargetUnit, setMoveTargetUnit] = useState(null);
@@ -184,12 +205,9 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
       setExpanded((current) => {
         const next = { ...current };
         rows.forEach((unit) => {
+          // Strict collapsed-by-default for all sub-folders under Ministry Root
           if (next[unit.id] === undefined) {
-            // Keep top-level branches expanded by default, deeper province sub-lists collapsed for clarity
-            next[unit.id] =
-              unit.unit_type === 'ministry' ||
-              unit.unit_type === 'deputy_ministry' ||
-              unit.unit_type === 'general_directorate';
+            next[unit.id] = unit.unit_type === 'ministry';
           }
         });
         return next;
@@ -309,7 +327,7 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
     return buckets;
   }, [ministryRoot, childrenByParent]);
 
-  // Search filter matching (includes unit names or assigned staff names)
+  // Search filter matching (auto-expands matching branches only when user searches)
   const normalizedSearch = normalizeText(searchQuery);
   const matchingUnitIds = useMemo(() => {
     if (!normalizedSearch) return null;
@@ -353,21 +371,28 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
 
   const resetForm = () => {
     setForm({ ...EMPTY_FORM, parent_id: ministryRoot?.id || '' });
+    setTouchedFields({ ps: false, dr: false, en: false, name: false });
     setError('');
   };
 
-  const openAddSubfolderModal = (parentUnit, forcedUnitType = null) => {
+  const openAddModal = (parentUnit, mode = 'subfolder', forcedUnitType = null) => {
     const parentId = parentUnit?.id || ministryRoot?.id || '';
-    const defaultType = forcedUnitType || getDefaultChildUnitType(parentUnit?.unit_type || 'ministry');
+    const defaultType =
+      mode === 'post'
+        ? 'management'
+        : forcedUnitType || getDefaultChildUnitType(parentUnit?.unit_type || 'ministry');
     setForm({
       ...EMPTY_FORM,
       unit_type: defaultType,
       parent_id: parentId,
+      grade: mode === 'post' ? '5' : '',
     });
+    setTouchedFields({ ps: false, dr: false, en: false, name: false });
     setTargetStaffUnit(parentUnit || ministryRoot);
     setSelectedStaffId('');
     setStaffBastTitle('');
-    setEditorTab('subfolder');
+    setStaffGrade('5');
+    setEditorTab(mode);
     setEditorModalOpen(true);
     setError('');
     setNotice('');
@@ -382,6 +407,13 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
       name_en: unit.name_en || '',
       unit_type: unit.unit_type || 'directorate',
       parent_id: unit.parent_id || '',
+      grade: '',
+    });
+    setTouchedFields({
+      ps: Boolean(unit.name_ps),
+      dr: Boolean(unit.name_dr),
+      en: Boolean(unit.name_en),
+      name: Boolean(unit.name),
     });
     setTargetStaffUnit(unit);
     setEditorTab('subfolder');
@@ -398,15 +430,84 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
     setNotice('');
   };
 
+  const handleLanguageFieldChange = (fieldLang, value) => {
+    const fieldKey = fieldLang === 'ps' ? 'name_ps' : fieldLang === 'dr' ? 'name_dr' : 'name_en';
+    setTouchedFields((prev) => ({ ...prev, [fieldLang]: Boolean(value.trim()) }));
+
+    setForm((state) => {
+      const next = { ...state, [fieldKey]: value };
+      if (!autoTranslateEnabled || !value.trim()) {
+        if (!touchedFields.name && !state.id && value.trim()) {
+          next.name = value.trim();
+        }
+        return next;
+      }
+
+      const translated = autoTranslateUnitName(value, fieldLang);
+      if (fieldLang !== 'ps' && !touchedFields.ps) next.name_ps = translated.name_ps;
+      if (fieldLang !== 'dr' && !touchedFields.dr) next.name_dr = translated.name_dr;
+      if (fieldLang !== 'en' && !touchedFields.en) next.name_en = translated.name_en;
+      if (!touchedFields.name && !state.id) next.name = translated.name || value.trim();
+      return next;
+    });
+  };
+
+  const runManualAutoTranslate = () => {
+    const activeSrcLang = isEnglish ? 'en' : isDari ? 'dr' : 'ps';
+    const primaryVal =
+      (activeSrcLang === 'en' ? form.name_en : activeSrcLang === 'dr' ? form.name_dr : form.name_ps) ||
+      form.name_ps ||
+      form.name_dr ||
+      form.name_en ||
+      form.name;
+
+    if (!primaryVal.trim()) return;
+    const detectedLang = form.name_ps === primaryVal ? 'ps' : form.name_dr === primaryVal ? 'dr' : 'en';
+    const translated = autoTranslateUnitName(primaryVal, detectedLang);
+
+    setForm((state) => ({
+      ...state,
+      name_ps: translated.name_ps || state.name_ps,
+      name_dr: translated.name_dr || state.name_dr,
+      name_en: translated.name_en || state.name_en,
+      name: state.id ? state.name : translated.name || state.name,
+    }));
+  };
+
+  const ensureUniqueCanonicalName = (baseName, excludeId = null) => {
+    const cleanBase = String(baseName || '').trim();
+    const existingSet = new Set(
+      units.filter((u) => u.id !== excludeId).map((u) => normalizeText(u.name))
+    );
+    if (!existingSet.has(normalizeText(cleanBase))) return cleanBase;
+    const parentUnit = units.find((u) => u.id === form.parent_id);
+    const parentTag = parentUnit?.name_en || parentUnit?.name || 'Sub';
+    const withParent = `${cleanBase} — ${parentTag}`;
+    if (!existingSet.has(normalizeText(withParent))) return withParent;
+    return `${cleanBase} (${Math.floor(100 + Math.random() * 900)})`;
+  };
+
   const saveUnit = async (event) => {
     event.preventDefault();
     if (!isSuperAdmin) return;
-    if (!form.name.trim()) {
-      setError(tr('د واحد اصلي نوم اړین دی.', 'نام اصلی واحد الزامی است.', 'A canonical unit name is required.'));
+
+    const activeText =
+      (isEnglish ? form.name_en : isDari ? form.name_dr : form.name_ps) ||
+      form.name_ps ||
+      form.name_dr ||
+      form.name_en ||
+      form.name;
+
+    if (!activeText.trim()) {
+      setError(tr('مهرباني وکړئ د واحد یا بست نوم ولیکئ.', 'لطفاً نام واحد یا بست را وارد کنید.', 'Please enter a unit or post name.'));
       return;
     }
+
+    const effectiveType = editorTab === 'post' ? 'management' : form.unit_type;
+    const effectiveAllowedParents = PARENT_TYPES_BY_UNIT_TYPE[effectiveType] || [];
     const parentUnit = units.find((unit) => unit.id === form.parent_id);
-    if (!parentUnit || !allowedParentTypes.includes(parentUnit.unit_type)) {
+
+    if (!parentUnit || !effectiveAllowedParents.includes(parentUnit.unit_type)) {
       setError(
         tr(
           'د دې واحد لپاره د سلسلې مناسب مافوق وټاکئ.',
@@ -421,21 +522,38 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
         tr(
           'واحد خپل اولاد یا ځان ته مافوق کېدای نه شي.',
           'یک واحد نمی‌تواند والد خودش یا یکی از فرزندانش باشد.',
-          'A folder cannot be moved inside itself or one of its sub-folders.'
+          'A folder cannot be placed inside itself or its descendants.'
         )
       );
       return;
     }
 
+    const srcLang = form.name_ps.trim() ? 'ps' : form.name_dr.trim() ? 'dr' : 'en';
+    const translated = autoTranslateUnitName(activeText, srcLang);
+
+    let finalPs = (form.name_ps || translated.name_ps || activeText).trim();
+    let finalDr = (form.name_dr || translated.name_dr || activeText).trim();
+    let finalEn = (form.name_en || translated.name_en || activeText).trim();
+
+    if (form.grade) {
+      finalPs = appendGradeToLabel(finalPs, form.grade, 'ps');
+      finalDr = appendGradeToLabel(finalDr, form.grade, 'dr');
+      finalEn = appendGradeToLabel(finalEn, form.grade, 'en');
+    }
+
+    const rawCanonical = form.name.trim() || finalEn || activeText.trim();
+    const canonicalName = form.id ? rawCanonical : ensureUniqueCanonicalName(rawCanonical);
+
     setSaving(true);
     setError('');
     setNotice('');
+
     const values = {
-      name: form.name.trim(),
-      name_ps: form.name_ps.trim() || null,
-      name_dr: form.name_dr.trim() || null,
-      name_en: form.name_en.trim() || null,
-      unit_type: form.unit_type,
+      name: canonicalName,
+      name_ps: finalPs || null,
+      name_dr: finalDr || null,
+      name_en: finalEn || null,
+      unit_type: effectiveType,
       parent_id: form.parent_id,
     };
 
@@ -449,8 +567,8 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
     } else {
       setNotice(
         form.id
-          ? tr('فولډر / واحد په بریالیتوب سره تعدیل شو.', 'پوشه / واحد با موفقیت ویرایش شد.', 'Folder / unit updated.')
-          : tr('نوی فولډر / واحد په بریالیتوب سره ثبت شو.', 'پوشه / واحد جدید با موفقیت ثبت شد.', 'New folder / unit created.')
+          ? tr('فولډر / بست په بریالیتوب سره تعدیل شو.', 'پوشه / بست با موفقیت ویرایش شد.', 'Folder / post updated.')
+          : tr('نوی فرعي واحد / بست په بریالیتوب سره اضافه شو.', 'زیرواحد / بست جدید با موفقیت اضافه شد.', 'New sub-unit / post added.')
       );
       if (form.parent_id) {
         setExpanded((prev) => ({ ...prev, [form.parent_id]: true }));
@@ -470,11 +588,22 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
     setNotice('');
 
     const unitLabel = getUnitLabel(targetStaffUnit, lang);
+    const gradeLabel = GRADE_OPTIONS.find((g) => g.id === staffGrade);
+    const composedTitle = staffBastTitle.trim()
+      ? `${staffBastTitle.trim()}${gradeLabel ? ` (${isEnglish ? gradeLabel.en : isDari ? gradeLabel.dr : gradeLabel.ps})` : ''}`
+      : gradeLabel
+      ? isEnglish
+        ? gradeLabel.en
+        : isDari
+        ? gradeLabel.dr
+        : gradeLabel.ps
+      : '';
+
     const updatePayload = {
       department_id: targetStaffUnit.id,
       department: unitLabel,
       directorate: unitLabel,
-      ...(staffBastTitle.trim() ? { position_title: staffBastTitle.trim(), job_title: staffBastTitle.trim() } : {}),
+      ...(composedTitle ? { position_title: composedTitle, job_title: composedTitle } : {}),
     };
 
     const { error: assignErr } = await supabase
@@ -661,19 +790,22 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
 
       setNotice(
         tr(
-          '✅ د ۱۴۰۵ هـ ش وزارت تشکیلاتي جوړښت (۳ معینیتونه، ۳ مستقیم عمومي ریاستونه، مستقل ریاستونه او ۳۳ ولایتونه) په بریالیتوب سره همغږی شو.',
-          '✅ ساختار تشکیلاتی ۱۴۰۵ وزارت (۳ معینیت، ۳ ریاست عمومی مستقیم، ریاست‌های مستقل و ۳۳ ولایت) با موفقیت همگام‌سازی شد.',
-          '✅ 1405 Ministry Organogram (3 Deputy Ministries, 3 Direct General Directorates, Independent Units & 33 Provinces) synchronized.'
+          '✅ رسمي تشکیلاتي جوړښت په بریالیتوب سره همغږی شو. د خلاصولو لپاره پر هر معینیت یا ریاست کلک وکړئ.',
+          '✅ ساختار تشکیلاتی رسمی با موفقیت همگام‌سازی شد. برای باز کردن روی هر معینیت یا ریاست کلیک کنید.',
+          '✅ Official Organogram synchronized. Click any Deputy Ministry or Directorate folder to drill down.'
         )
       );
       await loadUnits();
-      setMasterExpanded({
-        deputy_ministries: true,
-        direct_general_directorates: true,
-        independent_units: true,
+      // Keep collapsed-by-default after sync so top-level view remains clean
+      setExpanded((prev) => {
+        const next = {};
+        Object.keys(prev).forEach((k) => {
+          next[k] = false;
+        });
+        return next;
       });
     } catch (err) {
-      setError(err.message || 'Failed to sync 1405 organogram.');
+      setError(err.message || 'Failed to sync official organogram.');
     }
     setSyncingOrganogram(false);
   };
@@ -698,9 +830,9 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
     });
     setExpanded(next);
     setMasterExpanded({
-      deputy_ministries: false,
-      direct_general_directorates: false,
-      independent_units: false,
+      deputy_ministries: true,
+      direct_general_directorates: true,
+      independent_units: true,
     });
   };
 
@@ -721,8 +853,8 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
         : unit.unit_type === 'general_directorate'
         ? tr('ریاستونه', 'ریاست', 'directorates')
         : unit.unit_type === 'directorate'
-        ? tr('آمریتونه / څانګې', 'آمریت / بخش', 'sub-units')
-        : tr('ماتحت واحدونه', 'زیربخش', 'sub-units');
+        ? tr('فرعي څانګې', 'زیربخش', 'sub-units')
+        : tr('بستونه / واحدونه', 'زیربخش / بست', 'items');
 
     const staffWord = tr('بستونه / کارکوونکي', 'بست / کارمند', 'staff');
     const subText =
@@ -733,6 +865,10 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
     return `${subText} | ${staffCount} ${staffWord}`;
   };
 
+  const toggleFolder = (unitId) => {
+    setExpanded((state) => ({ ...state, [unitId]: !state[unitId] }));
+  };
+
   const renderFolderNode = (unit, depth = 0, isLast = true, connectorColorClass = 'border-[#C8A24A]/55') => {
     if (matchingUnitIds && !matchingUnitIds.has(unit.id)) return null;
 
@@ -741,9 +877,9 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
       ? allChildren.filter((c) => matchingUnitIds.has(c.id))
       : allChildren;
     const directStaff = staffByUnitId.get(unit.id) || [];
-    const hasExpandableContent = visibleChildren.length > 0 || directStaff.length > 0;
     const isExpanded = Boolean(normalizedSearch ? true : expanded[unit.id]);
     const typeInfo = UNIT_TYPES.find((type) => type.id === unit.unit_type);
+    const gradeBadge = extractGradeBadge(unit, lang);
     const levelLabel = isEnglish
       ? typeInfo?.en || unit.unit_type
       : isDari
@@ -769,65 +905,59 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
 
         <div
           className={`group rounded-xl border bg-white px-3 py-2.5 shadow-xs transition-all hover:border-[#C8A24A] hover:shadow-sm ${
+            isExpanded ? 'border-[#C8A24A]/80 ring-1 ring-[#C8A24A]/20' : 'border-slate-200'
+          } ${
             unit.unit_type === 'deputy_ministry'
-              ? 'border-[#0B3A70]/30 bg-gradient-to-r from-white to-slate-50/70'
+              ? 'bg-gradient-to-r from-white to-slate-50/80'
               : unit.unit_type === 'general_directorate'
-              ? 'border-emerald-300/80 bg-gradient-to-r from-white to-emerald-50/35'
-              : 'border-slate-200'
+              ? 'bg-gradient-to-r from-white to-emerald-50/40'
+              : ''
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            {/* Left / Start side: Expand toggle + Folder Icon + Name + Level Badge */}
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <button
-                type="button"
-                aria-label={isExpanded ? 'Collapse folder' : 'Expand folder'}
-                disabled={!hasExpandableContent}
-                onClick={() =>
-                  hasExpandableContent &&
-                  setExpanded((state) => ({ ...state, [unit.id]: !state[unit.id] }))
-                }
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition ${
-                  hasExpandableContent
-                    ? 'text-slate-600 hover:bg-slate-100 cursor-pointer'
-                    : 'text-slate-300 cursor-default'
-                }`}
-              >
-                {hasExpandableContent ? (
-                  isExpanded ? (
-                    <ChevronDown size={16} />
-                  ) : (
-                    <CollapseChevron size={16} />
-                  )
-                ) : (
-                  <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
-                )}
-              </button>
+            {/* Clickable Folder Header Area — Click anywhere here to drill down / collapse */}
+            <button
+              type="button"
+              onClick={() => toggleFolder(unit.id)}
+              aria-expanded={isExpanded}
+              className="flex min-w-0 flex-1 items-center gap-2.5 text-start cursor-pointer"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100/80 text-slate-700 transition group-hover:bg-[#C8A24A]/20">
+                {isExpanded ? <ChevronDown size={16} /> : <CollapseChevron size={16} />}
+              </span>
 
               <span
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition ${
                   unit.unit_type === 'deputy_ministry'
                     ? 'bg-[#0B3A70]/10 text-[#0B3A70]'
                     : unit.unit_type === 'general_directorate'
                     ? 'bg-emerald-100 text-emerald-700'
                     : unit.unit_type === 'amrit'
                     ? 'bg-amber-100 text-amber-700'
+                    : unit.unit_type === 'management'
+                    ? 'bg-violet-100 text-violet-700'
                     : unit.unit_type === 'committee'
                     ? 'bg-rose-100 text-rose-700'
                     : 'bg-[#C8A24A]/15 text-[#9A6B16]'
                 }`}
               >
-                {isExpanded && hasExpandableContent ? <FolderOpen size={18} /> : <Folder size={18} />}
+                {isExpanded ? <FolderOpen size={19} /> : <Folder size={19} />}
               </span>
 
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="truncate text-xs font-extrabold text-slate-900 sm:text-sm">
                     {getUnitLabel(unit, lang)}
                   </span>
                   <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-extrabold ${badgeStyle}`}>
                     {levelLabel}
                   </span>
+                  {gradeBadge && (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-[#C8A24A]/60 bg-[#FAF6EE] px-2 py-0.5 text-[10px] font-extrabold text-[#8C6214]">
+                      <Award size={10} />
+                      {gradeBadge}
+                    </span>
+                  )}
                 </div>
 
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-500">
@@ -835,20 +965,25 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
                     <Layers size={11} className="text-[#B8892E]" />
                     {formatCountsLabel(unit)}
                   </span>
-                  {isEnglish && unit.name_dr && (
-                    <span className="truncate text-[10px] text-slate-400">{unit.name_dr}</span>
-                  )}
+                  <span className="text-[10px] font-bold text-[#0B3A70]/70">
+                    {isExpanded
+                      ? tr('خلاص (بندولو لپاره کلک وکړئ)', 'باز (برای بستن کلیک کنید)', 'Open (click to collapse)')
+                      : tr('د دننه کتلو لپاره کلک وکړئ', 'برای مشاهده داخل کلیک کنید', 'Click folder to open')}
+                  </span>
                 </div>
               </div>
-            </div>
+            </button>
 
-            {/* Right / End side: +, ⇄ Move, Edit, Delete */}
+            {/* Right / End side Actions: + Add, ⇄ Move, Edit, Delete */}
             {isSuperAdmin && (
               <div className="flex shrink-0 flex-wrap items-center gap-1">
                 <button
                   type="button"
-                  title={tr('ماتحت فولډر یا بست اضافه کول', 'افزودن زیرپوشه یا کارمند', 'Add sub-folder or staff')}
-                  onClick={() => openAddSubfolderModal(unit)}
+                  title={tr('فرعي څانګه یا بست اضافه کول', 'افزودن زیربخش یا بست', 'Add sub-unit or post')}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openAddModal(unit, 'subfolder');
+                  }}
                   className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[11px] font-extrabold text-emerald-800 transition hover:bg-emerald-100"
                 >
                   <Plus size={13} />
@@ -858,7 +993,10 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
                 <button
                   type="button"
                   title={tr('بل ځای ته انتقال', 'انتقال واحد به پوشه دیگر', 'Move unit')}
-                  onClick={() => openMoveModal(unit)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openMoveModal(unit);
+                  }}
                   className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-extrabold text-amber-900 transition hover:bg-amber-100"
                 >
                   <ArrowLeftRight size={13} />
@@ -869,7 +1007,10 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
                   type="button"
                   aria-label="Edit unit"
                   title={tr('تعدیل', 'ویرایش', 'Edit')}
-                  onClick={() => openEditModal(unit)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openEditModal(unit);
+                  }}
                   className="rounded-lg border border-sky-200 bg-sky-50 p-1.5 text-sky-800 transition hover:bg-sky-100"
                 >
                   <Edit3 size={14} />
@@ -879,7 +1020,10 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
                   type="button"
                   aria-label="Delete unit"
                   title={tr('حذف', 'حذف', 'Delete')}
-                  onClick={() => setDeleteTargetUnit(unit)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDeleteTargetUnit(unit);
+                  }}
                   className="rounded-lg border border-red-200 bg-red-50 p-1.5 text-red-700 transition hover:bg-red-100"
                 >
                   <Trash2 size={14} />
@@ -888,7 +1032,7 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
             )}
           </div>
 
-          {/* Assigned Staff / Positions inside this folder */}
+          {/* Assigned Staff / Positions inside this open folder */}
           {isExpanded && directStaff.length > 0 && (
             <div className="mt-2.5 rounded-lg border border-slate-200/80 bg-slate-50/80 p-2">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold text-slate-600">
@@ -921,11 +1065,69 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
           )}
         </div>
 
-        {/* Recursive Child Sub-Folders */}
-        {isExpanded && visibleChildren.length > 0 && (
+        {/* Open Folder Drill-Down Contents: Direct Sub-Units + Prominent "+ Add Sub-Unit / Post Here" Bar */}
+        {isExpanded && (
           <ul className="mt-1">
             {visibleChildren.map((child, idx) =>
-              renderFolderNode(child, depth + 1, idx === visibleChildren.length - 1, connectorColorClass)
+              renderFolderNode(child, depth + 1, false, connectorColorClass)
+            )}
+
+            {/* Prominent Inside-Folder Manual Add Action Row */}
+            {isSuperAdmin && (
+              <li className="relative ps-7 pt-2.5 sm:ps-8">
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute start-3 top-0 h-6 w-0 border-s-2 ${connectorColorClass}`}
+                />
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute start-3 top-6 w-4 border-b-2 sm:w-5 ${connectorColorClass}`}
+                />
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-[#C8A24A] bg-[#FFFDF7] px-3 py-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openAddModal(unit, 'subfolder')}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3A70] px-3 py-1.5 text-[11px] font-extrabold text-[#F4D77A] shadow-2xs transition hover:bg-[#134E8E]"
+                    >
+                      <Plus size={13} />
+                      <span>
+                        {tr(
+                          'دلته فرعي څانګه یا بست اضافه کړئ',
+                          'اینجا زیربخش یا بست اضافه کنید',
+                          'Add Sub-Unit / Post Here'
+                        )}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => openAddModal(unit, 'post')}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300 bg-violet-50 px-3 py-1.5 text-[11px] font-extrabold text-violet-900 transition hover:bg-violet-100"
+                    >
+                      <Briefcase size={13} />
+                      <span>
+                        {tr(
+                          '+ بست ۵ / ۶ / ۷ / ۸ اضافه کول',
+                          '+ افزودن بست ۵ / ۶ / ۷ / ۸',
+                          '+ Add Grade 5/6/7/8 Post'
+                        )}
+                      </span>
+                    </button>
+                  </div>
+
+                  {visibleChildren.length === 0 && directStaff.length === 0 && (
+                    <span className="text-[11px] font-semibold text-slate-400">
+                      {tr(
+                        'دا فولډر اوس تش دی — پورته تڼۍ وکاروئ',
+                        'این پوشه فعلاً خالی است — از دکمه‌ها استفاده کنید',
+                        'Folder is empty — add sub-units or Grade 5–8 posts'
+                      )}
+                    </span>
+                  )}
+                </div>
+              </li>
             )}
           </ul>
         )}
@@ -963,16 +1165,16 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
           <div>
             <h2 className="text-base font-extrabold text-[#0B3A70] sm:text-lg">
               {tr(
-                'د وزارت تشکیلاتي فولډر اکسپلورر (د ۱۴۰۵ تشکیل)',
-                'فولدر اکسپلورر تشکیلاتی وزارت (تشکیل ۱۴۰۵)',
-                'Ministry Organizational Folder Explorer (1405 Organogram)'
+                'د وزارت تشکیلاتي فولډر اکسپلورر (کلک او خلاص کړئ)',
+                'فولدر اکسپلورر تشکیلاتی وزارت (کلیک و باز کردن)',
+                'Ministry Organizational Folder Explorer (Drill-Down View)'
               )}
             </h2>
             <p className="mt-0.5 text-xs text-slate-600">
               {tr(
-                'د مقام محترم وزارت تر چتر لاندې منظمې فولډرې: معینیتونه، مستقیم عمومي ریاستونه (بست اول) او مستقل ریاستونه / بوردونه.',
-                'ساختار پوشه‌بندی شفاف تحت چتر مقام محترم وزارت: معینیت‌ها، ریاست‌های عمومی مستقیم (بست اول) و ریاست‌های مستقل / بوردها.',
-                'Structured folder hierarchy under Office of the Minister: Deputy Ministries, Direct General Directorates, and Independent Units.'
+                'په لومړي نظر کې مستقیم تر مقام وزارت لاندې څانګې بندې ښکاري؛ پر هر معینیت یا ریاست کلک وکړئ ترڅو دننه یې ماتحت ریاستونه او بستونه ووینی او په لاس نوي واحدونه اضافه کړئ.',
+                'در نمای اول بخش‌های مستقیم تحت مقام وزارت بسته نمایش داده می‌شوند؛ روی هر معینیت یا ریاست کلیک کنید تا زیربخش‌ها و بست‌های آن باز شوند و به‌صورت دستی واحد جدید اضافه کنید.',
+                'Sub-folders start collapsed under Office of the Minister. Click any Deputy Ministry, General Directorate, or Directorate to drill down and manually add sub-units or posts.'
               )}
             </p>
           </div>
@@ -1073,9 +1275,9 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={tr(
-              'د فولډر، ریاست، ولایت یا کارکوونکي نوم ولټوئ...',
-              'جستجوی نام پوشه، ریاست، ولایت یا کارمند...',
-              'Search folder, directorate, province, or staff...'
+              'د فولډر، ریاست، بست یا کارکوونکي نوم ولټوئ...',
+              'جستجوی نام پوشه، ریاست، بست یا کارمند...',
+              'Search folder, directorate, grade/post, or staff...'
             )}
             className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pe-8 ps-9 text-xs font-semibold text-slate-900 outline-none focus:border-[#C8A24A] focus:bg-white"
           />
@@ -1103,7 +1305,7 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
             onClick={collapseAll}
             className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
           >
-            {tr('ټول تړل', 'بستن همه', 'Collapse All')}
+            {tr('بند حالت (لومړی کچه)', 'بستن شاخه‌ها (نمای اول)', 'Collapse Sub-Folders')}
           </button>
           <button
             type="button"
@@ -1115,7 +1317,7 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
           </button>
           <button
             type="button"
-            onClick={() => openAddSubfolderModal(ministryRoot, 'directorate')}
+            onClick={() => openAddModal(ministryRoot, 'subfolder', 'directorate')}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3A70] px-3.5 py-2 text-[11px] font-extrabold text-white shadow-xs hover:bg-[#124987]"
           >
             <FolderPlus size={14} />
@@ -1188,11 +1390,11 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
 
                 <button
                   type="button"
-                  onClick={() => openAddSubfolderModal(ministryRoot, 'directorate')}
+                  onClick={() => openAddModal(ministryRoot, 'subfolder', 'directorate')}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[#C8A24A] bg-[#C8A24A] px-3.5 py-2 text-xs font-extrabold text-[#0B3A70] shadow-xs transition hover:bg-[#e0ba5e]"
                 >
                   <Plus size={14} />
-                  <span>{tr('مستقیم واحد اضافه کول', 'افزودن واحد مستقیم', 'Add Direct Branch')}</span>
+                  <span>{tr('+ دلته فرعي څانګه یا بست اضافه کړئ', '+ اینجا زیربخش یا بست اضافه کنید', '+ Add Direct Branch / Post')}</span>
                 </button>
               </div>
             </div>
@@ -1210,7 +1412,6 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
                 const isMasterOpen = Boolean(normalizedSearch ? true : masterExpanded[folder.id]);
                 const isLastMaster = folderIndex === MASTER_FOLDERS.length - 1;
 
-                // Aggregate subtree unit & staff counts for this master folder
                 const subtreeTotals = directItems.reduce(
                   (acc, branch) => {
                     const m = metricsByUnitId.get(branch.id) || { totalSubUnits: 0, totalStaff: 0 };
@@ -1280,22 +1481,22 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
 
                         <button
                           type="button"
-                          onClick={() => openAddSubfolderModal(ministryRoot, folder.defaultUnitType)}
+                          onClick={() => openAddModal(ministryRoot, 'subfolder', folder.defaultUnitType)}
                           className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-extrabold text-slate-800 shadow-2xs transition hover:border-[#C8A24A] hover:bg-slate-50"
                         >
                           <Plus size={13} />
-                          <span>{tr('نوی فولډر', 'پوشه جدید', 'Add Here')}</span>
+                          <span>{tr('دلته اضافه کړئ', 'افزودن در این بخش', 'Add Here')}</span>
                         </button>
                       </div>
 
-                      {/* Master Folder Contents */}
+                      {/* Master Folder Contents (Direct Branches Start Collapsed by Default) */}
                       {isMasterOpen && (
                         <div className="bg-slate-50/50 px-3 pb-3 pt-1 sm:px-4">
                           {visibleItems.length === 0 ? (
                             <div className="mt-2 rounded-xl border border-dashed border-slate-300 bg-white p-4 text-center text-xs font-semibold text-slate-500">
                               {tr(
-                                'په دې اصلي فولډر کې لا هیڅ واحد نشته. د "+ نوی فولډر" یا "د ۱۴۰۵ تشکیل همغږي" تڼۍ وکاروئ.',
-                                'در این پوشه اصلی هنوز واحدی ثبت نشده است. از دکمه "+ پوشه جدید" یا "همگام‌سازی تشکیل ۱۴۰۵" استفاده کنید.',
+                                'په دې اصلي فولډر کې لا هیڅ واحد نشته. د "+ دلته اضافه کړئ" یا "د ۱۴۰۵ تشکیل همغږي" تڼۍ وکاروئ.',
+                                'در این پوشه اصلی هنوز واحدی ثبت نشده است. از دکمه "+ افزودن در این بخش" یا "همگام‌سازی تشکیل ۱۴۰۵" استفاده کنید.',
                                 'No folders inside this category yet. Click "+ Add Here" or "Sync 1405 Organogram".'
                               )}
                             </div>
@@ -1326,7 +1527,7 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
               <thead>
                 <tr className="border-b bg-slate-50 text-slate-600">
                   <th className="p-3">{tr('واحد / فولډر', 'واحد / پوشه', 'Unit / Folder')}</th>
-                  <th className="p-3">{tr('کچه', 'سطح', 'Level')}</th>
+                  <th className="p-3">{tr('کچه / بست', 'سطح / بست', 'Level / Grade')}</th>
                   <th className="p-3">{tr('بشپړ مسیر', 'مسیر کامل', 'Full Hierarchy Path')}</th>
                   <th className="p-3">{tr('ماتحت / بستونه', 'زیربخش / بست', 'Sub-units / Staff')}</th>
                   <th className="p-3">{tr('عملیات', 'عملیات', 'Actions')}</th>
@@ -1337,6 +1538,7 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
                   .filter((u) => !matchingUnitIds || matchingUnitIds.has(u.id))
                   .map((unit) => {
                     const typeInfo = UNIT_TYPES.find((t) => t.id === unit.unit_type);
+                    const gradeBadge = extractGradeBadge(unit, lang);
                     const levelLabel = isEnglish
                       ? typeInfo?.en || unit.unit_type
                       : isDari
@@ -1348,9 +1550,16 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
                       <tr key={unit.id} className="hover:bg-slate-50/70">
                         <td className="p-3 font-extrabold text-slate-900">{getUnitLabel(unit, lang)}</td>
                         <td className="p-3">
-                          <span className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-extrabold ${badgeStyle}`}>
-                            {levelLabel}
-                          </span>
+                          <div className="flex flex-wrap gap-1">
+                            <span className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-extrabold ${badgeStyle}`}>
+                              {levelLabel}
+                            </span>
+                            {gradeBadge && (
+                              <span className="inline-block rounded-md border border-[#C8A24A]/60 bg-[#FAF6EE] px-2 py-0.5 text-[10px] font-extrabold text-[#8C6214]">
+                                {gradeBadge}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="p-3 text-slate-600">{getUnitPath(units, unit.id, lang).join(' ➔ ')}</td>
                         <td className="p-3 font-bold text-slate-700">{formatCountsLabel(unit)}</td>
@@ -1358,7 +1567,7 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
                           <div className="flex flex-wrap gap-1">
                             <button
                               type="button"
-                              onClick={() => openAddSubfolderModal(unit)}
+                              onClick={() => openAddModal(unit, 'subfolder')}
                               className="rounded-lg border border-emerald-200 bg-emerald-50 p-1.5 text-emerald-800 hover:bg-emerald-100"
                               title={tr('اضافه', 'افزودن', 'Add')}
                             >
@@ -1403,12 +1612,12 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
         )}
       </div>
 
-      {/* ==================== MODAL 1: ADD SUB-FOLDER / EDIT UNIT / ASSIGN STAFF ==================== */}
+      {/* ==================== MODAL 1: ADD SUB-UNIT / GRADE 5-8 POST / ASSIGN STAFF ==================== */}
       {editorModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div
             dir={isRtl ? 'rtl' : 'ltr'}
-            className="w-full max-w-2xl rounded-2xl border-2 border-[#C8A24A] bg-[#FAF8F2] p-5 shadow-2xl"
+            className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border-2 border-[#C8A24A] bg-[#FAF8F2] p-5 shadow-2xl"
           >
             <div className="mb-3 flex items-center justify-between border-b border-[#C8A24A]/30 pb-3">
               <div className="flex items-center gap-2">
@@ -1416,7 +1625,7 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
                 <h3 className="text-sm font-extrabold text-[#0B3A70]">
                   {form.id
                     ? tr('فولډر / واحد تعدیل کړئ', 'ویرایش پوشه / واحد', 'Edit Folder / Unit')
-                    : tr('نوی ماتحت فولډر یا بست اضافه کړئ', 'افزودن زیرپوشه یا بست جدید', 'Add Sub-Folder or Assign Staff')}
+                    : tr('دلته فرعي څانګه یا بست اضافه کړئ', 'اینجا زیربخش یا بست اضافه کنید', 'Add Sub-Unit or Post Here')}
                 </h3>
               </div>
               <button
@@ -1429,96 +1638,190 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
               </button>
             </div>
 
-            {!form.id && targetStaffUnit && (
-              <div className="mb-4 flex gap-2 rounded-xl border border-slate-200 bg-white p-1">
+            {!form.id && (
+              <div className="mb-4 grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 bg-white p-1">
                 <button
                   type="button"
-                  onClick={() => setEditorTab('subfolder')}
-                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-extrabold transition ${
+                  onClick={() => {
+                    setEditorTab('subfolder');
+                    setForm((s) => ({
+                      ...s,
+                      unit_type: getDefaultChildUnitType(targetStaffUnit?.unit_type || 'ministry'),
+                      grade: '',
+                    }));
+                  }}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-extrabold transition ${
                     editorTab === 'subfolder' ? 'bg-[#0B3A70] text-white' : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
                   <FolderPlus size={14} />
-                  <span>{tr('نوی ماتحت فولډر / واحد', 'زیرپوشه / واحد جدید', 'New Sub-Folder')}</span>
+                  <span>{tr('فرعي څانګه / ریاست', 'زیربخش / آمریت', 'Sub-Unit / Dept')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditorTab('post');
+                    setForm((s) => ({
+                      ...s,
+                      unit_type: 'management',
+                      grade: s.grade || '5',
+                    }));
+                  }}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-extrabold transition ${
+                    editorTab === 'post' ? 'bg-violet-700 text-white' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <Briefcase size={14} />
+                  <span>{tr('بست ۵ / ۶ / ۷ / ۸', 'بست ۵ / ۶ / ۷ / ۸', 'Grade 5–8 Post')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditorTab('staff')}
-                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-extrabold transition ${
-                    editorTab === 'staff' ? 'bg-[#0B3A70] text-white' : 'text-slate-600 hover:bg-slate-100'
+                  className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-extrabold transition ${
+                    editorTab === 'staff' ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
                   <UserPlus size={14} />
-                  <span>{tr('کارکوونکی / بست اضافه کول', 'تخصیص کارمند / بست', 'Assign Staff / Bast')}</span>
+                  <span>{tr('کارکوونکی نښلول', 'تخصیص کارمند', 'Assign Employee')}</span>
                 </button>
               </div>
             )}
 
-            {editorTab === 'subfolder' ? (
+            {editorTab !== 'staff' ? (
               <form onSubmit={saveUnit} className="space-y-3">
+                {/* Trilingual Auto-Translation Header Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C8A24A]/40 bg-white px-3 py-2">
+                  <label className="flex cursor-pointer items-center gap-2 text-[11px] font-extrabold text-[#0B3A70]">
+                    <input
+                      type="checkbox"
+                      checked={autoTranslateEnabled}
+                      onChange={(e) => setAutoTranslateEnabled(e.target.checked)}
+                      className="h-4 w-4 accent-[#0B3A70]"
+                    />
+                    <Languages size={15} className="text-[#B8892E]" />
+                    <span>
+                      {tr(
+                        'د درې ژبو اتومات ژباړه (پښتو ↔ دري ↔ English)',
+                        'ترجمه خودکار سه‌زبانه (پشتو ↔ دری ↔ English)',
+                        'Live Trilingual Auto-Translation (PS ↔ DR ↔ EN)'
+                      )}
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={runManualAutoTranslate}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#C8A24A] bg-[#FAF6EE] px-2.5 py-1 text-[11px] font-extrabold text-[#8C6214] hover:bg-[#f4ebd4]"
+                  >
+                    <Sparkles size={12} />
+                    <span>{tr('اوس ژباړه وکړئ', 'ترجمه فوری', 'Auto-Translate Now')}</span>
+                  </button>
+                </div>
+
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="text-xs font-bold text-slate-700">
-                    {tr('اصلي نوم (یونیک) *', 'نام اصلی (یکتا) *', 'Canonical Name *')}
-                    <input
-                      required
-                      value={form.name}
-                      onChange={(e) => setForm((state) => ({ ...state, name: e.target.value }))}
-                      placeholder="e.g. Urban Planning Directorate"
-                      className="input-box mt-1 w-full"
-                    />
-                  </label>
-                  <label className="text-xs font-bold text-slate-700">
-                    {tr('پښتو نوم', 'نام پشتو', 'Pashto Name')}
+                    {tr('پښتو نوم *', 'نام پشتو *', 'Pashto Name')}
                     <input
                       value={form.name_ps}
-                      onChange={(e) => setForm((state) => ({ ...state, name_ps: e.target.value }))}
+                      onChange={(e) => handleLanguageFieldChange('ps', e.target.value)}
+                      placeholder={
+                        editorTab === 'post'
+                          ? tr('مثلاً: د سروې انجنیر', 'مثلاً: انجنیر سروی', 'e.g. Survey Engineer')
+                          : tr('مثلاً: د پلانونو د تطبیق آمریت', 'مثلاً: آمریت تطبیق پلان‌ها', 'e.g. Plans Implementation Dept.')
+                      }
                       className="input-box mt-1 w-full"
                     />
                   </label>
                   <label className="text-xs font-bold text-slate-700">
-                    {tr('دري نوم', 'نام دری', 'Dari Name')}
+                    {tr('دري نوم *', 'نام دری *', 'Dari Name')}
                     <input
                       value={form.name_dr}
-                      onChange={(e) => setForm((state) => ({ ...state, name_dr: e.target.value }))}
+                      onChange={(e) => handleLanguageFieldChange('dr', e.target.value)}
+                      placeholder={
+                        editorTab === 'post'
+                          ? 'مثلاً: کارشناس طرح و دیزاین'
+                          : 'مثلاً: آمریت تطبیق پلان‌ها'
+                      }
                       className="input-box mt-1 w-full"
                     />
                   </label>
                   <label className="text-xs font-bold text-slate-700">
-                    {tr('انګلیسي نوم', 'نام انگلیسی', 'English Name')}
+                    {tr('انګلیسي نوم', 'نام انگلیسی', 'English Name *')}
                     <input
                       dir="ltr"
                       value={form.name_en}
-                      onChange={(e) => setForm((state) => ({ ...state, name_en: e.target.value }))}
+                      onChange={(e) => handleLanguageFieldChange('en', e.target.value)}
+                      placeholder={
+                        editorTab === 'post'
+                          ? 'e.g. Structural Design Specialist'
+                          : 'e.g. Technical Archive Department'
+                      }
                       className="input-box mt-1 w-full"
                     />
                   </label>
-                  <label className="text-xs font-bold text-slate-700">
-                    {tr('د واحد درجه / ډول', 'سطح / نوعیت واحد', 'Unit Level / Type')}
-                    <select
-                      value={form.unit_type}
-                      onChange={(event) =>
-                        setForm((state) => {
-                          const unitType = event.target.value;
-                          const parent = units.find((unit) => unit.id === state.parent_id);
-                          return {
-                            ...state,
-                            unit_type: unitType,
-                            parent_id:
-                              parent && (PARENT_TYPES_BY_UNIT_TYPE[unitType] || []).includes(parent.unit_type)
-                                ? state.parent_id
-                                : ministryRoot?.id || '',
-                          };
-                        })
-                      }
-                      className="input-box mt-1 w-full"
-                    >
-                      {UNIT_TYPES.filter((type) => type.id !== 'ministry').map((type) => (
-                        <option key={type.id} value={type.id}>
-                          {isEnglish ? type.en : isDari ? type.dr : type.ps}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+
+                  {editorTab === 'post' ? (
+                    <label className="text-xs font-bold text-slate-700">
+                      {tr('د بست رتبه (Grade)', 'درجه بست (رتبه)', 'Post Grade (Bast)')}
+                      <select
+                        value={form.grade}
+                        onChange={(e) => setForm((state) => ({ ...state, grade: e.target.value }))}
+                        className="input-box mt-1 w-full"
+                      >
+                        {GRADE_OPTIONS.map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {isEnglish ? g.en : isDari ? g.dr : g.ps}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : (
+                    <label className="text-xs font-bold text-slate-700">
+                      {tr('د واحد درجه / ډول', 'سطح / نوعیت واحد', 'Unit Level / Type')}
+                      <select
+                        value={form.unit_type}
+                        onChange={(event) =>
+                          setForm((state) => {
+                            const unitType = event.target.value;
+                            const parent = units.find((unit) => unit.id === state.parent_id);
+                            return {
+                              ...state,
+                              unit_type: unitType,
+                              parent_id:
+                                parent && (PARENT_TYPES_BY_UNIT_TYPE[unitType] || []).includes(parent.unit_type)
+                                  ? state.parent_id
+                                  : ministryRoot?.id || '',
+                            };
+                          })
+                        }
+                        className="input-box mt-1 w-full"
+                      >
+                        {UNIT_TYPES.filter((type) => type.id !== 'ministry').map((type) => (
+                          <option key={type.id} value={type.id}>
+                            {isEnglish ? type.en : isDari ? type.dr : type.ps}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+
+                  {editorTab !== 'post' && (
+                    <label className="text-xs font-bold text-slate-700">
+                      {tr('د بست رتبه (اختیاري)', 'درجه بست (اختیاری)', 'Grade Tag (Optional)')}
+                      <select
+                        value={form.grade}
+                        onChange={(e) => setForm((state) => ({ ...state, grade: e.target.value }))}
+                        className="input-box mt-1 w-full"
+                      >
+                        <option value="">{tr('بې له بست نښې', 'بدون برچسب بست', 'No grade badge')}</option>
+                        {GRADE_OPTIONS.map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {isEnglish ? g.en : isDari ? g.dr : g.ps}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+
                   <label className="text-xs font-bold text-slate-700">
                     {tr('مافوق فولډر', 'پوشه مافوق', 'Parent Folder')}
                     <select
@@ -1527,7 +1830,11 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
                       className="input-box mt-1 w-full"
                     >
                       <option value="">{tr('مافوق وټاکئ', 'مرجع مافوق را انتخاب کنید', 'Select parent folder')}</option>
-                      {UNIT_TYPES.filter((type) => allowedParentTypes.includes(type.id)).map((type) => (
+                      {UNIT_TYPES.filter((type) =>
+                        (PARENT_TYPES_BY_UNIT_TYPE[editorTab === 'post' ? 'management' : form.unit_type] || []).includes(
+                          type.id
+                        )
+                      ).map((type) => (
                         <optgroup key={type.id} label={isEnglish ? type.en : isDari ? type.dr : type.ps}>
                           {unitOptions
                             .filter((unit) => unit.unit_type === type.id && unit.id !== form.id)
@@ -1540,15 +1847,36 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
                       ))}
                     </select>
                   </label>
+
+                  <label className="text-xs font-bold text-slate-700 sm:col-span-2">
+                    {tr('سیسټم یونیک نوم (اتومات)', 'نام سیستمی یکتا (خودکار)', 'Canonical Key (Auto-filled)')}
+                    <input
+                      dir="ltr"
+                      value={form.name}
+                      onChange={(e) => {
+                        setTouchedFields((p) => ({ ...p, name: Boolean(e.target.value.trim()) }));
+                        setForm((state) => ({ ...state, name: e.target.value }));
+                      }}
+                      placeholder="Auto-generated from title if left empty"
+                      className="input-box mt-1 w-full font-mono text-xs"
+                    />
+                  </label>
                 </div>
 
                 <div className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-900">
                   <span className="me-1">{tr('ژوندی مسیر:', 'مسیر زنده:', 'Live Path:')}</span>
                   {[
                     ...(form.parent_id ? formPath : ministryRoot ? [getUnitLabel(ministryRoot, lang)] : []),
-                    (isEnglish ? form.name_en : isDari ? form.name_dr : form.name_ps) ||
-                      form.name ||
-                      tr('نوی فولډر', 'پوشه جدید', 'New Folder'),
+                    appendGradeToLabel(
+                      (isEnglish ? form.name_en : isDari ? form.name_dr : form.name_ps) ||
+                        form.name_ps ||
+                        form.name_dr ||
+                        form.name_en ||
+                        form.name ||
+                        tr('نوی واحد / بست', 'واحد / بست جدید', 'New Sub-Unit / Post'),
+                      form.grade,
+                      isEnglish ? 'en' : isDari ? 'dr' : 'ps'
+                    ),
                   ].join(' ➔ ')}
                 </div>
 
@@ -1566,7 +1894,7 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B3A70] px-5 py-2 text-xs font-extrabold text-white disabled:opacity-60"
                   >
                     <Plus size={14} />
-                    <span>{saving ? '...' : tr('ثبت / خوندي کول', 'ثبت / ذخیره', 'Save Folder')}</span>
+                    <span>{saving ? '...' : tr('ثبت / خوندي کول', 'ثبت / ذخیره', 'Save')}</span>
                   </button>
                 </div>
               </form>
@@ -1598,15 +1926,32 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
                   </select>
                 </label>
 
-                <label className="block text-xs font-bold text-slate-700">
-                  {tr('د بست / دندې عنوان (اختیاري)', 'عنوان بست / وظیفه (اختیاری)', 'Position / Bast Title (Optional)')}
-                  <input
-                    value={staffBastTitle}
-                    onChange={(e) => setStaffBastTitle(e.target.value)}
-                    placeholder={tr('مثلاً: مسلکي انجنیر / آمر', 'مثلاً: انجنیر مسلکی / آمر', 'e.g. Senior Urban Planner')}
-                    className="input-box mt-1 w-full"
-                  />
-                </label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block text-xs font-bold text-slate-700">
+                    {tr('د بست / دندې عنوان', 'عنوان بست / وظیفه', 'Position / Bast Title')}
+                    <input
+                      value={staffBastTitle}
+                      onChange={(e) => setStaffBastTitle(e.target.value)}
+                      placeholder={tr('مثلاً: مسلکي انجنیر / آمر', 'مثلاً: انجنیر مسلکی / آمر', 'e.g. Senior Urban Planner')}
+                      className="input-box mt-1 w-full"
+                    />
+                  </label>
+
+                  <label className="block text-xs font-bold text-slate-700">
+                    {tr('د بست رتبه', 'درجه بست', 'Post Grade')}
+                    <select
+                      value={staffGrade}
+                      onChange={(e) => setStaffGrade(e.target.value)}
+                      className="input-box mt-1 w-full"
+                    >
+                      {GRADE_OPTIONS.map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {isEnglish ? g.en : isDari ? g.dr : g.ps}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
 
                 <div className="flex justify-end gap-2 pt-2">
                   <button
