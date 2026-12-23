@@ -145,7 +145,18 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
   const [syncingOrganogram, setSyncingOrganogram] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [view, setView] = useState('tree'); // 'tree' | 'list'
+  const [view, setView] = useState(() => {
+    try {
+      const saved = localStorage.getItem('mudh_org_panel_view');
+      if (saved === 'tree' || saved === 'list') return saved;
+    } catch {}
+    return 'tree';
+  }); // 'tree' | 'list'
+  useEffect(() => {
+    try {
+      localStorage.setItem('mudh_org_panel_view', view);
+    } catch {}
+  }, [view]);
   const [searchQuery, setSearchQuery] = useState('');
 
   // Collapsed-by-default: only Ministry Root is expanded initially; all Deputy Ministries, General Directorates & Directorates start closed
@@ -182,7 +193,94 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
     [units]
   );
 
-  const loadUnits = async () => {
+  const reconcileStrict1405Placement = async (rows) => {
+    if (!isSuperAdmin || !Array.isArray(rows) || rows.length === 0) return false;
+    const root = rows.find((u) => u.unit_type === 'ministry') || rows.find((u) => !u.parent_id);
+    const housingDeputy = rows.find(
+      (u) =>
+        normalizeText(u.name) === 'housing and construction deputy' ||
+        /مسکن و امور ساختمانی|مسکن او ودانیزو/i.test(`${u.name_dr || ''} ${u.name_ps || ''}`)
+    );
+    if (!root || !housingDeputy) return false;
+
+    const independentRegex =
+      /امور حقوقی|حقوقي|legal affairs|انستیتوت شهرسازی|انستیتوت|institute of urban|پالیسی و پلان|پالیسۍ او پلان|policy and planning|تفتیش داخلی|داخلي تفتیش|internal audit|اسکان دایمی|دایمي اسکان|permanent housing|ریاست دفتر|د دفتر|office of the minister|هماهنگی و ارتباط با ولایات|همغږۍ او اړیکو|provincial relations|provincial directorates of urban|آرشیف تخنیکی|تخنیکي آرشیف|technical archive|بورد ویزه|ویزې بورد|map visa|مشاوریت تخنیکی|مشورتي بورد|technical advisory/i;
+
+    const updates = [];
+
+    // 1. Move any independent directorates accidentally placed under Housing Deputy directly under Minister Root
+    rows.forEach((u) => {
+      if (u.id === root.id || u.id === housingDeputy.id) return;
+      const text = `${u.name || ''} ${u.name_ps || ''} ${u.name_dr || ''} ${u.name_en || ''}`;
+      if (independentRegex.test(text) && isUnitDescendant(rows, u.id, housingDeputy.id)) {
+        const patch = { parent_id: root.id };
+        if (/هماهنگی و ارتباط با ولایات|همغږۍ او اړیکو/i.test(text) && !/۳۳/.test(text)) {
+          patch.name_ps = 'د ولایاتو د همغږۍ او اړیکو ریاست (۳۳ ولایتونه)';
+          patch.name_dr = 'ریاست هماهنگی و ارتباط با ولایات (۳۳ ولایت)';
+          patch.name_en = 'Provincial Coordination & Relations Directorate (33 Provinces)';
+        }
+        updates.push(supabase.from('departments').update(patch).eq('id', u.id));
+      }
+    });
+
+    // 2. Ensure Housing Deputy's 2 direct branches and 4 sub-directorates are properly parented
+    const designGd = rows.find(
+      (u) =>
+        normalizeText(u.name) === 'general building design' ||
+        /طرح، دیزاین ساختمان|دیزاین ساختمان‌ها|ودانیو او ودانیزو تاسیساتو د طرحې/i.test(`${u.name_dr || ''} ${u.name_ps || ''}`)
+    );
+    if (designGd && designGd.parent_id !== housingDeputy.id) {
+      updates.push(
+        supabase
+          .from('departments')
+          .update({
+            parent_id: housingDeputy.id,
+            unit_type: 'general_directorate',
+          })
+          .eq('id', designGd.id)
+      );
+    }
+
+    const investmentDir = rows.find(
+      (u) =>
+        normalizeText(u.name) === 'investment affairs directorate' ||
+        /تنظیم امور سرمایه‌گذاری|امور سرمایه‌گذاری|پانګونې چارو/i.test(`${u.name_dr || ''} ${u.name_ps || ''}`)
+    );
+    if (investmentDir && investmentDir.parent_id !== housingDeputy.id) {
+      updates.push(
+        supabase
+          .from('departments')
+          .update({
+            parent_id: housingDeputy.id,
+            unit_type: 'directorate',
+          })
+          .eq('id', investmentDir.id)
+      );
+    }
+
+    if (designGd) {
+      const subDesignRegex =
+        /طرح مهندسی و لندسکیپ|مهندسۍ او لنداسکیپ|مهندسۍ او لندسکیپ|دیزاین ساختمان و تاسیسات|تاسیسات ساختمانی|ودانیزو تاسیساتو|دیزاین زیربناهای تخنیکی|تخنیکي زیربناوو|سنجش و برآورد|برآورد و ارزیابی|برآورد او ارزونې/i;
+      rows.forEach((u) => {
+        if (u.id === designGd.id) return;
+        const text = `${u.name || ''} ${u.name_ps || ''} ${u.name_dr || ''}`;
+        if (subDesignRegex.test(text) && u.parent_id !== designGd.id) {
+          updates.push(
+            supabase
+              .from('departments')
+              .update({ parent_id: designGd.id, unit_type: 'directorate' })
+              .eq('id', u.id)
+          );
+        }
+      });
+    }
+
+    if (updates.length === 0) return false;
+    await Promise.all(updates);
+    return true;
+  };
+
+  const loadUnits = async (skipReconcile = false) => {
     setLoading(true);
     const [deptRes, profileRes] = await Promise.all([
       supabase.from('departments').select('*').order('name', { ascending: true }),
@@ -195,7 +293,18 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
     if (deptRes.error) {
       setError(deptRes.error.message);
     } else {
-      const rows = deptRes.data || [];
+      let rows = deptRes.data || [];
+      if (!skipReconcile) {
+        const reconciled = await reconcileStrict1405Placement(rows);
+        if (reconciled) {
+          const { data: refreshedRows } = await supabase
+            .from('departments')
+            .select('*')
+            .order('name', { ascending: true });
+          if (refreshedRows) rows = refreshedRows;
+        }
+      }
+
       setUnits(rows);
       setError('');
       const root = rows.find((unit) => unit.unit_type === 'ministry') || rows.find((unit) => !unit.parent_id);
@@ -786,24 +895,18 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
         return savedRow;
       };
 
-      await upsertNode(ORGANOGRAM_1405_TREE, null);
+      const savedRoot = await upsertNode(ORGANOGRAM_1405_TREE, null);
 
       setNotice(
         tr(
-          '✅ رسمي تشکیلاتي جوړښت په بریالیتوب سره همغږی شو. د خلاصولو لپاره پر هر معینیت یا ریاست کلک وکړئ.',
-          '✅ ساختار تشکیلاتی رسمی با موفقیت همگام‌سازی شد. برای باز کردن روی هر معینیت یا ریاست کلیک کنید.',
-          '✅ Official Organogram synchronized. Click any Deputy Ministry or Directorate folder to drill down.'
+          '✅ رسمي ۱۴۰۵ تشکیلاتي جوړښت په بریالیتوب سره همغږی شو. د خلاصولو لپاره پر هر معینیت یا ریاست کلک وکړئ.',
+          '✅ ساختار تشکیلاتی رسمی ۱۴۰۵ با موفقیت همگام‌سازی شد. برای باز کردن روی هر معینیت یا ریاست کلیک کنید.',
+          '✅ Official 1405 Organogram synchronized. Click any Deputy Ministry or Directorate folder to drill down.'
         )
       );
-      await loadUnits();
+      await loadUnits(true);
       // Keep collapsed-by-default after sync so top-level view remains clean
-      setExpanded((prev) => {
-        const next = {};
-        Object.keys(prev).forEach((k) => {
-          next[k] = false;
-        });
-        return next;
-      });
+      setExpanded(savedRoot?.id ? { [savedRoot.id]: true } : {});
     } catch (err) {
       setError(err.message || 'Failed to sync official organogram.');
     }
@@ -1309,7 +1412,7 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile }) {
           </button>
           <button
             type="button"
-            onClick={loadUnits}
+            onClick={() => loadUnits(false)}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />

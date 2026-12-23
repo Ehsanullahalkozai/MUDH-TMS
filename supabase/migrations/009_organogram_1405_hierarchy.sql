@@ -1,7 +1,8 @@
 -- ============================================================================
 -- MUDH-TMS 1405 Ministry Organogram Hierarchy Alignment
--- Ensures root ministry node, 3 Deputy Ministries, 3 Direct General Directorates
--- (directly under the Minister), and Independent Directorates/Boards/33 Provinces.
+-- 1. Ensures Ministry Root, 3 Deputy Ministries, and 3 Direct General Directorates
+-- 2. Moves all 7 independent directorates directly under Minister Office (v_root_id)
+-- 3. Ensures Housing & Construction Deputy has ONLY its 2 official branches + 4 sub-directorates
 -- ============================================================================
 
 INSERT INTO public.departments (name, name_ps, name_dr, name_en, unit_type, parent_id)
@@ -22,6 +23,8 @@ SET name_ps = EXCLUDED.name_ps,
 DO $$
 DECLARE
   v_root_id UUID;
+  v_housing_deputy_id UUID;
+  v_design_gd_id UUID;
 BEGIN
   SELECT id INTO v_root_id FROM public.departments WHERE name = 'Ministry Organization' LIMIT 1;
 
@@ -48,5 +51,58 @@ BEGIN
       name_en = EXCLUDED.name_en,
       unit_type = 'general_directorate',
       parent_id = v_root_id;
+
+  -- Move all 7 Independent Directorates directly under Minister Office (v_root_id)
+  UPDATE public.departments
+  SET parent_id = v_root_id
+  WHERE name IN (
+    'Office of the Minister',
+    'Internal Audit',
+    'Policy and Planning',
+    'Coordination and Provincial Relations',
+    'Legal Affairs',
+    'Institute of Urban Development and Housing',
+    'Permanent Housing for Migrants',
+    'Technical Archive Authority',
+    'Map Visa Board',
+    'Technical Advisory'
+  )
+  OR name_dr IN (
+    'ریاست امور حقوقی',
+    'ریاست انستیتوت شهرسازی و مسکن',
+    'ریاست پالیسی و پلان',
+    'ریاست تفتیش داخلی',
+    'ریاست دارالانشاء اسکان دایمی امور مهاجرین',
+    'ریاست دفتر',
+    'ریاست هماهنگی و ارتباط با ولایات',
+    'ریاست هماهنگی و ارتباط با ولایات (۳۳ ولایت)'
+  );
+
+  SELECT id INTO v_housing_deputy_id FROM public.departments WHERE name = 'Housing and Construction Deputy' LIMIT 1;
+
+  -- Ensure ONLY the 2 direct branches under Housing & Construction Deputy
+  INSERT INTO public.departments (name, name_ps, name_dr, name_en, unit_type, parent_id) VALUES
+    ('General Building Design', 'د ودانیو او ودانیزو تاسیساتو د طرحې او ډیزاین عمومي ریاست (لومړی بست)', 'ریاست عمومی طرح، دیزاین ساختمان و تاسیسات ساختمانی (بست اول)', 'General Directorate of Building & Structural Facilities Design (Grade 1)', 'general_directorate', v_housing_deputy_id),
+    ('Investment Affairs Directorate', 'د پانګونې چارو د تنظیم ریاست (بست ۲)', 'ریاست تنظیم امور سرمایه‌گذاری (بست ۲)', 'Investment Affairs Regulation Directorate (Grade 2)', 'directorate', v_housing_deputy_id)
+  ON CONFLICT (name) DO UPDATE
+  SET name_ps = EXCLUDED.name_ps,
+      name_dr = EXCLUDED.name_dr,
+      name_en = EXCLUDED.name_en,
+      unit_type = EXCLUDED.unit_type,
+      parent_id = v_housing_deputy_id;
+
+  SELECT id INTO v_design_gd_id FROM public.departments WHERE name = 'General Building Design' LIMIT 1;
+
+  INSERT INTO public.departments (name, name_ps, name_dr, name_en, unit_type, parent_id) VALUES
+    ('Architecture and Landscape Design', 'د مهندسۍ او لندسکیپ د طرحې ریاست (بست ۲)', 'ریاست طرح مهندسی و لندسکیپ (بست ۲)', 'Architecture & Landscape Design Directorate (Grade 2)', 'directorate', v_design_gd_id),
+    ('Structural and Facilities Design', 'د ودانیو او ودانیزو تاسیساتو د ډیزاین ریاست (بست ۲)', 'ریاست دیزاین ساختمان و تاسیسات ساختمانی (بست ۲)', 'Building & Structural Facilities Design Directorate (Grade 2)', 'directorate', v_design_gd_id),
+    ('Technical Infrastructure Design', 'د تخنیکي زیربناوو د ډیزاین ریاست (بست ۲)', 'ریاست دیزاین زیربناهای تخنیکی (بست ۲)', 'Technical Infrastructure Design Directorate (Grade 2)', 'directorate', v_design_gd_id),
+    ('Estimation and Evaluation', 'د سنجش او برآورد ریاست (بست ۲)', 'ریاست سنجش و برآورد (بست ۲)', 'Estimation & Surveying Directorate (Grade 2)', 'directorate', v_design_gd_id)
+  ON CONFLICT (name) DO UPDATE
+  SET name_ps = EXCLUDED.name_ps,
+      name_dr = EXCLUDED.name_dr,
+      name_en = EXCLUDED.name_en,
+      unit_type = 'directorate',
+      parent_id = v_design_gd_id;
 END;
 $$;

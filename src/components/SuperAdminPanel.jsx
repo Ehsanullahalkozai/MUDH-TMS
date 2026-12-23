@@ -47,7 +47,28 @@ export default function SuperAdminPanel({
 
   const tr = (ps, dr, en) => (isPs ? ps : isEn ? en : dr);
 
-  const [activeSection, setActiveSection] = useState('users'); // 'users' | 'units' | 'breaches' | 'devices' | 'audit'
+  const [activeSection, setActiveSection] = useState(() => {
+    try {
+      const hash = window.location.hash || '';
+      if (hash.startsWith('#/super-admin/')) {
+        const sec = decodeURIComponent(hash.slice('#/super-admin/'.length));
+        if (['users', 'units', 'breaches', 'devices', 'audit'].includes(sec)) return sec;
+      }
+      const saved = localStorage.getItem('mudh_super_admin_section');
+      if (saved && ['users', 'units', 'breaches', 'devices', 'audit'].includes(saved)) return saved;
+    } catch {}
+    return 'users';
+  }); // 'users' | 'units' | 'breaches' | 'devices' | 'audit'
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('mudh_super_admin_section', activeSection);
+      const nextHash = `#/super-admin/${encodeURIComponent(activeSection)}`;
+      if (window.location.hash !== nextHash) {
+        window.history.replaceState(null, '', nextHash);
+      }
+    } catch {}
+  }, [activeSection]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -693,7 +714,7 @@ export default function SuperAdminPanel({
           }`}
         >
           <GitBranch size={15} />
-          <span>{tr('تشکیلاتي فولډرونه او ریاستونه', 'پوشه‌های تشکیلاتی و ریاست‌ها', 'Organogram & Units')}</span>
+          <span>{tr('د اداري جوړښت او کارمندانو مدیریت', 'مدیریت ساختار اداری و کارمندان', 'Org Structure & Staff Management')}</span>
         </button>
 
         <button

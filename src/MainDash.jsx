@@ -113,10 +113,57 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
       ? activeProfile?.full_name_en || activeProfile?.full_name || user?.email || 'User'
       : activeProfile?.full_name || user?.email || 'کارکوونکی';
 
-  const [activeTab, setActiveTab] = useState('overview');
-  const [isSuperAdminView, setIsSuperAdminView] = useState(false);
-  const [isAdminsPanelView, setIsAdminsPanelView] = useState(false);
+  const readInitialNav = () => {
+    try {
+      const hash = window.location.hash || '';
+      if (hash.startsWith('#/super-admin')) {
+        return { activeTab: 'overview', isSuperAdminView: true, isAdminsPanelView: false };
+      }
+      if (hash.startsWith('#/admins')) {
+        return { activeTab: 'overview', isSuperAdminView: false, isAdminsPanelView: true };
+      }
+      if (hash.startsWith('#/tab/')) {
+        const tabFromHash = decodeURIComponent(hash.slice('#/tab/'.length)) || 'overview';
+        return { activeTab: tabFromHash, isSuperAdminView: false, isAdminsPanelView: false };
+      }
+      const saved = JSON.parse(localStorage.getItem('mudh_dash_nav') || 'null');
+      if (saved && typeof saved === 'object') {
+        return {
+          activeTab: saved.activeTab || 'overview',
+          isSuperAdminView: Boolean(saved.isSuperAdminView),
+          isAdminsPanelView: Boolean(saved.isAdminsPanelView),
+        };
+      }
+    } catch {}
+    return { activeTab: 'overview', isSuperAdminView: false, isAdminsPanelView: false };
+  };
+
+  const initialNavRef = useRef(null);
+  if (!initialNavRef.current) initialNavRef.current = readInitialNav();
+
+  const [activeTab, setActiveTab] = useState(initialNavRef.current.activeTab);
+  const [isSuperAdminView, setIsSuperAdminView] = useState(initialNavRef.current.isSuperAdminView);
+  const [isAdminsPanelView, setIsAdminsPanelView] = useState(initialNavRef.current.isAdminsPanelView);
   const [adminsActionsEnabled, setAdminsActionsEnabled] = useState(true);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        'mudh_dash_nav',
+        JSON.stringify({ activeTab, isSuperAdminView, isAdminsPanelView })
+      );
+      let nextHash = `#/tab/${encodeURIComponent(activeTab)}`;
+      if (isSuperAdminView) {
+        const savedSection = localStorage.getItem('mudh_super_admin_section') || 'units';
+        nextHash = `#/super-admin/${encodeURIComponent(savedSection)}`;
+      } else if (isAdminsPanelView) {
+        nextHash = '#/admins';
+      }
+      if (window.location.hash !== nextHash) {
+        window.history.replaceState(null, '', nextHash);
+      }
+    } catch {}
+  }, [activeTab, isSuperAdminView, isAdminsPanelView]);
 
   const [documents, setDocuments] = useState([]);
   const [routingMap, setRoutingMap] = useState({});
