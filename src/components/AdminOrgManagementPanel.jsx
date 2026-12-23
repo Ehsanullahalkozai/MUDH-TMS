@@ -382,6 +382,8 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
   const [editorTab, setEditorTab] = useState('subfolder'); // 'subfolder' | 'post'
   const [form, setForm] = useState(EMPTY_FORM);
   const [autoTranslateEnabled, setAutoTranslateEnabled] = useState(true);
+  const [showTranslationOverrides, setShowTranslationOverrides] = useState(false);
+  const [showStaffTranslationOverrides, setShowStaffTranslationOverrides] = useState(false);
   const [touchedFields, setTouchedFields] = useState({ ps: false, dr: false, en: false, name: false });
   const [targetStaffUnit, setTargetStaffUnit] = useState(null);
 
@@ -759,6 +761,7 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
       seatCount: 1,
     });
     setTouchedFields({ ps: false, dr: false, en: false, name: false });
+    setShowTranslationOverrides(false);
     setTargetStaffUnit(parentUnit || ministryRoot);
     setEditorTab(mode);
     setEditorModalOpen(true);
@@ -792,11 +795,12 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
       seatCount: extractSeatCount(unit, unitMetaMap[unit.id]),
     });
     setTouchedFields({
-      ps: Boolean(unit.name_ps),
-      dr: Boolean(unit.name_dr),
-      en: Boolean(unit.name_en),
+      ps: false,
+      dr: false,
+      en: false,
       name: Boolean(unit.name),
     });
+    setShowTranslationOverrides(false);
     setTargetStaffUnit(unit);
     setEditorTab('subfolder');
     setEditorModalOpen(true);
@@ -960,12 +964,22 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
       return;
     }
 
-    const srcLang = form.name_ps.trim() ? 'ps' : form.name_dr.trim() ? 'dr' : 'en';
+    const activeUiLang = isEnglish ? 'en' : isDari ? 'dr' : 'ps';
+    const srcLang =
+      (activeUiLang === 'en' && form.name_en.trim()) ||
+      (activeUiLang === 'dr' && form.name_dr.trim()) ||
+      (activeUiLang === 'ps' && form.name_ps.trim())
+        ? activeUiLang
+        : form.name_ps.trim()
+        ? 'ps'
+        : form.name_dr.trim()
+        ? 'dr'
+        : 'en';
     const translated = autoTranslateUnitName(activeText, srcLang);
 
-    let finalPs = (form.name_ps || translated.name_ps || activeText).trim();
-    let finalDr = (form.name_dr || translated.name_dr || activeText).trim();
-    let finalEn = (form.name_en || translated.name_en || activeText).trim();
+    let finalPs = ((srcLang === 'ps' || touchedFields.ps || !autoTranslateEnabled ? form.name_ps : '') || translated.name_ps || activeText).trim();
+    let finalDr = ((srcLang === 'dr' || touchedFields.dr || !autoTranslateEnabled ? form.name_dr : '') || translated.name_dr || activeText).trim();
+    let finalEn = ((srcLang === 'en' || touchedFields.en || !autoTranslateEnabled ? form.name_en : '') || translated.name_en || activeText).trim();
 
     if (form.grade) {
       finalPs = appendGradeToLabel(finalPs, form.grade, 'ps');
@@ -1721,7 +1735,7 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
 
                 <button
                   type="button"
-                  title={tr('فرعي څانګه یا بست اضافه کول', 'افزودن زیربخش یا بست', 'Add sub-unit or post')}
+                  title={tr('فرعي څانګه یا بست اضافه کول', 'اضافه کردن زیربخش یا بست', 'Add sub-unit or post')}
                   onClick={(e) => {
                     e.stopPropagation();
                     openAddModal(unit, 'subfolder');
@@ -1729,7 +1743,7 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
                   className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[11px] font-extrabold text-emerald-800 transition hover:bg-emerald-100"
                 >
                   <Plus size={13} />
-                  <span className="hidden sm:inline">{tr('اضافه', 'افزودن', 'Add')}</span>
+                  <span className="hidden sm:inline">{tr('اضافه کول', 'اضافه کردن', 'Add')}</span>
                 </button>
 
                 <button
@@ -1985,8 +1999,8 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
               <RotateCcw size={14} className={syncingOrganogram ? 'animate-spin' : ''} />
               <span>
                 {syncingOrganogram
-                  ? tr('تازه کیږي...', 'در حال تازه‌سازی...', 'Resetting...')
-                  : tr('د ۱۴۰۵ بشپړ تشکیل تازه کول', 'بازنشانی / تازه‌سازی تشکیل مکمل ۱۴۰۵', 'Reset to Full 1405 Structure')}
+                  ? tr('تازه کیږي...', 'در حال بازنشانی...', 'Resetting...')
+                  : tr('د ۱۴۰۵ بشپړ تشکیل تازه کول', 'بازنشانی به تشکیل مکمل ۱۴۰۵', 'Reset to Complete 1405 Structure')}
               </span>
             </button>
           )}
@@ -2100,9 +2114,9 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={tr(
-                'لټون بر اساس بست، ریاست، رتبه یا کارمند...',
-                'جستجو بر اساس بست، ریاست، رتبه یا کارمند...',
-                'Search by Bast, Directorate, Grade, or Staff name...'
+                'لټون د بست نوم، ریاست، رتبه یا کارکوونکي پر بنسټ...',
+                'جستجو بر اساس نام بست، ریاست، رتبه یا کارمند...',
+                'Search by Bast name, Directorate, Grade, or Staff...'
               )}
               className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pe-8 ps-9 text-xs font-semibold text-slate-900 outline-none focus:border-[#C8A24A] focus:bg-white"
             />
@@ -2127,9 +2141,9 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
                 onChange={(e) => setSortMode(e.target.value)}
                 className="bg-transparent font-extrabold text-[#0B3A70] outline-none cursor-pointer"
               >
-                <option value="rank">{tr('د بست رتبې لومړیتوب (مافوق ➔ ۸)', 'اولویت رتبه بست (مافوق ➔ ۸)', 'Grade Rank Priority')}</option>
-                <option value="position">{tr('د واحد او موقف پر بنسټ', 'بر اساس سطح واحد و موقف', 'Unit Level / Position')}</option>
-                <option value="alpha">{tr('الفبايي ترتیب', 'ترتیب الفبایی', 'Alphabetical')}</option>
+                <option value="rank">{tr('د بست لومړیتوب', 'اولویت بست', 'Grade Priority')}</option>
+                <option value="alpha">{tr('الفبا', 'الفبا', 'Alphabetical')}</option>
+                <option value="position">{tr('څانګه / موقف', 'بخش / سطح واحد', 'Branch / Level')}</option>
               </select>
             </div>
 
@@ -2615,39 +2629,88 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
                   </label>
                 </div>
 
-                {/* Single-Language Auto-Translating Bast Title */}
-                <div className="rounded-xl border border-slate-200 bg-[#FAF8F2] p-3 space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#0B3A70]">
-                    <Languages size={14} className="text-[#B8892E]" />
-                    <span>
-                      {tr(
-                        'د بست عنوان (په یوه ژبه ولیکئ، نورې دوه ژبې اتومات ژباړل کیږي)',
-                        'عنوان بست (به یک زبان بنویسید، دو زبان دیگر خودکار ترجمه می‌شوند)',
-                        'Bast Title (type in one language to auto-translate PS ↔ DR ↔ EN)'
-                      )}
-                    </span>
+                {/* Clutter-Free Single-Language Bast Title Input */}
+                <div className="rounded-xl border border-slate-200 bg-[#FAF8F2] p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-[11px] font-extrabold text-[#0B3A70]">
+                      {isEnglish
+                        ? 'Bast Title (English)'
+                        : isDari
+                        ? 'عنوان بست (دری)'
+                        : 'د بست عنوان (پښتو)'}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowStaffTranslationOverrides((v) => !v)}
+                      className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 hover:text-[#0B3A70]"
+                    >
+                      <Languages size={12} />
+                      <span>{tr('د ژباړې تنظیمات (اختیاري)', 'تنظیمات ترجمه (اختیاری)', 'Translation Settings (Optional)')}</span>
+                      <ChevronDown size={12} className={`transition-transform ${showStaffTranslationOverrides ? 'rotate-180' : ''}`} />
+                    </button>
                   </div>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    <input
-                      value={staffForm.bastTitlePs}
-                      onChange={(e) => handleStaffBastTitleChange('ps', e.target.value)}
-                      placeholder={tr('پښتو عنوان...', 'عنوان پشتو...', 'Pashto Bast Title...')}
-                      className="input-box w-full bg-white"
-                    />
-                    <input
-                      value={staffForm.bastTitleDr}
-                      onChange={(e) => handleStaffBastTitleChange('dr', e.target.value)}
-                      placeholder={tr('دري عنوان...', 'عنوان دری...', 'Dari Bast Title...')}
-                      className="input-box w-full bg-white"
-                    />
+
+                  {isEnglish ? (
                     <input
                       dir="ltr"
                       value={staffForm.bastTitleEn}
                       onChange={(e) => handleStaffBastTitleChange('en', e.target.value)}
-                      placeholder="English Bast Title..."
+                      placeholder="e.g. Senior Structural Engineer..."
                       className="input-box w-full bg-white"
                     />
-                  </div>
+                  ) : isDari ? (
+                    <input
+                      value={staffForm.bastTitleDr}
+                      onChange={(e) => handleStaffBastTitleChange('dr', e.target.value)}
+                      placeholder="مثلاً: انجنیر دیزاین ساختمان..."
+                      className="input-box w-full bg-white"
+                    />
+                  ) : (
+                    <input
+                      value={staffForm.bastTitlePs}
+                      onChange={(e) => handleStaffBastTitleChange('ps', e.target.value)}
+                      placeholder="مثلاً: د ودانۍ ډیزاین انجنیر..."
+                      className="input-box w-full bg-white"
+                    />
+                  )}
+
+                  {showStaffTranslationOverrides && (
+                    <div className="grid grid-cols-1 gap-2 pt-1.5 border-t border-slate-200/80 sm:grid-cols-2">
+                      {!isDari && (
+                        <input
+                          value={staffForm.bastTitleDr}
+                          onChange={(e) => handleStaffBastTitleChange('dr', e.target.value)}
+                          placeholder="عنوان دری (اختیاری)..."
+                          className="input-box w-full bg-white text-[11px]"
+                        />
+                      )}
+                      {(!isEnglish && !isDari) ? null : isDari && (
+                        <input
+                          value={staffForm.bastTitlePs}
+                          onChange={(e) => handleStaffBastTitleChange('ps', e.target.value)}
+                          placeholder="د بست پښتو عنوان (اختیاري)..."
+                          className="input-box w-full bg-white text-[11px]"
+                        />
+                      )}
+                      {isEnglish && (
+                        <input
+                          value={staffForm.bastTitlePs}
+                          onChange={(e) => handleStaffBastTitleChange('ps', e.target.value)}
+                          placeholder="Pashto Bast Title (Optional)..."
+                          className="input-box w-full bg-white text-[11px]"
+                        />
+                      )}
+                      {!isEnglish && (
+                        <input
+                          dir="ltr"
+                          value={staffForm.bastTitleEn}
+                          onChange={(e) => handleStaffBastTitleChange('en', e.target.value)}
+                          placeholder="English Bast Title (Optional)..."
+                          className="input-box w-full bg-white text-[11px]"
+                        />
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -2957,60 +3020,122 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
             )}
 
             <form onSubmit={saveUnit} className="space-y-3">
-              {/* Trilingual Auto-Translation Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C8A24A]/40 bg-white px-3 py-2">
-                <label className="flex cursor-pointer items-center gap-2 text-[11px] font-extrabold text-[#0B3A70]">
-                  <input
-                    type="checkbox"
-                    checked={autoTranslateEnabled}
-                    onChange={(e) => setAutoTranslateEnabled(e.target.checked)}
-                    className="h-4 w-4 accent-[#0B3A70]"
-                  />
-                  <Languages size={15} className="text-[#B8892E]" />
-                  <span>
-                    {tr(
-                      'د درې ژبو اتومات ژباړه (پښتو ↔ دري ↔ English)',
-                      'ترجمه خودکار سه‌زبانه (پشتو ↔ دری ↔ English)',
-                      'Live Trilingual Auto-Translation (PS ↔ DR ↔ EN)'
-                    )}
-                  </span>
-                </label>
-                <button
-                  type="button"
-                  onClick={runManualAutoTranslate}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#C8A24A] bg-[#FAF6EE] px-2.5 py-1 text-[11px] font-extrabold text-[#8C6214] hover:bg-[#f4ebd4]"
-                >
-                  <Sparkles size={12} />
-                  <span>{tr('اوس ژباړه وکړئ', 'ترجمه فوری', 'Auto-Translate Now')}</span>
-                </button>
-              </div>
-
+              {/* Clutter-Free Single-Language Name Input matching active UI language */}
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-xs font-bold text-slate-700">
-                  {tr('پښتو نوم *', 'نام پشتو *', 'Pashto Name')}
-                  <input
-                    value={form.name_ps}
-                    onChange={(e) => handleLanguageFieldChange('ps', e.target.value)}
-                    className="input-box mt-1 w-full"
-                  />
+                <label className="text-xs font-bold text-slate-700 sm:col-span-2">
+                  {isEnglish
+                    ? 'Unit / Post Name (English) *'
+                    : isDari
+                    ? 'نام واحد / بست (دری) *'
+                    : 'د واحد / بست نوم (پښتو) *'}
+                  {isEnglish ? (
+                    <input
+                      dir="ltr"
+                      required
+                      value={form.name_en}
+                      onChange={(e) => handleLanguageFieldChange('en', e.target.value)}
+                      placeholder="Enter unit or post name in English..."
+                      className="input-box mt-1 w-full bg-white font-bold"
+                    />
+                  ) : isDari ? (
+                    <input
+                      required
+                      value={form.name_dr}
+                      onChange={(e) => handleLanguageFieldChange('dr', e.target.value)}
+                      placeholder="نام واحد یا بست را به دری بنویسید..."
+                      className="input-box mt-1 w-full bg-white font-bold"
+                    />
+                  ) : (
+                    <input
+                      required
+                      value={form.name_ps}
+                      onChange={(e) => handleLanguageFieldChange('ps', e.target.value)}
+                      placeholder="د واحد یا بست نوم په پښتو ولیکئ..."
+                      className="input-box mt-1 w-full bg-white font-bold"
+                    />
+                  )}
                 </label>
-                <label className="text-xs font-bold text-slate-700">
-                  {tr('دري نوم *', 'نام دری *', 'Dari Name')}
-                  <input
-                    value={form.name_dr}
-                    onChange={(e) => handleLanguageFieldChange('dr', e.target.value)}
-                    className="input-box mt-1 w-full"
-                  />
-                </label>
-                <label className="text-xs font-bold text-slate-700">
-                  {tr('انګلیسي نوم', 'نام انگلیسی', 'English Name *')}
-                  <input
-                    dir="ltr"
-                    value={form.name_en}
-                    onChange={(e) => handleLanguageFieldChange('en', e.target.value)}
-                    className="input-box mt-1 w-full"
-                  />
-                </label>
+
+                {/* Subtle Collapsed Toggle: Translation Settings (Optional) strictly for Root Super Admin */}
+                {canEditStructure && (
+                  <div className="sm:col-span-2 rounded-xl border border-[#C8A24A]/35 bg-white">
+                    <button
+                      type="button"
+                      onClick={() => setShowTranslationOverrides((v) => !v)}
+                      className="flex w-full items-center justify-between px-3 py-2 text-[11px] font-bold text-slate-600 hover:text-[#0B3A70]"
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <Languages size={13} className="text-[#B8892E]" />
+                        <span>{tr('د ژباړې تنظیمات (اختیاري)', 'تنظیمات ترجمه (اختیاری)', 'Translation Settings (Optional)')}</span>
+                      </span>
+                      <ChevronDown size={14} className={`transition-transform ${showTranslationOverrides ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    {showTranslationOverrides && (
+                      <div className="space-y-2.5 border-t border-slate-100 p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label className="flex cursor-pointer items-center gap-2 text-[11px] font-extrabold text-[#0B3A70]">
+                            <input
+                              type="checkbox"
+                              checked={autoTranslateEnabled}
+                              onChange={(e) => setAutoTranslateEnabled(e.target.checked)}
+                              className="h-4 w-4 accent-[#0B3A70]"
+                            />
+                            <span>
+                              {tr(
+                                'په شالید کې اتومات ژباړه فعاله ده',
+                                'ترجمه خودکار در پس‌زمینه فعال باشد',
+                                'Silent background auto-translation enabled'
+                              )}
+                            </span>
+                          </label>
+                          <button
+                            type="button"
+                            onClick={runManualAutoTranslate}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#C8A24A] bg-[#FAF6EE] px-2.5 py-1 text-[11px] font-extrabold text-[#8C6214] hover:bg-[#f4ebd4]"
+                          >
+                            <Sparkles size={12} />
+                            <span>{tr('اوس ژباړه وکړئ', 'ترجمه فوری', 'Auto-Translate Now')}</span>
+                          </button>
+                        </div>
+
+                        <div className="grid gap-2.5 sm:grid-cols-2">
+                          {(isEnglish || isDari) && (
+                            <label className="text-[11px] font-bold text-slate-700">
+                              {tr('پښتو نوم', 'نام پشتو', 'Pashto Name')}
+                              <input
+                                value={form.name_ps}
+                                onChange={(e) => handleLanguageFieldChange('ps', e.target.value)}
+                                className="input-box mt-1 w-full"
+                              />
+                            </label>
+                          )}
+                          {(!isDari) && (
+                            <label className="text-[11px] font-bold text-slate-700">
+                              {tr('دري نوم', 'نام دری', 'Dari Name')}
+                              <input
+                                value={form.name_dr}
+                                onChange={(e) => handleLanguageFieldChange('dr', e.target.value)}
+                                className="input-box mt-1 w-full"
+                              />
+                            </label>
+                          )}
+                          {!isEnglish && (
+                            <label className="text-[11px] font-bold text-slate-700">
+                              {tr('انګلیسي نوم', 'نام انگلیسی', 'English Name')}
+                              <input
+                                dir="ltr"
+                                value={form.name_en}
+                                onChange={(e) => handleLanguageFieldChange('en', e.target.value)}
+                                className="input-box mt-1 w-full"
+                              />
+                            </label>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <label className="text-xs font-bold text-slate-700">
                   {tr('د بست رتبه (Grade)', 'درجه بست (رتبه)', 'Post Grade (Bast)')}
