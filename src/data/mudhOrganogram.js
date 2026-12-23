@@ -10,13 +10,13 @@ export const MUDH_ORGANOGRAM = [
       { ps: 'د دفتر ریاست (بست ۲)', dr: 'ریاست دفتر (بست ۲)', en: 'Office of the Minister / Chief of Staff (Grade 2)' },
       { ps: 'د پلان او پالیسۍ ریاست (بست ۲)', dr: 'ریاست پلان و پالیسی (بست ۲)', en: 'Planning & Policy Directorate (Grade 2)' },
       { ps: 'د داخلي تفتیش ریاست (بست ۲)', dr: 'ریاست تفتیش داخلی (بست ۲)', en: 'Internal Audit Directorate (Grade 2)' },
-      { ps: 'د ولایاتو د همغږۍ او اړیکو ریاست (بست ۲)', dr: 'ریاست هماهنگی و ارتباط با ولایات (بست ۲)', en: 'Provincial Coordination & Relations Directorate (Grade 2)' },
+      { ps: 'له ولایتونو سره د همغږۍ او اړیکو ریاست (بست ۲)', dr: 'ریاست هماهنگی و ارتباط با ولایات (بست ۲)', en: 'Provincial Coordination & Relations Directorate (Grade 2)' },
       { ps: 'د حقوقي چارو ریاست (بست ۲)', dr: 'ریاست امور حقوقی (بست ۲)', en: 'Legal Affairs Directorate (Grade 2)' },
       { ps: 'د ښار جوړولو او مسکن انستیتیوت ریاست (بست ۲)', dr: 'ریاست انستیتیوت شهرسازی و مسکن (بست ۲)', en: 'Urban Development & Housing Institute Directorate (Grade 2)' },
-      { ps: 'د مهاجرینو د دایمي اسکان دارالانشاء ریاست (بست ۲)', dr: 'ریاست دارالانشاء اسکان دایمی امور مهاجرین (بست ۲)', en: 'Permanent Housing for Migrants Secretariat (Grade 2)' },
+      { ps: 'د مهاجرینو دایمي مېشتېدنې دارالانشاء ریاست (بست ۲)', dr: 'ریاست دارالانشاء اسکان دایمی امور مهاجرین (بست ۲)', en: 'Permanent Housing for Migrants Secretariat (Grade 2)' },
       { ps: 'تخنیکي مشاوریت (بست ۲)', dr: 'مشاوریت تخنیکی (بست ۲)', en: 'Technical Advisory (Grade 2)' },
       { ps: 'د تخنیکي آرشیف آمریت (بست ۳)', dr: 'آمریت آرشیف تخنیکی (بست ۳)', en: 'Technical Archive Department (Grade 3)' },
-      { ps: 'د مسکن او ښار جوړولو پراختیا عملیاتي واحد (غیر بودجوي)', dr: 'واحد عملیاتی انکشاف مسکن و شهرسازی (غیر بودجوی)', en: 'Housing & Urban Development Operational Unit (Non-Budgetary)' },
+      { ps: 'د مسکن او ښار جوړولو پراختیایي عملیاتي واحد (غیر بودجوي)', dr: 'واحد عملیاتی انکشاف مسکن و شهرسازی (غیر بودجوی)', en: 'Housing & Urban Development Operational Unit (Non-Budgetary)' },
     ],
   },
   {
@@ -31,7 +31,7 @@ export const MUDH_ORGANOGRAM = [
       { ps: 'د پورونو او مسکن وجهي صندوق آمریت (بست ۳)', dr: 'آمریت مقروضیت‌ها و صندوق وجهی مسکن (بست ۳)', en: 'Arrears & Housing Fund Department (Grade 3)' },
       { ps: 'د نوي کابل ښار د پراختیا عمومي ریاست (بست ۱)', dr: 'ریاست عمومی انکشاف شهر کابل جدید (بست ۱)', en: 'General Directorate of New Kabul City Development (Grade 1)' },
       { ps: 'د نوي کابل ښار تخنیکي معاونیت (بست ۲)', dr: 'معاونیت تخنیکی شهر کابل جدید (بست ۲)', en: 'Technical Deputy Directorate of New Kabul City (Grade 2)' },
-      { ps: 'د کیفیت کنټرول او ښاري تخلفاتو ته د رسېدنې عمومي ریاست (بست ۱)', dr: 'ریاست عمومی کنترول کیفیت و رسیدگی به تخلفات شهری (بست ۱)', en: 'General Directorate of Quality Control & Urban Violations (Grade 1)' },
+      { ps: 'د کیفیت کنټرول او ښاري سرغړونو د رسیدګۍ عمومي ریاست (بست ۱)', dr: 'ریاست عمومی کنترول کیفیت و رسیدگی به تخلفات شهری (بست ۱)', en: 'General Directorate of Quality Control & Urban Violations (Grade 1)' },
       { ps: 'ښاري تخلفاتو ته د رسېدنې ریاست (بست ۲)', dr: 'ریاست رسیدگی به تخلفات شهری (بست ۲)', en: 'Urban Violations Handling Directorate (Grade 2)' },
       { ps: 'د ودانیزو او زیربنایي پروژو د تطبیق نظارت ریاست (بست ۲)', dr: 'ریاست نظارت از تطبیق پروژه‌های ساختمانی و زیربنایی (بست ۲)', en: 'Construction & Infrastructure Projects Supervision Directorate (Grade 2)' },
       { ps: 'د لابراتوار ریاست (بست ۲)', dr: 'ریاست لابراتوار (بست ۲)', en: 'Laboratory Directorate (Grade 2)' },
@@ -86,43 +86,43 @@ export const MUDH_ORGANOGRAM = [
   },
   {
     id: 'provincial_directorates',
-    ps: '۶. د ولایاتو د کور او ښار جوړولو ریاستونه (بست ۲ — ۳۳ بست)',
-    dr: '۶. ریاست‌های شهرسازی و مسکن ولایات (بست ۲ — ۳۳ بست)',
+    ps: '۶. د ولایتونو د کور او ښار جوړولو ریاستونه (بست ۲ — ۳۳ ولایتونه)',
+    dr: '۶. ریاست‌های شهرسازی و مسکن ولایات (بست ۲ — ۳۳ ولایت)',
     en: '6. Provincial Directorates of Urban Development & Housing (Grade 2 — 33 Provinces)',
     units: [
-      { ps: 'د کاپیسا ولایت ریاست', dr: 'ریاست ولایت کاپیسا', en: 'Kapisa Provincial Directorate' },
-      { ps: 'د پروان ولایت ریاست', dr: 'ریاست ولایت پروان', en: 'Parwan Provincial Directorate' },
-      { ps: 'د میدان وردګ ولایت ریاست', dr: 'ریاست ولایت میدان وردک', en: 'Maidan Wardak Provincial Directorate' },
-      { ps: 'د لوګر ولایت ریاست', dr: 'ریاست ولایت لوگر', en: 'Logar Provincial Directorate' },
-      { ps: 'د ننګرهار ولایت ریاست', dr: 'ریاست ولایت ننگرهار', en: 'Nangarhar Provincial Directorate' },
-      { ps: 'د لغمان ولایت ریاست', dr: 'ریاست ولایت لغمان', en: 'Laghman Provincial Directorate' },
-      { ps: 'د پنجشېر ولایت ریاست', dr: 'ریاست ولایت پنجشیر', en: 'Panjshir Provincial Directorate' },
-      { ps: 'د بغلان ولایت ریاست', dr: 'ریاست ولایت بغلان', en: 'Baghlan Provincial Directorate' },
-      { ps: 'د بامیان ولایت ریاست', dr: 'ریاست ولایت بامیان', en: 'Bamyan Provincial Directorate' },
-      { ps: 'د غزني ولایت ریاست', dr: 'ریاست ولایت غزنی', en: 'Ghazni Provincial Directorate' },
-      { ps: 'د پکتیکا ولایت ریاست', dr: 'ریاست ولایت پکتیکا', en: 'Paktika Provincial Directorate' },
-      { ps: 'د پکتیا ولایت ریاست', dr: 'ریاست ولایت پکتیا', en: 'Paktia Provincial Directorate' },
-      { ps: 'د خوست ولایت ریاست', dr: 'ریاست ولایت خوست', en: 'Khost Provincial Directorate' },
-      { ps: 'د کونړ ولایت ریاست', dr: 'ریاست ولایت کنر', en: 'Kunar Provincial Directorate' },
-      { ps: 'د نورستان ولایت ریاست', dr: 'ریاست ولایت نورستان', en: 'Nuristan Provincial Directorate' },
-      { ps: 'د بدخشان ولایت ریاست', dr: 'ریاست ولایت بدخشان', en: 'Badakhshan Provincial Directorate' },
-      { ps: 'د تخار ولایت ریاست', dr: 'ریاست ولایت تخار', en: 'Takhar Provincial Directorate' },
-      { ps: 'د کندز ولایت ریاست', dr: 'ریاست ولایت کندز', en: 'Kunduz Provincial Directorate' },
-      { ps: 'د سمنګان ولایت ریاست', dr: 'ریاست ولایت سمنگان', en: 'Samangan Provincial Directorate' },
-      { ps: 'د بلخ ولایت ریاست', dr: 'ریاست ولایت بلخ', en: 'Balkh Provincial Directorate' },
-      { ps: 'د سرپل ولایت ریاست', dr: 'ریاست ولایت سرپل', en: 'Sar-e-Pul Provincial Directorate' },
-      { ps: 'د غور ولایت ریاست', dr: 'ریاست ولایت غور', en: 'Ghor Provincial Directorate' },
-      { ps: 'د دایکندي ولایت ریاست', dr: 'ریاست ولایت دایکندی', en: 'Daykundi Provincial Directorate' },
       { ps: 'د ارزګان ولایت ریاست', dr: 'ریاست ولایت ارزگان', en: 'Uruzgan Provincial Directorate' },
-      { ps: 'د زابل ولایت ریاست', dr: 'ریاست ولایت زابل', en: 'Zabul Provincial Directorate' },
-      { ps: 'د کندهار ولایت ریاست', dr: 'ریاست ولایت کندهار', en: 'Kandahar Provincial Directorate' },
-      { ps: 'د جوزجان ولایت ریاست', dr: 'ریاست ولایت جوزجان', en: 'Jawzjan Provincial Directorate' },
-      { ps: 'د فاریاب ولایت ریاست', dr: 'ریاست ولایت فاریاب', en: 'Faryab Provincial Directorate' },
-      { ps: 'د هلمند ولایت ریاست', dr: 'ریاست ولایت هلمند', en: 'Helmand Provincial Directorate' },
       { ps: 'د بادغیس ولایت ریاست', dr: 'ریاست ولایت بادغیس', en: 'Badghis Provincial Directorate' },
-      { ps: 'د هرات ولایت ریاست', dr: 'ریاست ولایت هرات', en: 'Herat Provincial Directorate' },
+      { ps: 'د بامیان ولایت ریاست', dr: 'ریاست ولایت بامیان', en: 'Bamyan Provincial Directorate' },
+      { ps: 'د بدخشان ولایت ریاست', dr: 'ریاست ولایت بدخشان', en: 'Badakhshan Provincial Directorate' },
+      { ps: 'د بغلان ولایت ریاست', dr: 'ریاست ولایت بغلان', en: 'Baghlan Provincial Directorate' },
+      { ps: 'د بلخ ولایت ریاست', dr: 'ریاست ولایت بلخ', en: 'Balkh Provincial Directorate' },
+      { ps: 'د پروان ولایت ریاست', dr: 'ریاست ولایت پروان', en: 'Parwan Provincial Directorate' },
+      { ps: 'د پنجشېر ولایت ریاست', dr: 'ریاست ولایت پنجشیر', en: 'Panjshir Provincial Directorate' },
+      { ps: 'د پکتیا ولایت ریاست', dr: 'ریاست ولایت پکتیا', en: 'Paktia Provincial Directorate' },
+      { ps: 'د پکتیکا ولایت ریاست', dr: 'ریاست ولایت پکتیکا', en: 'Paktika Provincial Directorate' },
+      { ps: 'د تخار ولایت ریاست', dr: 'ریاست ولایت تخار', en: 'Takhar Provincial Directorate' },
+      { ps: 'د جوزجان ولایت ریاست', dr: 'ریاست ولایت جوزجان', en: 'Jawzjan Provincial Directorate' },
+      { ps: 'د خوست ولایت ریاست', dr: 'ریاست ولایت خوست', en: 'Khost Provincial Directorate' },
+      { ps: 'د دایکندي ولایت ریاست', dr: 'ریاست ولایت دایکندی', en: 'Daykundi Provincial Directorate' },
+      { ps: 'د زابل ولایت ریاست', dr: 'ریاست ولایت زابل', en: 'Zabul Provincial Directorate' },
+      { ps: 'د سرپل ولایت ریاست', dr: 'ریاست ولایت سرپل', en: 'Sar-e-Pul Provincial Directorate' },
+      { ps: 'د سمنګان ولایت ریاست', dr: 'ریاست ولایت سمنگان', en: 'Samangan Provincial Directorate' },
+      { ps: 'د غزني ولایت ریاست', dr: 'ریاست ولایت غزنی', en: 'Ghazni Provincial Directorate' },
+      { ps: 'د غور ولایت ریاست', dr: 'ریاست ولایت غور', en: 'Ghor Provincial Directorate' },
+      { ps: 'د فاریاب ولایت ریاست', dr: 'ریاست ولایت فاریاب', en: 'Faryab Provincial Directorate' },
       { ps: 'د فراه ولایت ریاست', dr: 'ریاست ولایت فراه', en: 'Farah Provincial Directorate' },
+      { ps: 'د کاپیسا ولایت ریاست', dr: 'ریاست ولایت کاپیسا', en: 'Kapisa Provincial Directorate' },
+      { ps: 'د کندهار ولایت ریاست', dr: 'ریاست ولایت کندهار', en: 'Kandahar Provincial Directorate' },
+      { ps: 'د کندز ولایت ریاست', dr: 'ریاست ولایت کندز', en: 'Kunduz Provincial Directorate' },
+      { ps: 'د کونړ ولایت ریاست', dr: 'ریاست ولایت کنر', en: 'Kunar Provincial Directorate' },
+      { ps: 'د لغمان ولایت ریاست', dr: 'ریاست ولایت لغمان', en: 'Laghman Provincial Directorate' },
+      { ps: 'د لوګر ولایت ریاست', dr: 'ریاست ولایت لوگر', en: 'Logar Provincial Directorate' },
+      { ps: 'د میدان وردګ ولایت ریاست', dr: 'ریاست ولایت میدان وردک', en: 'Maidan Wardak Provincial Directorate' },
+      { ps: 'د ننګرهار ولایت ریاست', dr: 'ریاست ولایت ننگرهار', en: 'Nangarhar Provincial Directorate' },
+      { ps: 'د نورستان ولایت ریاست', dr: 'ریاست ولایت نورستان', en: 'Nuristan Provincial Directorate' },
       { ps: 'د نیمروز ولایت ریاست', dr: 'ریاست ولایت نیمروز', en: 'Nimroz Provincial Directorate' },
+      { ps: 'د هرات ولایت ریاست', dr: 'ریاست ولایت هرات', en: 'Herat Provincial Directorate' },
+      { ps: 'د هلمند ولایت ریاست', dr: 'ریاست ولایت هلمند', en: 'Helmand Provincial Directorate' },
     ],
   },
 ];
@@ -195,7 +195,7 @@ export const ORGANOGRAM_1405_TREE = {
   grade: 'outside_grade',
   seatCount: 1,
   category: 'leadership',
-  aliases: ['Ministry Office', 'مقام محترم وزارت', 'د کور او ښار جوړولو وزارت (مقام محترم وزارت)', 'وزارت شهرسازی و مسکن (مقام محترم وزارت)'],
+  aliases: ['MUDH-TOP', 'Ministry Office', 'مقام محترم وزارت', 'د کور او ښار جوړولو وزارت (مقام محترم وزارت)', 'وزارت شهرسازی و مسکن (مقام محترم وزارت)'],
   children: [
     // =========================================================================
     // GROUP A — بست مافوق رتبه (3 Deputy Ministries directly under the Minister)
@@ -1174,7 +1174,13 @@ export const ORGANOGRAM_1405_TREE = {
       grade: '1',
       seatCount: 1,
       category: 'leadership',
-      aliases: ['ریاست عمومی انکشاف شهر کابل جدید'],
+      aliases: [
+        'ریاست عمومی انکشاف شهر کابل جدید',
+        'ریاست عمومی انکشاف شهر کابل جدید (بست ۲)',
+        'ریاست انکشاف شهر کابل جدید',
+        'د نوي کابل ښار د پراختیا عمومي ریاست (بست ۲)',
+        'New Kabul City',
+      ],
       children: [
         {
           name: 'New Kabul City Technical Deputy',
@@ -1191,14 +1197,18 @@ export const ORGANOGRAM_1405_TREE = {
     },
     {
       name: 'General Directorate of Quality Control and Urban Violations',
-      name_ps: 'د کیفیت کنټرول او ښاري تخلفاتو ته د رسېدنې عمومي ریاست (بست ۱)',
+      name_ps: 'د کیفیت کنټرول او ښاري سرغړونو د رسیدګۍ عمومي ریاست (بست ۱)',
       name_dr: 'ریاست عمومی کنترول کیفیت و رسیدگی به تخلفات شهری (بست ۱)',
       name_en: 'General Directorate of Quality Control & Urban Violations (Grade 1)',
       unit_type: 'general_directorate',
       grade: '1',
       seatCount: 1,
       category: 'leadership',
-      aliases: ['ریاست عمومی کنترول کیفیت و رسیدگی به تخلفات شهری'],
+      aliases: [
+        'ریاست عمومی کنترول کیفیت و رسیدگی به تخلفات شهری',
+        'د کیفیت کنټرول او ښاري تخلفاتو ته د رسېدنې عمومي ریاست (بست ۱)',
+        'د کیفیت کنټرول او ښاري تخلفاتو ته د رسېدنې عمومي ریاست',
+      ],
       children: [
         {
           name: 'Urban Violations Prevention',
@@ -1553,14 +1563,14 @@ export const ORGANOGRAM_1405_TREE = {
     },
     {
       name: 'Coordination and Provincial Relations',
-      name_ps: 'د ولایاتو د همغږۍ او اړیکو ریاست (بست ۲)',
+      name_ps: 'له ولایتونو سره د همغږۍ او اړیکو ریاست (بست ۲)',
       name_dr: 'ریاست هماهنگی و ارتباط با ولایات (بست ۲)',
       name_en: 'Provincial Coordination & Relations Directorate (Grade 2)',
       unit_type: 'directorate',
       grade: '2',
       seatCount: 1,
       category: 'administrative',
-      aliases: ['ریاست هماهنگی و ارتباط با ولایات', 'د ولایاتو د همغږۍ او اړیکو ریاست'],
+      aliases: ['ریاست هماهنگی و ارتباط با ولایات', 'د ولایاتو د همغږۍ او اړیکو ریاست', 'د ولایاتو د همغږۍ او اړیکو ریاست (بست ۲)'],
     },
     {
       name: 'Legal Affairs',
@@ -1586,14 +1596,14 @@ export const ORGANOGRAM_1405_TREE = {
     },
     {
       name: 'Permanent Housing for Migrants',
-      name_ps: 'د مهاجرینو د دایمي اسکان دارالانشاء ریاست (بست ۲)',
+      name_ps: 'د مهاجرینو دایمي مېشتېدنې دارالانشاء ریاست (بست ۲)',
       name_dr: 'ریاست دارالانشاء اسکان دایمی امور مهاجرین (بست ۲)',
       name_en: 'Permanent Housing for Migrants Secretariat (Grade 2)',
       unit_type: 'directorate',
       grade: '2',
       seatCount: 1,
       category: 'technical',
-      aliases: ['ریاست دارالانشاء اسکان دایمی امور مهاجرین'],
+      aliases: ['ریاست دارالانشاء اسکان دایمی امور مهاجرین', 'د مهاجرینو د دایمي اسکان دارالانشاء ریاست (بست ۲)', 'د مهاجرینو د دایمي اسکان دارالانشاء ریاست'],
     },
     {
       name: 'Technical Advisory',
@@ -1608,48 +1618,54 @@ export const ORGANOGRAM_1405_TREE = {
     },
     {
       name: 'Provincial Directorates of Urban Development and Housing (33 Provinces)',
-      name_ps: 'د ولایاتو د کور او ښار جوړولو ریاستونه (بست ۲ — ۳۳ بست)',
-      name_dr: 'ریاست‌های شهرسازی و مسکن ولایات (بست ۲ — ۳۳ بست)',
+      name_ps: 'د ولایتونو د کور او ښار جوړولو ریاستونه (بست ۲ — ۳۳ ولایتونه)',
+      name_dr: 'ریاست‌های شهرسازی و مسکن ولایات (بست ۲ — ۳۳ ولایت)',
       name_en: 'Provincial Directorates of Urban Development & Housing (Grade 2 — 33 Provinces)',
       unit_type: 'directorate',
       grade: '2',
       seatCount: 33,
       category: 'leadership',
-      aliases: ['ریاست‌های شهرسازی و مسکن (۳۳ ولایت)', 'ریاست هماهنگی و ارتباط با ولایات (۳۳ ولایت)', 'د ولایاتو د همغږۍ او اړیکو ریاست (۳۳ ولایتونه)'],
+      aliases: [
+        'د ولایاتو د کور او ښار جوړولو ریاستونه (بست ۲ — ۳۳ بست)',
+        'ریاست‌های شهرسازی و مسکن ولایات (بست ۲ — ۳۳ بست)',
+        'ریاست‌های شهرسازی و مسکن (۳۳ ولایت)',
+        'ریاست هماهنگی و ارتباط با ولایات (۳۳ ولایت)',
+        'د ولایاتو د همغږۍ او اړیکو ریاست (۳۳ ولایتونه)',
+      ],
       children: [
-        { name: 'Kapisa Provincial Directorate', name_ps: 'د کاپیسا ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت کاپیسا (بست ۲)', name_en: 'Kapisa Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Parwan Provincial Directorate', name_ps: 'د پروان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت پروان (بست ۲)', name_en: 'Parwan Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Maidan Wardak Provincial Directorate', name_ps: 'د میدان وردګ ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت میدان وردک (بست ۲)', name_en: 'Maidan Wardak Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Logar Provincial Directorate', name_ps: 'د لوګر ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت لوگر (بست ۲)', name_en: 'Logar Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Nangarhar Provincial Directorate', name_ps: 'د ننګرهار ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت ننگرهار (بست ۲)', name_en: 'Nangarhar Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Laghman Provincial Directorate', name_ps: 'د لغمان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت لغمان (بست ۲)', name_en: 'Laghman Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Panjshir Provincial Directorate', name_ps: 'د پنجشېر ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت پنجشیر (بست ۲)', name_en: 'Panjshir Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Baghlan Provincial Directorate', name_ps: 'د بغلان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت بغلان (بست ۲)', name_en: 'Baghlan Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Bamyan Provincial Directorate', name_ps: 'د بامیان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت بامیان (بست ۲)', name_en: 'Bamyan Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Ghazni Provincial Directorate', name_ps: 'د غزني ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت غزنی (بست ۲)', name_en: 'Ghazni Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Paktika Provincial Directorate', name_ps: 'د پکتیکا ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت پکتیکا (بست ۲)', name_en: 'Paktika Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Paktia Provincial Directorate', name_ps: 'د پکتیا ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت پکتیا (بست ۲)', name_en: 'Paktia Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Khost Provincial Directorate', name_ps: 'د خوست ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت خوست (بست ۲)', name_en: 'Khost Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Kunar Provincial Directorate', name_ps: 'د کونړ ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت کنر (بست ۲)', name_en: 'Kunar Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Nuristan Provincial Directorate', name_ps: 'د نورستان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت نورستان (بست ۲)', name_en: 'Nuristan Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Badakhshan Provincial Directorate', name_ps: 'د بدخشان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت بدخشان (بست ۲)', name_en: 'Badakhshan Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Takhar Provincial Directorate', name_ps: 'د تخار ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت تخار (بست ۲)', name_en: 'Takhar Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Kunduz Provincial Directorate', name_ps: 'د کندز ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت کندز (بست ۲)', name_en: 'Kunduz Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Samangan Provincial Directorate', name_ps: 'د سمنګان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت سمنگان (بست ۲)', name_en: 'Samangan Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Balkh Provincial Directorate', name_ps: 'د بلخ ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت بلخ (بست ۲)', name_en: 'Balkh Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Sar-e-Pul Provincial Directorate', name_ps: 'د سرپل ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت سرپل (بست ۲)', name_en: 'Sar-e-Pul Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Ghor Provincial Directorate', name_ps: 'د غور ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت غور (بست ۲)', name_en: 'Ghor Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Daykundi Provincial Directorate', name_ps: 'د دایکندي ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت دایکندی (بست ۲)', name_en: 'Daykundi Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
         { name: 'Uruzgan Provincial Directorate', name_ps: 'د ارزګان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت ارزگان (بست ۲)', name_en: 'Uruzgan Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Zabul Provincial Directorate', name_ps: 'د زابل ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت زابل (بست ۲)', name_en: 'Zabul Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Kandahar Provincial Directorate', name_ps: 'د کندهار ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت کندهار (بست ۲)', name_en: 'Kandahar Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Jawzjan Provincial Directorate', name_ps: 'د جوزجان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت جوزجان (بست ۲)', name_en: 'Jawzjan Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Faryab Provincial Directorate', name_ps: 'د فاریاب ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت فاریاب (بست ۲)', name_en: 'Faryab Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Helmand Provincial Directorate', name_ps: 'د هلمند ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت هلمند (بست ۲)', name_en: 'Helmand Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
         { name: 'Badghis Provincial Directorate', name_ps: 'د بادغیس ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت بادغیس (بست ۲)', name_en: 'Badghis Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
-        { name: 'Herat Provincial Directorate', name_ps: 'د هرات ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت هرات (بست ۲)', name_en: 'Herat Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Bamyan Provincial Directorate', name_ps: 'د بامیان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت بامیان (بست ۲)', name_en: 'Bamyan Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Badakhshan Provincial Directorate', name_ps: 'د بدخشان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت بدخشان (بست ۲)', name_en: 'Badakhshan Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Baghlan Provincial Directorate', name_ps: 'د بغلان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت بغلان (بست ۲)', name_en: 'Baghlan Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Balkh Provincial Directorate', name_ps: 'د بلخ ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت بلخ (بست ۲)', name_en: 'Balkh Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Parwan Provincial Directorate', name_ps: 'د پروان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت پروان (بست ۲)', name_en: 'Parwan Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Panjshir Provincial Directorate', name_ps: 'د پنجشېر ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت پنجشیر (بست ۲)', name_en: 'Panjshir Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Paktia Provincial Directorate', name_ps: 'د پکتیا ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت پکتیا (بست ۲)', name_en: 'Paktia Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Paktika Provincial Directorate', name_ps: 'د پکتیکا ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت پکتیکا (بست ۲)', name_en: 'Paktika Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Takhar Provincial Directorate', name_ps: 'د تخار ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت تخار (بست ۲)', name_en: 'Takhar Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Jawzjan Provincial Directorate', name_ps: 'د جوزجان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت جوزجان (بست ۲)', name_en: 'Jawzjan Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Khost Provincial Directorate', name_ps: 'د خوست ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت خوست (بست ۲)', name_en: 'Khost Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Daykundi Provincial Directorate', name_ps: 'د دایکندي ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت دایکندی (بست ۲)', name_en: 'Daykundi Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Zabul Provincial Directorate', name_ps: 'د زابل ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت زابل (بست ۲)', name_en: 'Zabul Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Sar-e-Pul Provincial Directorate', name_ps: 'د سرپل ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت سرپل (بست ۲)', name_en: 'Sar-e-Pul Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Samangan Provincial Directorate', name_ps: 'د سمنګان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت سمنگان (بست ۲)', name_en: 'Samangan Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Ghazni Provincial Directorate', name_ps: 'د غزني ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت غزنی (بست ۲)', name_en: 'Ghazni Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Ghor Provincial Directorate', name_ps: 'د غور ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت غور (بست ۲)', name_en: 'Ghor Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Faryab Provincial Directorate', name_ps: 'د فاریاب ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت فاریاب (بست ۲)', name_en: 'Faryab Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
         { name: 'Farah Provincial Directorate', name_ps: 'د فراه ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت فراه (بست ۲)', name_en: 'Farah Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Kapisa Provincial Directorate', name_ps: 'د کاپیسا ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت کاپیسا (بست ۲)', name_en: 'Kapisa Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Kandahar Provincial Directorate', name_ps: 'د کندهار ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت کندهار (بست ۲)', name_en: 'Kandahar Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Kunduz Provincial Directorate', name_ps: 'د کندز ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت کندز (بست ۲)', name_en: 'Kunduz Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Kunar Provincial Directorate', name_ps: 'د کونړ ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت کنر (بست ۲)', name_en: 'Kunar Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Laghman Provincial Directorate', name_ps: 'د لغمان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت لغمان (بست ۲)', name_en: 'Laghman Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Logar Provincial Directorate', name_ps: 'د لوګر ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت لوگر (بست ۲)', name_en: 'Logar Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Maidan Wardak Provincial Directorate', name_ps: 'د میدان وردګ ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت میدان وردک (بست ۲)', name_en: 'Maidan Wardak Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Nangarhar Provincial Directorate', name_ps: 'د ننګرهار ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت ننگرهار (بست ۲)', name_en: 'Nangarhar Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Nuristan Provincial Directorate', name_ps: 'د نورستان ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت نورستان (بست ۲)', name_en: 'Nuristan Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
         { name: 'Nimroz Provincial Directorate', name_ps: 'د نیمروز ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت نیمروز (بست ۲)', name_en: 'Nimroz Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Herat Provincial Directorate', name_ps: 'د هرات ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت هرات (بست ۲)', name_en: 'Herat Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
+        { name: 'Helmand Provincial Directorate', name_ps: 'د هلمند ولایت ریاست (بست ۲)', name_dr: 'ریاست ولایت هلمند (بست ۲)', name_en: 'Helmand Provincial Directorate (Grade 2)', unit_type: 'directorate', grade: '2', seatCount: 1, category: 'leadership' },
       ],
     },
 
@@ -1669,27 +1685,34 @@ export const ORGANOGRAM_1405_TREE = {
     },
     {
       name: 'Housing and Urban Operations Unit (Non-Budgetary)',
-      name_ps: 'د مسکن او ښار جوړولو پراختیا عملیاتي واحد (غیر بودجوي)',
+      name_ps: 'د مسکن او ښار جوړولو پراختیایي عملیاتي واحد (غیر بودجوي)',
       name_dr: 'واحد عملیاتی انکشاف مسکن و شهرسازی (غیر بودجوی)',
       name_en: 'Housing & Urban Development Operational Unit (Non-Budgetary)',
       unit_type: 'management',
       grade: 'non_budget',
       seatCount: 1,
       category: 'technical',
-      aliases: ['واحد عملیاتی انکشاف مسکن و شهرسازی', 'Housing and Urban Operations'],
+      aliases: [
+        'د مسکن او ښار جوړولو پراختیا عملیاتي واحد (غیر بودجوي)',
+        'واحد عملیاتی انکشاف مسکن و شهرسازی',
+        'Housing and Urban Operations',
+      ],
     },
   ],
 };
 
 // Build fast metadata lookup by normalized canonical name / localized names
 const _metaIndex = new Map();
-function indexTree(node) {
+function indexTree(node, sortOrder = 0, parentName = null) {
   if (!node) return;
   const meta = {
     grade: node.grade || '',
     seatCount: typeof node.seatCount === 'number' ? node.seatCount : 1,
     category: node.category || 'administrative',
     directBypass: Boolean(node.directBypass),
+    sortOrder,
+    canonicalParentName: parentName,
+    canonicalName: node.name,
   };
   [node.name, node.name_ps, node.name_dr, node.name_en, ...(node.aliases || [])].forEach((key) => {
     const norm = String(key || '').trim().toLocaleLowerCase().replace(/\s+/g, ' ');
@@ -1698,13 +1721,13 @@ function indexTree(node) {
     }
   });
   if (Array.isArray(node.children)) {
-    node.children.forEach(indexTree);
+    node.children.forEach((child, idx) => indexTree(child, idx, node.name));
   }
 }
-indexTree(ORGANOGRAM_1405_TREE);
+indexTree(ORGANOGRAM_1405_TREE, 0, null);
 
 export function getOrganogramNodeDefaults(unit) {
-  if (!unit) return { grade: '', seatCount: 1, category: 'administrative', directBypass: false };
+  if (!unit) return { grade: '', seatCount: 1, category: 'administrative', directBypass: false, sortOrder: 999, canonicalParentName: null, canonicalName: '' };
   const candidates = [unit.name, unit.name_ps, unit.name_dr, unit.name_en];
   for (const c of candidates) {
     const norm = String(c || '').trim().toLocaleLowerCase().replace(/\s+/g, ' ');
@@ -1712,7 +1735,7 @@ export function getOrganogramNodeDefaults(unit) {
       return _metaIndex.get(norm);
     }
   }
-  return { grade: '', seatCount: 1, category: 'administrative', directBypass: false };
+  return { grade: '', seatCount: 1, category: 'administrative', directBypass: false, sortOrder: 999, canonicalParentName: null, canonicalName: '' };
 }
 
 export const DOC_TYPES_LIST = [

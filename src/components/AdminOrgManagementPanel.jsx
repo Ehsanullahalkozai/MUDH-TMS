@@ -42,6 +42,7 @@ import InternationalPhoneInput from './InternationalPhoneInput.jsx';
 import {
   DEFAULT_AVATAR_URL,
   GRADE_OPTIONS,
+  ORG_SCHEMA_VERSION,
   PARENT_TYPES_BY_UNIT_TYPE,
   POSITION_CATEGORIES,
   UNIT_TYPES,
@@ -63,6 +64,7 @@ import {
   updateLabelWithSeatCount,
 } from '../utils/ministryHierarchy.js';
 
+const SCHEMA_VERSION_KEY = 'ORG_SCHEMA_VERSION';
 const META_STORAGE_KEY = 'mudh_org_meta_v1';
 const ROSTER_STORAGE_KEY = 'mudh_position_roster_v1';
 
@@ -192,6 +194,143 @@ function readJsonStorage(key, fallback) {
   }
 }
 
+function clearStaleOrgCacheIfNeeded() {
+  try {
+    const currentVer = localStorage.getItem(SCHEMA_VERSION_KEY);
+    if (currentVer !== ORG_SCHEMA_VERSION) {
+      localStorage.removeItem(META_STORAGE_KEY);
+      localStorage.removeItem('mudh_org_expanded_v1');
+      localStorage.removeItem('mudh_org_tree_cache');
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
+// Pure canonical reconciliation: guarantees all 18 direct branches under MUDH-TOP
+// (plus full sub-trees, Grade 1 New Kabul City, and direct 33 Provinces) render cleanly
+// without hiding any custom user-created unit.
+function reconcileWithCanonical1405(rawRows = []) {
+  const pool = (rawRows || []).map((r) => ({ ...r }));
+  const norm = normalizeText;
+
+  // 1. Pre-reserve rows matching canonical node.name strictly so alias matches never collide
+  const canonicalNodes = [];
+  const collectCanonical = (node) => {
+    canonicalNodes.push(node);
+    if (Array.isArray(node.children)) node.children.forEach(collectCanonical);
+  };
+  collectCanonical(ORGANOGRAM_1405_TREE);
+
+  const canonicalNamesSet = new Set(canonicalNodes.map((n) => norm(n.name)));
+  const reservedByCanon = new Map();
+  pool.forEach((row) => {
+    const cn = norm(row.name);
+    if (canonicalNamesSet.has(cn) && !reservedByCanon.has(cn)) {
+      reservedByCanon.set(cn, row);
+    }
+  });
+
+  const usedIds = new Set();
+  const findBestDbMatch = (node) => {
+    const cKey = norm(node.name);
+    const reserved = reservedByCanon.get(cKey);
+    if (reserved && !usedIds.has(reserved.id)) {
+      usedIds.add(reserved.id);
+      return reserved;
+    }
+    const keys = [node.name, ...(node.aliases || []), node.name_ps, node.name_dr, node.name_en]
+      .map(norm)
+      .filter(Boolean);
+    const hit = pool.find(
+      (row) =>
+        !usedIds.has(row.id) &&
+        !canonicalNamesSet.has(norm(row.name)) &&
+        [row.name, row.name_ps, row.name_dr, row.name_en].map(norm).some((v) => v && keys.includes(v))
+    );
+    if (hit) {
+      usedIds.add(hit.id);
+      return hit;
+    }
+    return null;
+  };
+
+  const reconciled = [];
+  const reconciledIds = new Set();
+  const metaUpdates = {};
+  let resolvedRootId = null;
+
+  const visitCanonical = (node, parentId, pathKey, depth = 0) => {
+    const matched = findBestDbMatch(node);
+    const id = matched?.id || `canonical:${pathKey}`;
+    if (depth === 0) resolvedRootId = id;
+
+    const merged = matched
+      ? {
+          ...matched,
+          name_ps: node.name_ps,
+          name_dr: node.name_dr,
+          name_en: node.name_en,
+          unit_type: node.unit_type,
+          // Always enforce authoritative parent for top-level 18 branches & moved 1405 nodes
+          parent_id: depth <= 1 ? parentId : matched.parent_id || parentId,
+        }
+      : {
+          id,
+          name: node.name,
+          name_ps: node.name_ps,
+          name_dr: node.name_dr,
+          name_en: node.name_en,
+          unit_type: node.unit_type,
+          parent_id: parentId,
+          is_virtual_canonical: true,
+        };
+
+    // Enforce Provincial Directorates directly under MUDH-TOP (never under Coordination)
+    if (node.name === 'Provincial Directorates of Urban Development and Housing (33 Provinces)') {
+      merged.parent_id = resolvedRootId;
+    }
+
+    reconciled.push(merged);
+    reconciledIds.add(id);
+    metaUpdates[id] = {
+      grade: node.grade || '',
+      seatCount: typeof node.seatCount === 'number' ? node.seatCount : 1,
+      category: node.category || 'administrative',
+      directBypass: Boolean(node.directBypass),
+    };
+
+    if (Array.isArray(node.children)) {
+      node.children.forEach((child, idx) =>
+        visitCanonical(child, id, `${pathKey}.${idx}`, depth + 1)
+      );
+    }
+  };
+
+  visitCanonical(ORGANOGRAM_1405_TREE, null, 'MUDH-TOP', 0);
+
+  // Preserve any custom/extra DB rows that were added manually by Root Super Admin
+  const duplicateRootRows = new Set(
+    pool
+      .filter(
+        (r) =>
+          !reconciledIds.has(r.id) &&
+          ['ministry office', 'ministry organization', 'مقام محترم وزارت'].includes(norm(r.name))
+      )
+      .map((r) => r.id)
+  );
+
+  pool.forEach((row) => {
+    if (reconciledIds.has(row.id) || duplicateRootRows.has(row.id)) return;
+    const fixedParent =
+      !row.parent_id || duplicateRootRows.has(row.parent_id) ? resolvedRootId : row.parent_id;
+    reconciled.push({ ...row, parent_id: fixedParent });
+    reconciledIds.add(row.id);
+  });
+
+  return { units: reconciled, metaUpdates, rootId: resolvedRootId };
+}
+
 export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, onOrgChanged }) {
   const isEnglish = lang === 'en';
   const isDari = lang === 'dr' || lang === 'fa';
@@ -201,7 +340,10 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
 
   const [units, setUnits] = useState([]);
   const [staffProfiles, setStaffProfiles] = useState([]);
-  const [unitMetaMap, setUnitMetaMap] = useState(() => readJsonStorage(META_STORAGE_KEY, {}));
+  const [unitMetaMap, setUnitMetaMap] = useState(() => {
+    const stale = clearStaleOrgCacheIfNeeded();
+    return stale ? {} : readJsonStorage(META_STORAGE_KEY, {});
+  });
   const [rosterMap, setRosterMap] = useState(() => readJsonStorage(ROSTER_STORAGE_KEY, {}));
 
   const [loading, setLoading] = useState(true);
@@ -297,8 +439,10 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
     [units]
   );
 
-  const loadUnits = async () => {
+  const loadUnits = async (skipAutoMigrate = false) => {
     setLoading(true);
+    const isStaleVersion = clearStaleOrgCacheIfNeeded();
+
     const [deptRes, profileRes] = await Promise.all([
       supabase.from('departments').select('*').order('name', { ascending: true }),
       supabase
@@ -307,39 +451,92 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
         .order('full_name', { ascending: true }),
     ]);
 
-    if (deptRes.error) {
-      setError(deptRes.error.message);
-    } else {
-      const rows = deptRes.data || [];
-      setUnits(rows);
-      setError('');
-      const root = rows.find((unit) => unit.unit_type === 'ministry') || rows.find((unit) => !unit.parent_id);
-      setForm((current) =>
-        current.id || current.parent_id || !root ? current : { ...current, parent_id: root.id }
-      );
-      setStaffForm((current) =>
-        current.departmentId || !root ? current : { ...current, departmentId: root.id }
-      );
-      setExpanded((current) => {
-        const next = { ...current };
-        rows.forEach((unit) => {
-          if (next[unit.id] === undefined) {
-            next[unit.id] = unit.unit_type === 'ministry';
-          }
-        });
-        return next;
-      });
-    }
-
     if (!profileRes.error && profileRes.data) {
       setStaffProfiles(profileRes.data);
     }
+
+    if (deptRes.error) {
+      setError(deptRes.error.message);
+      // Even if DB fetch failed, render canonical 18-branch 1405 tree
+      const fallback = reconcileWithCanonical1405([]);
+      setUnits(fallback.units);
+      persistMetaMap(fallback.metaUpdates);
+      setLoading(false);
+      return;
+    }
+
+    const rawRows = deptRes.data || [];
+    const rawRoot =
+      rawRows.find((u) => normalizeText(u.name) === 'ministry organization') ||
+      rawRows.find((u) => u.unit_type === 'ministry') ||
+      rawRows.find((u) => !u.parent_id);
+
+    const rawRootChildren = rawRoot
+      ? rawRows.filter((u) => u.parent_id === rawRoot.id)
+      : [];
+
+    const nkcRow = rawRows.find((u) =>
+      /new kabul|کابل جدید|نوی کابل/i.test(`${u.name || ''} ${u.name_dr || ''} ${u.name_ps || ''}`)
+    );
+    const provRow = rawRows.find((u) =>
+      /33|ولایات|ولایتونو|provincial directorates/i.test(`${u.name || ''} ${u.name_dr || ''} ${u.name_ps || ''}`)
+    );
+
+    const needsDbRepair =
+      !rawRoot ||
+      rawRootChildren.length < 18 ||
+      (nkcRow && (nkcRow.unit_type !== 'general_directorate' || /بست\s*۲|grade\s*2/i.test(`${nkcRow.name_dr || ''} ${nkcRow.name_ps || ''}`))) ||
+      (provRow && provRow.parent_id !== rawRoot.id);
+
+    // Automatically migrate stale cache & repair/seed all 18 official branches into Supabase for Root Super Admin
+    if (!skipAutoMigrate && canEditStructure && (isStaleVersion || needsDbRepair)) {
+      await sync1405OrganogramToSupabase({ silent: true, reloadAfter: false });
+      const { data: refreshedRows } = await supabase
+        .from('departments')
+        .select('*')
+        .order('name', { ascending: true });
+      const finalRows = refreshedRows || rawRows;
+      const { units: mergedUnits, metaUpdates, rootId } = reconcileWithCanonical1405(finalRows);
+      setUnits(mergedUnits);
+      persistMetaMap((prev) => ({ ...prev, ...metaUpdates }));
+      try {
+        localStorage.setItem(SCHEMA_VERSION_KEY, ORG_SCHEMA_VERSION);
+      } catch {}
+      setExpanded(rootId ? { [rootId]: true } : {});
+      setError('');
+      setLoading(false);
+      return;
+    }
+
+    const { units: mergedUnits, metaUpdates, rootId } = reconcileWithCanonical1405(rawRows);
+    setUnits(mergedUnits);
+    persistMetaMap((prev) => (isStaleVersion ? metaUpdates : { ...metaUpdates, ...prev }));
+    try {
+      localStorage.setItem(SCHEMA_VERSION_KEY, ORG_SCHEMA_VERSION);
+    } catch {}
+    setError('');
+
+    setForm((current) =>
+      current.id || current.parent_id || !rootId ? current : { ...current, parent_id: rootId }
+    );
+    setStaffForm((current) =>
+      current.departmentId || !rootId ? current : { ...current, departmentId: rootId }
+    );
+    setExpanded((current) => {
+      const next = isStaleVersion ? {} : { ...current };
+      mergedUnits.forEach((unit) => {
+        if (next[unit.id] === undefined) {
+          next[unit.id] = unit.unit_type === 'ministry';
+        }
+      });
+      return next;
+    });
     setLoading(false);
   };
 
   useEffect(() => {
     loadUnits();
-  }, []);
+  }, [canEditStructure]);
 
   const unitOptions = useMemo(() => flattenUnitTree(units, lang), [units, lang]);
 
@@ -1126,12 +1323,14 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
     setDeleting(false);
   };
 
-  // Fast Level-by-Level Batched Reset to Complete 1405 Ministry Structure
-  const handleReset1405Organogram = async () => {
+  // Fast, Conflict-Safe Level-by-Level Sync & Reset to Complete 1405 Ministry Structure
+  const sync1405OrganogramToSupabase = async ({ silent = false, reloadAfter = true } = {}) => {
     if (!canEditStructure || syncingOrganogram) return;
     setSyncingOrganogram(true);
-    setError('');
-    setNotice('');
+    if (!silent) {
+      setError('');
+      setNotice('');
+    }
 
     try {
       const { data: existingRows, error: fetchErr } = await supabase.from('departments').select('*');
@@ -1139,10 +1338,29 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
       const pool = [...(existingRows || [])];
       const usedRowIds = new Set();
 
+      // Pre-reserve rows whose canonical name matches a node in ORGANOGRAM_1405_TREE
+      // so alias matching never steals another node's row and triggers a unique constraint error.
+      const canonicalNamesSet = new Set();
+      const collectNames = (n) => {
+        canonicalNamesSet.add(normalizeText(n.name));
+        if (Array.isArray(n.children)) n.children.forEach(collectNames);
+      };
+      collectNames(ORGANOGRAM_1405_TREE);
+
+      const reservedByCanon = new Map();
+      pool.forEach((r) => {
+        const cn = normalizeText(r.name);
+        if (canonicalNamesSet.has(cn) && !reservedByCanon.has(cn)) {
+          reservedByCanon.set(cn, r);
+        }
+      });
+
       const findMatch = (node) => {
-        const canonical = normalizeText(node.name);
-        const exactCanonical = pool.find((r) => !usedRowIds.has(r.id) && normalizeText(r.name) === canonical);
-        if (exactCanonical) return exactCanonical;
+        const cKey = normalizeText(node.name);
+        const exactCanonical = reservedByCanon.get(cKey);
+        if (exactCanonical && !usedRowIds.has(exactCanonical.id)) {
+          return exactCanonical;
+        }
 
         const keys = [node.name, ...(node.aliases || []), node.name_ps, node.name_dr, node.name_en]
           .map(normalizeText)
@@ -1150,6 +1368,7 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
         return pool.find(
           (row) =>
             !usedRowIds.has(row.id) &&
+            !canonicalNamesSet.has(normalizeText(row.name)) &&
             [row.name, row.name_ps, row.name_dr, row.name_en]
               .map(normalizeText)
               .some((val) => val && keys.includes(val))
@@ -1209,11 +1428,11 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
           }
         }
 
-        // Bulk insert new nodes at this depth level
+        // Bulk upsert new nodes at this depth level (conflict-safe on name)
         if (inserts.length > 0) {
           const { data: insertedRows, error: insErr } = await supabase
             .from('departments')
-            .insert(inserts.map((x) => x.payload))
+            .upsert(inserts.map((x) => x.payload), { onConflict: 'name' })
             .select();
           if (insErr) throw insErr;
 
@@ -1239,23 +1458,46 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
         currentLevel = nextLevel;
       }
 
-      persistMetaMap(nextMetaOverrides);
+      // Cleanly re-parent any orphaned/duplicate-root children onto savedRootId
+      if (savedRootId) {
+        const dupOfficeRows = pool.filter(
+          (r) =>
+            r.id !== savedRootId &&
+            !usedRowIds.has(r.id) &&
+            ['ministry office', 'مقام محترم وزارت'].includes(normalizeText(r.name))
+        );
+        for (const dup of dupOfficeRows) {
+          await supabase.from('departments').update({ parent_id: savedRootId }).eq('parent_id', dup.id);
+        }
+      }
 
-      setNotice(
-        tr(
-          '✅ د ۱۴۰۵ کال بشپړ تشکیلاتي جوړښت (الف، ب، ج، د + ۴۸/۷۳/۲۱/۵۲ + ۲۳ دفتر + ۳۳ ولایتونه) په بریالیتوب سره ریسټ او تنظیم شو.',
-          '✅ تشکیل مکمل سال ۱۴۰۵ (گروپ‌های الف تا د + ۴۸/۷۳/۲۱/۵۲ + ۲۳ بست دفتر + ۳۳ ولایت) با موفقیت بازنشانی شد.',
-          '✅ Complete 1405 Ministry Organogram restored (Groups A–D, 48/73/21/52 posts, 23 Office posts & 33 Provinces).'
-        )
-      );
-      await loadUnits();
-      setExpanded(savedRootId ? { [savedRootId]: true } : {});
-      if (onOrgChanged) onOrgChanged();
+      persistMetaMap(nextMetaOverrides);
+      try {
+        localStorage.setItem(SCHEMA_VERSION_KEY, ORG_SCHEMA_VERSION);
+      } catch {}
+
+      if (!silent) {
+        setNotice(
+          tr(
+            '✅ د ۱۴۰۵ کال بشپړ تشکیل (۱۸ مستقیمې څانګې + الف، ب، ج، د + ۴۸/۷۳/۲۱/۵۲ + ۲۳ دفتر + ۳۳ ولایتونه) په بریالیتوب سره تازه شو.',
+            '✅ تشکیل مکمل سال ۱۴۰۵ (۱۸ واحد مستقیم + گروپ‌های الف تا د + ۴۸/۷۳/۲۱/۵۲ + ۲۳ بست دفتر + ۳۳ ولایت) با موفقیت تازه‌سازی شد.',
+            '✅ Full 1405 Ministry Structure restored (all 18 direct branches, Groups A–D, 48/73/21/52 posts, 23 Office posts & 33 Provinces).'
+          )
+        );
+      }
+
+      if (reloadAfter) {
+        await loadUnits(true);
+        setExpanded(savedRootId ? { [savedRootId]: true } : {});
+        if (onOrgChanged) onOrgChanged();
+      }
     } catch (err) {
       setError(err.message || 'Failed to reset 1405 organogram.');
     }
     setSyncingOrganogram(false);
   };
+
+  const handleReset1405Organogram = () => sync1405OrganogramToSupabase({ silent: false, reloadAfter: true });
 
   const expandAll = () => {
     const next = {};
@@ -1743,8 +1985,8 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
               <RotateCcw size={14} className={syncingOrganogram ? 'animate-spin' : ''} />
               <span>
                 {syncingOrganogram
-                  ? tr('بازنشاني کیږي...', 'در حال بازنشانی...', 'Resetting...')
-                  : tr('بشپړ ۱۴۰۵ تشکیل ته راګرځول', 'بازنشانی به تشکیل مکمل ۱۴۰۵', 'Reset to Complete 1405 Structure')}
+                  ? tr('تازه کیږي...', 'در حال تازه‌سازی...', 'Resetting...')
+                  : tr('د ۱۴۰۵ بشپړ تشکیل تازه کول', 'بازنشانی / تازه‌سازی تشکیل مکمل ۱۴۰۵', 'Reset to Full 1405 Structure')}
               </span>
             </button>
           )}
@@ -1982,16 +2224,19 @@ export default function AdminOrgManagementPanel({ lang = 'ps', profile, user, on
                                 'Ministry of Urban Development and Housing (Office of the Minister — Outside-Grade)'
                               )}
                         </h3>
-                        <span className="rounded-md border border-[#C8A24A]/80 bg-[#C8A24A]/20 px-2 py-0.5 text-[10px] font-extrabold text-[#F4D77A]">
+                        <span className="rounded-md border border-[#C8A24A]/80 bg-[#C8A24A]/20 px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#F4D77A]">
+                          MUDH-TOP
+                        </span>
+                        <span className="rounded-md border border-white/25 bg-white/10 px-2 py-0.5 text-[10px] font-extrabold text-white">
                           {tr('خارج رتبه بست', 'بست خارج رتبه', 'Outside-Grade Root')}
                         </span>
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-200">
                         <span>
                           {tr(
-                            `۴ اصلي ګروپونه (الف–د) | ${units.length} واحدونه | ${totalMinistrySeats} مجموعي بستونه | ${totalStaffAssigned} ثبت شوي مامورین`,
-                            `۴ گروپ اصلی (الف تا د) | ${units.length} واحد | ${totalMinistrySeats} مجموع بست | ${totalStaffAssigned} کارمند ثبت‌شده`,
-                            `4 Master Groups (A–D) | ${units.length} units | ${totalMinistrySeats} total seats | ${totalStaffAssigned} assigned staff`
+                            `۱۸ مستقیمې څانګې (۴ ګروپونه الف–د) | ${units.length} واحدونه | ${totalMinistrySeats} مجموعي بستونه | ${totalStaffAssigned} ثبت شوي مامورین`,
+                            `۱۸ واحد مستقیم (۴ گروپ الف تا د) | ${units.length} واحد | ${totalMinistrySeats} مجموع بست | ${totalStaffAssigned} کارمند ثبت‌شده`,
+                            `18 Direct Branches (Groups A–D) | ${units.length} units | ${totalMinistrySeats} total seats | ${totalStaffAssigned} assigned staff`
                           )}
                         </span>
                       </div>

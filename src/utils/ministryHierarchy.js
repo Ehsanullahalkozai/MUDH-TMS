@@ -6,6 +6,7 @@ export const ROOT_SUPER_ADMIN_EMAILS = [
 ];
 
 export const DEFAULT_AVATAR_URL = '/Profile%20Logo.jpg';
+export const ORG_SCHEMA_VERSION = '1405.4.0';
 
 export function isRootSuperAdmin(profile, user) {
   const emails = [profile?.email, user?.email]
@@ -67,12 +68,15 @@ export function classifyMinisterBranch(unit) {
     return 'group_a_deputies';
   }
 
-  // Group B — بست اول (Direct General Directorates under Minister)
+  // Group B — بست اول (3 Direct General Directorates under Minister, including New Kabul City even if old cache said Grade 2)
   if (
     type === 'general_directorate' ||
     text.includes('ریاست عمومی') ||
     text.includes('عمومي ریاست') ||
-    text.includes('general directorate')
+    text.includes('general directorate') ||
+    text.includes('کابل جدید') ||
+    text.includes('نوی کابل') ||
+    text.includes('new kabul')
   ) {
     return 'group_b_general_directorates';
   }
@@ -92,7 +96,7 @@ export function classifyMinisterBranch(unit) {
     return 'group_d_grade3_and_nonbudget';
   }
 
-  // Group C — بورد تخصصی و ریاست‌های مستقل بست دوم
+  // Group C — بورد تخصصی و ریاست‌های مستقل بست دوم (including 33 Provincial Directorates)
   return 'group_c_boards_and_directorates';
 }
 
@@ -352,7 +356,8 @@ export function updateLabelWithSeatCount(label, newSeatCount, langKey = 'ps') {
 
 export function sortUnits(list, sortMode = 'rank', lang = 'ps', metaMap = {}) {
   const arr = [...(list || [])];
-  const tieBreak = (a, b) => getUnitLabel(a, lang).localeCompare(getUnitLabel(b, lang));
+  const locale = lang === 'en' ? 'en' : 'fa';
+  const tieBreak = (a, b) => getUnitLabel(a, lang).localeCompare(getUnitLabel(b, lang), locale);
 
   if (sortMode === 'alpha') {
     return arr.sort(tieBreak);
@@ -384,6 +389,14 @@ export function sortUnits(list, sortMode = 'rank', lang = 'ps', metaMap = {}) {
     const ra = getGradeRank(a, metaMap[a.id]);
     const rb = getGradeRank(b, metaMap[b.id]);
     if (ra !== rb) return ra - rb;
+    const da = getOrganogramNodeDefaults(a);
+    const db = getOrganogramNodeDefaults(b);
+    const isProvincialPair =
+      da?.canonicalParentName === 'Provincial Directorates of Urban Development and Housing (33 Provinces)' &&
+      db?.canonicalParentName === 'Provincial Directorates of Urban Development and Housing (33 Provinces)';
+    if (!isProvincialPair && da?.sortOrder !== undefined && db?.sortOrder !== undefined && da.sortOrder !== db.sortOrder) {
+      return da.sortOrder - db.sortOrder;
+    }
     return tieBreak(a, b);
   });
 }
