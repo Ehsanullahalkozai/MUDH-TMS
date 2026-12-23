@@ -20,7 +20,9 @@ import {
   Hourglass,
   Layers,
   CalendarClock,
+  FolderTree,
 } from 'lucide-react';
+import { DEFAULT_AVATAR_URL } from '../utils/ministryHierarchy.js';
 
 export default function NavigationDrawer({
   isOpen,
@@ -29,11 +31,12 @@ export default function NavigationDrawer({
   onSelectTab,
   userName = 'احسان الله الکوزی',
   userEmail = '',
-  avatarUrl = null,
+  avatarUrl = DEFAULT_AVATAR_URL,
   lang = 'ps',
   isSuperAdmin = false,
   onOpenSuperAdmin,
   onOpenSettings,
+  onOpenProfile,
   onLogout,
   counts = {},
 }) {
@@ -152,6 +155,15 @@ export default function NavigationDrawer({
       isUrgent: true,
     },
     {
+      id: 'organogram',
+      icon: FolderTree,
+      ps: 'تشکیلاتي جوړښت (۱۴۰۵)',
+      dr: 'ساختار تشکیلاتی (۱۴۰۵)',
+      en: '1405 Ministry Organogram',
+      countKey: null,
+      color: 'text-[#0B3A70] bg-sky-50',
+    },
+    {
       id: 'procedures',
       icon: BookOpen,
       ps: 'د نظام لارښود',
@@ -183,15 +195,25 @@ export default function NavigationDrawer({
         {/* TOP: User Profile Card (Matching Screenshot 4) */}
         <div className="border-b border-slate-200/90 bg-gradient-to-b from-[#FAF8F2] to-white p-5">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#C8A24A] bg-gradient-to-br from-[#0B3A70] to-[#1E3A8A] text-white shadow-md">
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
-                ) : (
-                  <span className="text-base font-black">
-                    {(userName || 'U').charAt(0).toUpperCase()}
-                  </span>
-                )}
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                if (onOpenProfile) onOpenProfile();
+                else if (onOpenSettings) onOpenSettings();
+              }}
+              className="flex items-center gap-3 text-start min-w-0 cursor-pointer group"
+              title={lang === 'en' ? 'Open Profile & Avatar' : 'پروفایل او انځور خلاصول'}
+            >
+              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#C8A24A] bg-[#0B3A70] text-white shadow-md transition group-hover:scale-105">
+                <img
+                  src={avatarUrl || DEFAULT_AVATAR_URL}
+                  onError={(e) => {
+                    e.currentTarget.src = DEFAULT_AVATAR_URL;
+                  }}
+                  alt={userName}
+                  className="h-full w-full object-cover"
+                />
                 <span className="absolute bottom-0 end-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500" />
               </div>
 
@@ -213,7 +235,7 @@ export default function NavigationDrawer({
                   MUDH-TMS v1.0 • Live
                 </div>
               </div>
-            </div>
+            </button>
 
             {/* Close Button X */}
             <button

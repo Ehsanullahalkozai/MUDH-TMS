@@ -6,6 +6,8 @@ import { DEFAULT_LANG, LANG_DATA } from './i18n.js';
 import { supabase } from './supabaseClient.js';
 import LoginCard from './components/LoginCard.jsx';
 import PasswordResetModal from './components/PasswordResetModal.jsx';
+import { DEFAULT_AVATAR_URL } from './utils/ministryHierarchy.js';
+import { getLocalProfileCache, setLocalProfileCache } from './components/ProfileLockSettingsModal.jsx';
 
 const LANGUAGES = [
   { code: 'ps', nativeLabel: 'پښتو' },
@@ -219,8 +221,52 @@ export default function App() {
 
   useEffect(() => {
     if (!session?.user) { setProfile(null); return; }
-    supabase.from('profiles').select('*').eq('id', session.user.id).single().then(({ data }) => {
-      if (data) setProfile(data);
+    const userId = session.user.id;
+    const meta = session.user.user_metadata || {};
+    const cached = getLocalProfileCache(userId) || {};
+
+    // Hydrate immediately from cache + auth metadata for zero-flicker persistence
+    const initialMerged = {
+      id: userId,
+      email: session.user.email,
+      ...meta,
+      ...cached,
+      avatar_url: cached.avatar_url || meta.avatar_url || DEFAULT_AVATAR_URL,
+    };
+    setProfile((prev) => ({ ...(prev || {}), ...initialMerged }));
+
+    supabase.from('profiles').select('*').eq('id', userId).single().then(({ data }) => {
+      if (data) {
+        const dbTime = data.updated_at ? Date.parse(data.updated_at) || 0 : 0;
+        const cacheTime = cached.updated_at ? Date.parse(cached.updated_at) || 0 : 0;
+        const preferCache = cacheTime > dbTime;
+
+        const merged = {
+          ...data,
+          ...(preferCache ? cached : {}),
+          avatar_url:
+            (preferCache ? cached.avatar_url : data.avatar_url) ||
+            cached.avatar_url ||
+            meta.avatar_url ||
+            DEFAULT_AVATAR_URL,
+          father_name:
+            (preferCache ? cached.father_name : data.father_name) ??
+            cached.father_name ??
+            meta.father_name ??
+            null,
+          full_name:
+            (preferCache ? cached.full_name : data.full_name) ||
+            cached.full_name ||
+            meta.full_name ||
+            data.full_name,
+          full_name_en:
+            (preferCache ? cached.full_name_en : data.full_name_en) ||
+            cached.full_name_en ||
+            meta.full_name_en ||
+            data.full_name_en,
+        };
+        setProfile(merged);
+      }
     }).catch(() => {});
   }, [session]);
 
@@ -237,7 +283,10 @@ export default function App() {
       <Dashboard
         user={session.user}
         profile={profile}
-        onProfileUpdated={(patch) => setProfile((prev) => ({ ...(prev || {}), ...patch }))}
+        onProfileUpdated={(patch) => {
+          setLocalProfileCache(session.user.id, patch);
+          setProfile((prev) => ({ ...(prev || {}), ...patch }));
+        }}
         onLogout={async () => { await supabase.auth.signOut(); setSession(null); setProfile(null); }}
         lang={lang}
         setLang={setLang}

@@ -11,6 +11,7 @@ import {
   Globe,
   Menu,
 } from 'lucide-react';
+import { DEFAULT_AVATAR_URL } from '../utils/ministryHierarchy.js';
 
 const HEADER_TITLES = {
   ps: {
@@ -39,18 +40,22 @@ export default function DashHeader({
   labels,
   lang = 'ps',
   setLang,
+  userName = '',
+  avatarUrl = DEFAULT_AVATAR_URL,
   isSuperAdmin,
   onLogout,
   setActiveTab,
   urgentCount = 0,
   onNewDoc,
   onOpenLockSettings,
+  onOpenProfile,
   onOpenSuperAdmin,
   isSuperAdminView = false,
   onToggleDrawer,
 }) {
   const isRtl = lang === 'ps' || lang === 'dr' || lang === 'fa';
   const currentTitle = HEADER_TITLES[lang] || HEADER_TITLES.ps;
+  const resolvedAvatar = avatarUrl || DEFAULT_AVATAR_URL;
 
   return (
     <header dir={isRtl ? 'rtl' : 'ltr'} className="w-full shadow-md sticky top-0 z-40">
@@ -181,6 +186,25 @@ export default function DashHeader({
               </select>
               <Globe size={13} className="pointer-events-none absolute start-2 text-sky-200" />
             </div>
+
+            {/* Clickable Circular User Avatar (opens Profile & Avatar directly) */}
+            {onOpenProfile && (
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                title={userName || (lang === 'en' ? 'Profile & Avatar' : 'پروفایل او انځور')}
+                className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#E5C158] bg-[#082C56] shadow-xs transition hover:scale-105 cursor-pointer"
+              >
+                <img
+                  src={resolvedAvatar}
+                  onError={(e) => {
+                    e.currentTarget.src = DEFAULT_AVATAR_URL;
+                  }}
+                  alt={userName || 'User'}
+                  className="h-full w-full object-cover"
+                />
+              </button>
+            )}
 
             {/* Settings Button */}
             <button

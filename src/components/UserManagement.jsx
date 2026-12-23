@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { UserPlus, CheckCircle2, AlertTriangle, Eye, EyeOff } from 'lucide-react';
 import { supabase, supabaseUrl, supabaseAnonKey } from '../supabaseClient.js';
 import { MUDH_ORGANOGRAM } from '../data/mudhOrganogram.js';
+import { DEFAULT_AVATAR_URL } from '../utils/ministryHierarchy.js';
 
 export default function UserManagement({ lang = 'ps', onUserCreated }) {
   const isRtl = lang === 'ps' || lang === 'dr';
@@ -59,7 +60,7 @@ export default function UserManagement({ lang = 'ps', onUserCreated }) {
         email: email.trim().toLowerCase(),
         password: tempPassword,
         options: {
-          data: { full_name: fullName, role },
+          data: { full_name: fullName, role, avatar_url: DEFAULT_AVATAR_URL },
         },
       });
 
@@ -67,24 +68,28 @@ export default function UserManagement({ lang = 'ps', onUserCreated }) {
 
       const newUserId = signUpData?.user?.id;
       if (newUserId) {
-        await supabase.from('profiles').upsert([
-          {
-            id: newUserId,
-            first_name: firstName.trim(),
-            last_name: lastName.trim(),
-            full_name: fullName,
-            full_name_en: fullName,
-            phone_number: phone.trim() || null,
-            job_title: jobTitle.trim() || null,
-            deputy_ministry: selectedSector?.[lang] || selectedSector?.ps || '',
-            directorate: directorate,
-            email: email.trim().toLowerCase(),
-            role: role,
-            is_active: true,
-            is_protected: false,
-            must_change_password: true,
-          },
+        const baseProfileRow = {
+          id: newUserId,
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
+          full_name: fullName,
+          full_name_en: fullName,
+          phone_number: phone.trim() || null,
+          job_title: jobTitle.trim() || null,
+          deputy_ministry: selectedSector?.[lang] || selectedSector?.ps || '',
+          directorate: directorate,
+          email: email.trim().toLowerCase(),
+          role: role,
+          is_active: true,
+          is_protected: false,
+          must_change_password: true,
+        };
+        const { error: upErr } = await supabase.from('profiles').upsert([
+          { ...baseProfileRow, avatar_url: DEFAULT_AVATAR_URL },
         ]);
+        if (upErr && /avatar_url|column/i.test(upErr.message || '')) {
+          await supabase.from('profiles').upsert([baseProfileRow]);
+        }
 
         await supabase.from('security_audit_logs').insert([
           {

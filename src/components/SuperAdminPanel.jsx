@@ -30,9 +30,11 @@ import AdminOrgManagementPanel from './AdminOrgManagementPanel.jsx';
 import InternationalPhoneInput from './InternationalPhoneInput.jsx';
 import { setLocalLockCache } from '../utils/appLockCrypto.js';
 import { insertSealedAuditLog, verifyAuditRecordSeal } from '../utils/zeroTrustSecurity.js';
+import { DEFAULT_AVATAR_URL } from '../utils/ministryHierarchy.js';
 
 export default function SuperAdminPanel({
   lang = 'ps',
+  user = null,
   profile = null,
   adminsActionsEnabled = true,
   onSecuritySettingsChanged,
@@ -357,6 +359,7 @@ export default function SuperAdminPanel({
             sector: sectorName,
             department,
             role,
+            avatar_url: DEFAULT_AVATAR_URL,
           },
         },
       });
@@ -364,7 +367,7 @@ export default function SuperAdminPanel({
       if (error) throw error;
 
       if (data?.user?.id) {
-        const { error: upsertErr } = await supabase.from('profiles').upsert({
+        const baseUserPayload = {
           id: data.user.id,
           email: cleanEmail,
           first_name: fullName.trim(),
@@ -379,8 +382,15 @@ export default function SuperAdminPanel({
           directorate: department,
           role,
           is_active: true,
-        });
-        if (upsertErr) throw upsertErr;
+        };
+        const { error: upsertErr } = await supabase
+          .from('profiles')
+          .upsert({ ...baseUserPayload, avatar_url: DEFAULT_AVATAR_URL });
+        if (upsertErr && /avatar_url|column/i.test(upsertErr.message || '')) {
+          await supabase.from('profiles').upsert(baseUserPayload);
+        } else if (upsertErr) {
+          throw upsertErr;
+        }
 
         await insertSealedAuditLog({
           actorId: profile?.id || null,
@@ -787,7 +797,7 @@ export default function SuperAdminPanel({
         </div>
       )}
 
-      {activeSection === 'units' && <AdminOrgManagementPanel lang={lang} profile={profile} />}
+      {activeSection === 'units' && <AdminOrgManagementPanel lang={lang} profile={profile} user={user} />}
 
       {/* ==================== SECTION 1: USERS & MASTER SWITCH ==================== */}
       {activeSection === 'users' && (

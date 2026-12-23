@@ -27,10 +27,12 @@ import NavigationDrawer from './components/NavigationDrawer.jsx';
 import AppLockScreen from './components/AppLockScreen.jsx';
 import ProfileLockSettingsModal from './components/ProfileLockSettingsModal.jsx';
 import ZeroTrustDeviceGate from './components/ZeroTrustDeviceGate.jsx';
+import AdminOrgManagementPanel from './components/AdminOrgManagementPanel.jsx';
 import { AntiCaptureZone, GlobalBlurShield } from './components/SessionShield.jsx';
 import { analyzeDocumentTime } from './utils/timeEngine.js';
 import { resolveEffectiveLockConfig } from './utils/appLockCrypto.js';
 import { computeDeviceDNA } from './utils/zeroTrustSecurity.js';
+import { DEFAULT_AVATAR_URL } from './utils/ministryHierarchy.js';
 
 const UI_LABELS = {
   ps: {
@@ -88,6 +90,7 @@ const TAB_TITLES = {
   decrees: { ps: 'احکام او فرامین', dr: 'احکام و فرامین', en: 'Directives & Decrees' },
   reports: { ps: 'ټول اسناد او راپورونه', dr: 'همه اسناد و گزارشات', en: 'All Reports' },
   procedures: { ps: 'د نظام کاري لارښود', dr: 'رهنمای سیستم', en: 'System Guidelines' },
+  organogram: { ps: 'تشکیلاتي جوړښت (۱۴۰۵)', dr: 'ساختار تشکیلاتی (۱۴۰۵)', en: '1405 Ministry Organogram' },
   tracking_center: { ps: 'د تعقیب ټیم چارې', dr: 'اقدامات تیم تعقیب', en: 'Follow-up Team Workspace' },
   deadlines: { ps: 'د وخت مدیریت او ضرب‌الاجلونه', dr: 'مدیریت زمان و ضرب‌الاجل‌ها', en: 'Time & Deadlines Tracker' },
 };
@@ -176,6 +179,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
 
   // App Lock & Zero-Trust Security states
   const [showLockSettings, setShowLockSettings] = useState(false);
+  const [lockModalInitialTab, setLockModalInitialTab] = useState('profile');
   const [isScreenLocked, setIsScreenLocked] = useState(false);
   const [lockConfigVersion, setLockConfigVersion] = useState(0);
   const initialLockCheckedRef = useRef(false);
@@ -714,6 +718,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
         setLang={setLang}
         userName={displayUserName}
         userEmail={activeProfile?.email || user?.email || ''}
+        avatarUrl={activeProfile?.avatar_url || DEFAULT_AVATAR_URL}
         isSuperAdmin={isSuperAdmin}
         isAdminOrSuper={isAdminOrSuper}
         adminsActionsEnabled={adminsActionsEnabled}
@@ -721,7 +726,14 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
         blurShieldEnabled={blurShieldEnabled}
         onToggleBlurShield={() => setBlurShieldEnabled((v) => !v)}
         unresolvedBreachCount={unresolvedBreachCount}
-        onOpenLockSettings={() => setShowLockSettings(true)}
+        onOpenLockSettings={() => {
+          setLockModalInitialTab('lock');
+          setShowLockSettings(true);
+        }}
+        onOpenProfile={() => {
+          setLockModalInitialTab('profile');
+          setShowLockSettings(true);
+        }}
         onLockNow={() => setIsScreenLocked(true)}
         onLogout={onLogout}
         activeTab={activeTab}
@@ -769,6 +781,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
           <AntiCaptureZone enabled={true}>
             <SuperAdminPanel
               lang={lang}
+              user={user}
               profile={profile}
               adminsActionsEnabled={adminsActionsEnabled}
               onSecuritySettingsChanged={(val) => setAdminsActionsEnabled(val)}
@@ -819,6 +832,8 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
             onTrackDoc={setTrackingDoc}
             initialFilter={activeTab === 'deadlines' ? 'delayed' : 'all'}
           />
+        ) : activeTab === 'organogram' ? (
+          <AdminOrgManagementPanel lang={lang} profile={activeProfile} user={user} />
         ) : activeTab === 'procedures' ? (
           <ProceduresSection lang={lang} />
         ) : (
@@ -931,6 +946,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
         user={user}
         profile={profile}
         lang={lang}
+        initialTab={lockModalInitialTab}
         onLockConfigUpdated={(patch) => {
           setLockConfigVersion((v) => v + 1);
           if (onProfileUpdated) onProfileUpdated(patch);
@@ -954,7 +970,7 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
         }}
         userName={displayUserName}
         userEmail={user?.email}
-        avatarUrl={activeProfile?.avatar_url}
+        avatarUrl={activeProfile?.avatar_url || DEFAULT_AVATAR_URL}
         lang={lang}
         isSuperAdmin={isSuperAdmin}
         counts={drawerCounts}
@@ -963,7 +979,14 @@ export default function Dashboard({ user, profile, onProfileUpdated, onLogout, l
           setIsAdminsPanelView(false);
           setIsSuperAdminView(true);
         }}
-        onOpenSettings={() => setShowLockSettings(true)}
+        onOpenSettings={() => {
+          setLockModalInitialTab('lock');
+          setShowLockSettings(true);
+        }}
+        onOpenProfile={() => {
+          setLockModalInitialTab('profile');
+          setShowLockSettings(true);
+        }}
         onLogout={onLogout}
       />
     </div>

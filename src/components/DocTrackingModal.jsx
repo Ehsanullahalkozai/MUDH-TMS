@@ -1,15 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, Send, Printer, Upload, FileText, CheckCircle2, Eye, ExternalLink, Plus } from 'lucide-react';
+import { X, Send, Printer, Upload, FileText, CheckCircle2, Eye, ExternalLink, Plus, ArrowUpRight, ArrowDownLeft, Award, ShieldCheck, KeyRound } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from '../supabaseClient.js';
 import { MUDH_ORGANOGRAM } from '../data/mudhOrganogram.js';
 import { analyzeDocumentTime } from '../utils/timeEngine.js';
 import {
+  buildDownwardDispatchChain,
   buildLegacyMinistryRecipients,
+  buildUpwardMinutingChain,
   findProfileUnit,
   flattenUnitTree,
+  getPermissionsByGrade,
   getUnitLabel,
   getVerticalTargets,
+  inferProfileGrade,
 } from '../utils/ministryHierarchy.js';
 
 const ROUTING_ACTIONS = {
@@ -37,6 +41,9 @@ const ROUTING_EVENT_LABELS = {
   TRACKING_APPROVED: { ps: 'د تعقیب ټیم تایید', dr: 'تأیید تیم تعقیب', en: 'Tracking Team Approved' },
   MINISTER_FLAGGED: { ps: 'وزیر صاحب ته د ځنډ نښه', dr: 'نشان تأخیر برای مقام وزارت', en: 'Flagged for Minister' },
   MINISTER_RESOLVED: { ps: 'د وزیر صاحب تصمیم ثبت شو', dr: 'تصمیم مقام وزارت ثبت شد', en: 'Minister Decision Recorded' },
+  MINUTE_APPROVE_UP: { ps: 'په مینوټ کې تایید او پورته لېږل', dr: 'تأیید در مینوټ و ارجاع صعودی', en: 'Minuting Approved & Routed Up' },
+  SPECIAL_MINISTER_DECREE: { ps: 'د مقام وزارت خاص حکم', dr: 'حکم خاص مقام محترم وزارت', en: 'Special Ministerial Decree' },
+  DOWNWARD_DISPATCH_RETURN: { ps: 'بېرته صادرېدو ته لېږل (صادره)', dr: 'بازگشت به مبدا جهت صدور رسمی (صادره)', en: 'Returned Downward for Official Dispatch' },
   VERTICAL_APPROVAL: ROUTING_ACTIONS.approval,
   VERTICAL_SIGNATURE: ROUTING_ACTIONS.signature,
   HORIZONTAL_DISPATCH: ROUTING_ACTIONS.dispatch,
@@ -96,6 +103,20 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
   }, [departmentUnits, lang]);
   const activeRecipients = ROUTING_ACTIONS[routingIntent].vertical ? verticalRecipients : horizontalRecipients;
   const selectedRecipient = activeRecipients.find((recipient) => recipient.id === targetUnitId) || null;
+
+  const userGrade = useMemo(() => inferProfileGrade(profile, currentUnit), [profile, currentUnit]);
+  const upwardChain = useMemo(
+    () => buildUpwardMinutingChain(departmentUnits, profile, currentUnit, lang),
+    [departmentUnits, profile, currentUnit, lang]
+  );
+  const downwardChain = useMemo(
+    () => buildDownwardDispatchChain(departmentUnits, history, currentUnit, lang),
+    [departmentUnits, history, currentUnit, lang]
+  );
+  const userGradePermissions = useMemo(
+    () => getPermissionsByGrade(userGrade, lang, upwardChain.directBypass),
+    [userGrade, lang, upwardChain.directBypass]
+  );
 
   const fetchHistory = async () => {
     if (!doc?.id) return;
@@ -271,6 +292,72 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
     setTargetUnitId('');
     setInstructionNote('');
     setStageScanFile(null);
+    setSubmitting(false);
+    await fetchHistory();
+    if (onUpdated) onUpdated();
+  };
+
+  const handleTwoWayQuickRoute = async (mode) => {
+    if (!doc?.id) return;
+    setSubmitting(true);
+    setRoutingError('');
+
+    const signer = lang === 'en' ? profile?.full_name_en || profile?.full_name || 'Officer' : profile?.full_name || 'احسان الله الکوزی';
+    const sourceLabel = currentUnit ? getUnitLabel(currentUnit, lang) : fromEntity.trim() || 'MUDH';
+
+    let toEntity = '';
+    let routingType = 'MINUTE_APPROVE_UP';
+    let notePrefix = '';
+    let nextDocStatus = 'in_progress';
+    let nextStage = '';
+
+    if (mode === 'upward') {
+      const nextStep = upwardChain.immediateNext || upwardChain.ministerStep;
+      toEntity = nextStep ? nextStep.label : (lang === 'en' ? 'Office of the Minister' : 'مقام محترم وزارت');
+      routingType = 'MINUTE_APPROVE_UP';
+      notePrefix = lang === 'ps' ? 'په مینوټ کې تایید او پورته مرجع ته واستول شو' : lang === 'dr' ? 'در مینوټ تأیید و به مرجع مافوق ارسال شد' : 'Minuting approved & routed upward';
+      nextStage = `${toEntity} — ${notePrefix}`;
+    } else if (mode === 'special_decree') {
+      const minStep = upwardChain.ministerStep;
+      toEntity = minStep ? minStep.label : (lang === 'en' ? 'Office of the Minister (Special Decree)' : 'مقام محترم وزارت (خاص حکم)');
+      routingType = 'SPECIAL_MINISTER_DECREE';
+      notePrefix = lang === 'ps' ? 'د مقام محترم وزارت خاص حکم لپاره مستقیماً وړاندې شو' : lang === 'dr' ? 'جهت حکم خاص به مقام محترم وزارت ارسال شد' : 'Escalated for Special Ministerial Decree';
+      nextStage = `${toEntity} — ${notePrefix}`;
+    } else if (mode === 'downward_return') {
+      const returnTarget = downwardChain[0]?.label || doc.sender_receiver || sourceLabel;
+      toEntity = returnTarget;
+      routingType = 'DOWNWARD_DISPATCH_RETURN';
+      notePrefix = lang === 'ps' ? 'له لاسلیک وروسته بېرته صادرېدو (صادره) ته راواستول شو' : lang === 'dr' ? 'پس از امضا جهت صدور رسمی (صادره) برگشت داده شد' : 'Approved & returned downward for Official Dispatch (Sadira)';
+      nextDocStatus = timeInfo.isDelayed ? 'completed_delayed' : 'completed_ontime';
+      nextStage = lang === 'ps' ? `صادره — ${toEntity}` : lang === 'dr' ? `صادره — ${toEntity}` : `Dispatched — ${toEntity}`;
+    }
+
+    const { error: rErr } = await supabase.from('document_routing').insert([{
+      document_id: doc.id,
+      step_order: history.length + 1,
+      from_entity: sourceLabel,
+      to_entity: toEntity,
+      routing_type: routingType,
+      instruction_note: instructionNote.trim() || notePrefix,
+      digital_signature: signer,
+      created_by: user?.id || null,
+    }]);
+
+    if (rErr) {
+      setRoutingError(rErr.message);
+      setSubmitting(false);
+      return;
+    }
+
+    await supabase.from('documents').update({
+      sender_receiver: toEntity,
+      current_stage: nextStage,
+      status: nextDocStatus,
+      execution_status: nextDocStatus,
+      ...(mode === 'downward_return' ? { completion_date: new Date().toISOString().split('T')[0] } : {}),
+    }).eq('id', doc.id);
+
+    setInstructionNote('');
     setSubmitting(false);
     await fetchHistory();
     if (onUpdated) onUpdated();
@@ -467,6 +554,99 @@ export default function DocTrackingModal({ doc, onClose, onUpdated, user, profil
                   )}
                 </tbody>
               </table>
+            </div>
+
+            {/* Two-Way Official Document Routing Panel (Upward Minuting Approval -> Downward Dispatch) */}
+            <div className="mb-4 rounded-xl border-2 border-[#C8A24A]/50 bg-[#FAF8F2] p-3.5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#C8A24A]/30 pb-2">
+                <div className="flex items-center gap-2 font-extrabold text-[#0B3A70]">
+                  <ShieldCheck size={16} className="text-[#B8892E]" />
+                  <span>
+                    {lang === 'ps'
+                      ? 'د مینوټ تایید او بېرته صادرېدو دوه‌طرفه اتومات جریان'
+                      : lang === 'dr'
+                      ? 'جریان دوطرفه خودکار (تأیید مینوټ صعودی ➔ بازگشت برای صادره)'
+                      : 'Two-Way Automated Routing (Upward Minuting ➔ Downward Dispatch)'}
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-md bg-[#0B3A70] px-2.5 py-0.5 text-[10px] font-extrabold text-[#F4D77A]">
+                  <Award size={11} />
+                  <span>{userGradePermissions.levelLabel}</span>
+                </span>
+              </div>
+
+              {upwardChain.directBypass && (
+                <div className="flex items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-[11px] font-extrabold text-rose-800">
+                  <KeyRound size={13} />
+                  <span>{userGradePermissions.bypassNote}</span>
+                </div>
+              )}
+
+              {/* Step-by-Step Visual Chain */}
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="font-bold text-slate-500">
+                  {lang === 'ps' ? 'د پورته تګ سلسله:' : lang === 'dr' ? 'مسیر صعودی:' : 'Upward Chain:'}
+                </span>
+                {upwardChain.chain.map((step, i) => (
+                  <React.Fragment key={step.id || i}>
+                    {i > 0 && <span className="text-slate-400">➔</span>}
+                    <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-bold text-slate-800">
+                      {step.label}
+                    </span>
+                  </React.Fragment>
+                ))}
+              </div>
+
+              {/* Quick Two-Way Action Buttons */}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => handleTwoWayQuickRoute('upward')}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3A70] px-3 py-2 text-[11px] font-extrabold text-[#F4D77A] shadow-xs hover:bg-[#134E8E] disabled:opacity-50"
+                >
+                  <ArrowUpRight size={14} />
+                  <span>
+                    {lang === 'ps'
+                      ? 'په مینوټ کې تایید او پورته لېږل'
+                      : lang === 'dr'
+                      ? 'تأیید در مینوټ و ارجاع به بالا'
+                      : 'Approve Minute & Route Up'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => handleTwoWayQuickRoute('special_decree')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-amber-50 px-3 py-2 text-[11px] font-extrabold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+                >
+                  <Award size={14} />
+                  <span>
+                    {lang === 'ps'
+                      ? 'خاص حکم (مستقیم مقام وزارت)'
+                      : lang === 'dr'
+                      ? 'حکم خاص (مستقیم مقام وزارت)'
+                      : 'Special Ministerial Decree'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => handleTwoWayQuickRoute('downward_return')}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-[11px] font-extrabold text-white shadow-xs hover:bg-emerald-800 disabled:opacity-50"
+                >
+                  <ArrowDownLeft size={14} />
+                  <span>
+                    {lang === 'ps'
+                      ? 'بېرته صادرېدو ته لېږل (صادره)'
+                      : lang === 'dr'
+                      ? 'بازگشت جهت صدور رسمی (صادره)'
+                      : 'Return Down for Official Dispatch'}
+                  </span>
+                </button>
+              </div>
             </div>
 
             {showAddRow && (
